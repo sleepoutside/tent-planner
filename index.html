@@ -138,6 +138,13 @@
   .aacts{display:flex;gap:6px;margin-top:10px}
   .aacts .danger{color:var(--warn);border-color:#e2b9ab;margin-left:auto}
   .dock{display:contents}
+  .ui-hide-m{display:none}
+  body.ui-off .ui-hide-m{display:none!important}
+  .ui-back{display:none;position:absolute;top:10px;right:10px;z-index:9;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:rgba(248,241,227,.72);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;backdrop-filter:blur(4px)}
+  .ui-back:hover{background:rgba(248,241,227,.95)}
+  body.ui-off .app{grid-template-columns:minmax(0,1fr)}
+  body.ui-off .panel,body.ui-off .modebar,body.ui-off .status,body.ui-off .hint,body.ui-off .guide,body.ui-off .tools,body.ui-off .quick,body.ui-off .more-pop{display:none!important}
+  body.ui-off .ui-back{display:block}
   :root{--fire:#c4672c}
   .panel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
   .panel h1{color:var(--accent)}
@@ -188,6 +195,9 @@
     .tools button{padding:7px 10px;white-space:nowrap}
     .tools .actsel{max-width:118px}
     #bTop,#bPersp,#bShot,#bShare,#bHelp{display:none}
+    #bHide{display:none}
+    .ui-hide-m{display:block;position:absolute;top:8px;right:8px;z-index:4;font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:rgba(248,241,227,.85);border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer}
+    .ui-back{top:8px;right:8px}
     .tools .m-only{display:inline-block}
     .guide{bottom:calc(150px + env(safe-area-inset-bottom));padding:11px 13px 10px}
     .guide h2{font-size:16px} .guide p{font-size:13px;margin-bottom:8px}
@@ -361,6 +371,7 @@
       <button type="button" id="bShot">存圖</button>
       <button type="button" id="bShare">分享</button>
       <button type="button" id="bHelp">教學</button>
+      <button type="button" id="bHide" aria-label="隱藏所有按鈕">隱藏按鈕</button>
     </div>
     <div class="more-pop" id="morePop" hidden>
       <div class="mp-links"><a href="home.html">首頁<small>全部工具</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="tarps.html">天幕搭法<small>八種搭法</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="sleep.html">帳內睡鋪<small>睡得下幾人</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></div>
@@ -375,6 +386,8 @@
       <div class="g-row"><button type="button" id="gSkip" class="g-ghost">略過</button><span class="g-dots" id="gDots" aria-hidden="true"></span><button type="button" id="gPrev" class="g-ghost">上一步</button><button type="button" id="gNext" class="g-pri">下一步</button></div>
       <a class="g-home" href="home.html">先看看全部工具 →</a>
     </div>
+    <button type="button" class="ui-hide-m" id="bHideM" aria-label="隱藏所有按鈕">隱藏</button>
+    <button type="button" class="ui-back" id="uiBack" aria-label="顯示所有按鈕">顯示按鈕</button>
     <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
   </main>
 
@@ -2131,6 +2144,14 @@ $('gNext').addEventListener('click',function(){ guide(gAt+1); });
 $('gPrev').addEventListener('click',function(){ guide(gAt-1); });
 $('gSkip').addEventListener('click',function(){ guide(-1); });
 $('bHelp').addEventListener('click',function(){ guide(0); });
+/* ---------- hide every button for a clean view; the credit stays ---------- */
+function setUI(on){ document.body.classList.toggle('ui-off',!on); if(!on){ guide(-1); try{ $('morePop').hidden=true; $('qMore').setAttribute('aria-expanded','false'); }catch(e){} }
+  (on?(window.matchMedia('(max-width: 900px)').matches?$('bHideM'):$('bHide')):$('uiBack')).focus({preventScroll:true}); setTimeout(function(){ resize(); redraw(); },0); }
+$('bHide').addEventListener('click',function(){ setUI(false); });
+$('bHideM').addEventListener('click',function(){ setUI(false); });
+$('uiBack').addEventListener('click',function(){ setUI(true); });
+document.addEventListener('keydown',function(e){ var t=e.target&&e.target.tagName; if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA') return;
+  if(e.key==='Escape'&&document.body.classList.contains('ui-off')) setUI(true); else if((e.key==='h'||e.key==='H')&&!e.metaKey&&!e.ctrlKey&&!e.altKey) setUI(document.body.classList.contains('ui-off')); });
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&gAt>=0) guide(-1); });
 $('bPersp').addEventListener('click',function(){ cam.el=0.44; cam.az=0.78; fitCam(); redraw(); });
 
