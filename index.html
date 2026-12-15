@@ -156,7 +156,7 @@
   .quick,.sheet-x,.more-pop,.m-only{display:none}
   .act button[hidden]{display:none}
   @media (max-width: 900px){
-    html,body{overflow:hidden}
+    html,body{overflow:hidden;touch-action:pan-x pan-y}
     .app{display:block;height:100dvh}
     .stage{position:fixed;inset:0;height:auto}
     .panel{position:fixed;left:0;right:0;bottom:0;z-index:6;height:58vh;height:58dvh;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;
@@ -185,7 +185,8 @@
     .tools .actsel{max-width:118px}
     #bTop,#bPersp,#bShot,#bShare,#bHelp{display:none}
     .tools .m-only{display:inline-block}
-    .guide{bottom:calc(150px + env(safe-area-inset-bottom))}
+    .guide{bottom:calc(150px + env(safe-area-inset-bottom));padding:11px 13px 10px}
+    .guide h2{font-size:16px} .guide p{font-size:13px;margin-bottom:8px}
     .credit{order:4}
     .mp-links a{word-break:keep-all}
     .quick{width:100%;justify-content:center}
@@ -2023,6 +2024,8 @@ $('bView').addEventListener('click',function(){ var top=this.textContent==='俯�
   $('status').addEventListener('click',function(){ this.classList.toggle('open'); });
   $('mHelp').addEventListener('click',function(){ setMore(false); guide(0); });
 })();
+/* ---------- keep the phone page from zooming: a pinch that lands on a button or card would zoom the whole page instead of the 3D view ---------- */
+['gesturestart','gesturechange'].forEach(function(t){ document.addEventListener(t,function(e){ if(window.matchMedia('(max-width: 900px)').matches) e.preventDefault(); },{passive:false}); });
 /* ---------- first-visit guide ---------- */
 var GKEY='tentPlannerGuide_v1',gAt=-1,gHi=null;
 function phone(){ return window.matchMedia('(max-width: 900px)').matches; }
@@ -2040,7 +2043,7 @@ function guide(i){
   $('gPrev').hidden=i===0; $('gNext').textContent=i===GSTEPS.length-1?'開始搭':'下一步';
   var dots=$('gDots'); dots.textContent=''; GSTEPS.forEach(function(_,k){ var e=document.createElement('i'); if(k===i) e.className='on'; dots.appendChild(e); });
   gHi=document.querySelector(m?s.me:s.el); if(gHi) gHi.classList.add('guide-hi');
-  $('gNext').focus({preventScroll:true});
+  if(!phone()) $('gNext').focus({preventScroll:true});
 }
 $('gNext').addEventListener('click',function(){ guide(gAt+1); });
 $('gPrev').addEventListener('click',function(){ guide(gAt-1); });

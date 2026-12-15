@@ -75,6 +75,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 - `AREA`：包區包場模式的物件清單，存在 localStorage，鍵名 `tentPlannerArea_v1`。
 - 首次使用引導：`GSTEPS` 三步驟（電腦版與手機版文字不同、會框出對應的按鈕），看完或略過後在 localStorage 記 `tentPlannerGuide_v1`。網址帶 `#` 參數（分享連結、帶入帳型）時不自動跳出。電腦版工具列「教學」、手機版「更多 → 使用教學」可以重看。
 - 手機版（寬度 ≤ 900px）下方：帳篷、營位兩顆按鈕＋「更多」（頁面連結、存圖、分享、使用教學）；工具列一排，「俯視／斜視」合成 `#bView`；上方結果卡預設一行，點一下展開。
+- 手機版禁止整頁縮放（`touch-action:pan-x pan-y` 加上攔截 iOS 的 `gesturestart`）：雙指如果落在按鈕或引導卡上，iPhone 會把整頁放大、卡住版面。3D 的縮放仍由畫面上的雙指手勢處理。
 - 小螢幕（短邊 < 700px）像素比上限 1.5、陰影貼圖 1024，減輕舊手機負擔；各產生頁也一樣。
 
 ### 重要機制
