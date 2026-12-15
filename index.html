@@ -138,7 +138,7 @@
   .aacts{display:flex;gap:6px;margin-top:10px}
   .aacts .danger{color:var(--warn);border-color:#e2b9ab;margin-left:auto}
   .dock{display:contents}
-  .quick,.sheet-x{display:none}
+  .quick,.sheet-x,.more-pop,.m-only{display:none}
   .act button[hidden]{display:none}
   @media (max-width: 900px){
     html,body{overflow:hidden}
@@ -165,8 +165,29 @@
     .quick button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .quick .dot{flex:none;width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
     .quick button::after{content:"▴";font-size:10px;color:var(--muted)}
-    .tools{position:static;order:3;padding:0}
-    .tools button{padding:7px 9px}
+    .tools{position:static;order:3;padding:0;flex-wrap:nowrap;max-width:100%}
+    .tools button{padding:7px 10px;white-space:nowrap}
+    .tools .actsel{max-width:118px}
+    #bTop,#bPersp,#bShot,#bShare{display:none}
+    .tools .m-only{display:inline-block}
+    .credit{order:4}
+    .mp-links a{word-break:keep-all}
+    .quick{width:100%;justify-content:center}
+    .quick button{flex:1 1 0;max-width:46%}
+    .quick .qmore{flex:none;max-width:none;justify-content:center;color:#fff;background:var(--accent);border-color:var(--accent)}
+    .quick .qmore::after{content:"▾";color:#e2eee6}
+    .quick .qmore[aria-expanded=true]::after{content:"▴"}
+    .more-pop{display:block;order:1;width:100%;max-width:420px;background:rgba(251,249,243,.98);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 28px rgba(30,45,38,.22)}
+    .more-pop[hidden]{display:none}
+    .mp-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .mp-links a{display:flex;flex-direction:column;justify-content:center;min-height:50px;padding:5px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #c5dccd;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;line-height:1.3}
+    .mp-links a small{font-weight:500;font-size:10px;color:var(--muted)}
+    .mp-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+    .mp-tools button{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px;cursor:pointer}
+    .status{cursor:pointer;padding-right:28px}
+    .status::after{content:"▾";position:absolute;right:11px;top:8px;font-size:11px;color:var(--muted)}
+    .status.open::after{content:"▴"}
+    .status:not(.open) .d{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
   }
 </style>
 </head>
@@ -292,7 +313,7 @@
     <div class="status" id="status" role="status" aria-live="polite"><div class="t"></div><div class="d"></div></div>
     <div class="hint">拖曳空白處旋轉視角 · 滾輪縮放 · 畫面上的物件都可直接拖曳</div>
     <div class="dock">
-    <div class="quick"><button type="button" id="qTent" aria-label="展開帳篷與天幕選項"><i class="dot" id="qDot"></i><span id="qTentT"></span></button><button type="button" id="qSite" aria-label="展開營位與環境選項"><span id="qSiteT"></span></button><a class="qlink" href="types.html">帳型</a><a class="qlink" href="tarps.html">天幕</a><a class="qlink" href="fire.html">焚火</a><a class="qlink" href="sleep.html">睡鋪</a><a class="qlink" href="weather.html">天氣</a></div>
+    <div class="quick"><button type="button" id="qTent" aria-label="展開帳篷與天幕選項"><i class="dot" id="qDot"></i><span id="qTentT"></span></button><button type="button" id="qSite" aria-label="展開營位與環境選項"><span id="qSiteT"></span></button><button type="button" id="qMore" class="qmore" aria-expanded="false" aria-controls="morePop">更多</button></div>
     <div class="tools">
       <select id="actSel" class="actsel" aria-label="要移動或旋轉的對象" hidden></select>
       <button type="button" id="bRot">轉 90°</button>
@@ -300,8 +321,13 @@
       <button type="button" id="bCenter">置中</button>
       <button type="button" id="bTop">俯視</button>
       <button type="button" id="bPersp">斜視</button>
+      <button type="button" id="bView" class="m-only">俯視</button>
       <button type="button" id="bShot">存圖</button>
       <button type="button" id="bShare">分享</button>
+    </div>
+    <div class="more-pop" id="morePop" hidden>
+      <div class="mp-links"><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="tarps.html">天幕搭法<small>八種搭法</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="sleep.html">帳內睡鋪<small>睡得下幾人</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></div>
+      <div class="mp-tools"><button type="button" id="mShot">存成圖片</button><button type="button" id="mShare">分享這個配置</button></div>
     </div>
     <div class="credit">設計/Sleepoutside Camp <span>*非營利使用</span><span class="views" aria-live="polite"></span></div>
     </div>
@@ -1456,7 +1482,7 @@ function areaFit(){
   });
   AREA.items.forEach(function(it){ if(it.type==='lamp') areaPlace(it); });
   var st=$('status'),ok=!probs.length,cnt=['tent','tarp','car'].map(function(t){ return ATYPE[t]+' '+areaCount(t)+'/'+AREA.LIM[t]; }).join('、');
-  st.className='status'+(ok?'':' bad');
+  st.className='status'+(ok?'':' bad')+(st.classList.contains('open')?' open':'');
   st.querySelector('.t').textContent=!tents.length?'請先加入帳篷':ok?'配置可行':'需要調整';
   var shown=probs.slice(0,4).join('；')+(probs.length>4?'；另有 '+(probs.length-4)+' 項':'');
   st.querySelector('.d').textContent='包區 '+fmt(S.sL)+' × '+fmt(S.sW)+' m · '+cnt+(probs.length?' · '+shown:tents.length?' · 所有帳篷都在場地內且互不重疊':'')+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
@@ -1777,7 +1803,7 @@ function updateFit(){
   var tp=tarpCheck(); if(!tp.ok) ok=false; if(b&&!b.ok) ok=false;
   var overlap=!!b&&rectsOverlap(bodyRect(t,S.rot,S.tx,S.tz),bodyRect(b.t,slot2.rot,slot2.tx,slot2.tz)); if(overlap) ok=false;
   var st=$('status'),T=st.querySelector('.t'),D=st.querySelector('.d'),msg=[];
-  st.className='status'+(ok?'':' bad');
+  st.className='status'+(ok?'':' bad')+(st.classList.contains('open')?' open':'');
   var typeName=SITE_TYPES.filter(function(x){return x.id===S.siteType})[0].name;
   var head=tname(t)+(b?' ＋ '+tname(b.t):'')+(S.tarp?' ＋ 天幕':'')+' → '+fmt(S.sL)+' × '+fmt(S.sW)+' m '+typeName;
   if(ok){
@@ -1807,8 +1833,8 @@ function updateFit(){
     }
   }
   $('qDot').style.background=hex(t.color); $('qTentT').textContent=(t.id==='custom'?'自訂帳篷':t.name)+(b?' ＋帳2':'')+(S.tarp?' ＋天幕':''); $('qSiteT').textContent=fmt(S.sL)+' × '+fmt(S.sW)+' m '+typeName;
-  var fc=fireCheck(); fc.msgs.forEach(function(x){ msg.push(x); }); if(fc.lvl===2){ st.className='status bad'; if(ok) T.textContent='放得下，但離火太近'; }
-  var mc=matCheck(); if(mc.msg) msg.push(mc.msg); if(mc.bad){ st.className='status bad'; if(ok&&fc.lvl<2) T.textContent='營位放得下，但睡鋪排不下'; }
+  var fc=fireCheck(); fc.msgs.forEach(function(x){ msg.push(x); }); if(fc.lvl===2){ st.className='status bad'+(st.classList.contains('open')?' open':''); if(ok) T.textContent='放得下，但離火太近'; }
+  var mc=matCheck(); if(mc.msg) msg.push(mc.msg); if(mc.bad){ st.className='status bad'+(st.classList.contains('open')?' open':''); if(ok&&fc.lvl<2) T.textContent='營位放得下，但睡鋪排不下'; }
   D.textContent=head+' · '+msg.join('，')+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
   redraw();
 }
@@ -1948,6 +1974,15 @@ $('bRot').addEventListener('click',function(){ turn(Math.PI/2); });
 $('bRot15').addEventListener('click',function(){ turn(Math.PI/12); });
 $('bCenter').addEventListener('click',function(){ if(MOVERS[S.active]) MOVERS[S.active].center(); });
 $('bTop').addEventListener('click',function(){ cam.el=1.56; cam.az=0; redraw(); });
+$('bView').addEventListener('click',function(){ var top=this.textContent==='俯視'; $(top?'bTop':'bPersp').click(); this.textContent=top?'斜視':'俯視'; });
+(function(){ var mb=$('qMore'),mp=$('morePop');
+  function setMore(v){ mp.hidden=!v; mb.setAttribute('aria-expanded',String(v)); }
+  mb.addEventListener('click',function(e){ e.stopPropagation(); setMore(mp.hidden); });
+  document.addEventListener('pointerdown',function(e){ if(!mp.hidden&&!mp.contains(e.target)&&e.target!==mb) setMore(false); });
+  $('mShot').addEventListener('click',function(){ setMore(false); $('bShot').click(); });
+  $('mShare').addEventListener('click',function(){ setMore(false); $('bShare').click(); });
+  $('status').addEventListener('click',function(){ this.classList.toggle('open'); });
+})();
 $('bPersp').addEventListener('click',function(){ cam.el=0.44; cam.az=0.78; fitCam(); redraw(); });
 
 /* ---------- page views (Abacus); a dash until a number arrives. GoatCounter still records visits for the owner's dashboard. ---------- */
