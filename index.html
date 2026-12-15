@@ -433,6 +433,7 @@
     <div class="row" id="personBox" style="margin:0 0 8px 24px">
       <label class="f"><span>性別</span><select id="pg"><option value="m">男性</option><option value="f">女性</option></select></label>
       <label class="f"><span>身高 cm</span><input type="number" id="ph" min="90" max="210" step="1" value="170"></label>
+      <label class="f"><span>外型</span><select id="po"><option value="casual">一般</option><option value="work">戶外工裝</option><option value="dino">恐龍裝</option><option value="santa">聖誕老人裝</option></select></label>
     </div>
     </div>
     <label class="check"><input type="checkbox" id="labels" checked> 尺寸標示</label>
@@ -709,9 +710,11 @@ function tick(dt){
 }
 
 /* scale figure: gender and height are selectable */
+var OUTFITS=[['casual','一般'],['work','戶外工裝'],['dino','恐龍裝'],['santa','聖誕老人裝']];
 function buildPerson(){
   while(personG.children.length){ var o=personG.children[0]; personG.remove(o); dispose(o); }
-  var f=S.pg==='f',skin=std(0xe0b08c,{roughness:.8}),hair=std(f?0x3a2a22:0x2b2320),jk=std(f?0x2f8f8a:0xd9793a,{roughness:.85}),pt=std(f?0x4a4f63:0x2f3b4c,{roughness:.9}),sh=std(0x393939);
+  var f=S.pg==='f',po=S.po||'casual',C={casual:[f?0x2f8f8a:0xd9793a,f?0x4a4f63:0x2f3b4c,0x393939],work:[0x8a6a42,0x5e5a46,0x5a3d26],dino:[0x5f9a4e,0x5f9a4e,0x4d7d3f],santa:[0xc0282d,0xc0282d,0x1e1e1e]}[po]||[0xd9793a,0x2f3b4c,0x393939];
+  var skin=std(0xe0b08c,{roughness:.8}),hair=std(f?0x3a2a22:0x2b2320),jk=std(C[0],{roughness:.85}),pt=std(C[1],{roughness:.9}),sh=std(C[2]);
   var sw=f?.172:.2,hipX=f?.095:.09;
   function add(o){ o.castShadow=true; personG.add(o); return o; }
   [1,-1].forEach(function(s){
@@ -735,6 +738,31 @@ function buildPerson(){
   if(f){
     var bk=add(new THREE.Mesh(new THREE.CylinderGeometry(.1,.075,.3,12),hair)); bk.position.set(0,1.46,-.05); bk.scale.z=.55;
     [1,-1].forEach(function(s){ var sd=add(new THREE.Mesh(new THREE.CylinderGeometry(.03,.024,.2,8),hair)); sd.position.set(s*.085,1.5,-.005); });
+  }
+  var fz=f?.1:.118;  /* front of the torso */
+  if(po==='work'){
+    var hat=std(0x6f6a45),crown=add(new THREE.Mesh(new THREE.CylinderGeometry(.095,.105,.085,16),hat)); crown.position.set(0,1.685,-.01);
+    var brim=add(new THREE.Mesh(new THREE.CylinderGeometry(.165,.165,.012,20),hat)); brim.position.set(0,1.645,-.01);
+    var pk=std(0x6e5233); [1,-1].forEach(function(s){ var b=add(new THREE.Mesh(new THREE.BoxGeometry(.065,.07,.012),pk)); b.position.set(s*.07,1.27,fz); });
+    var belt=add(new THREE.Mesh(new THREE.CylinderGeometry(f?.15:.165,f?.15:.165,.04,16),std(0x3b2d20))); belt.position.y=.955; belt.scale.z=.72;
+  }else if(po==='dino'){
+    var suit=jk,hood=add(new THREE.Mesh(new THREE.SphereGeometry(.135,18,14,Math.PI/2+.85,Math.PI*2-1.7,0,Math.PI*.78),new THREE.MeshStandardMaterial({color:jk.color,roughness:.85,side:THREE.DoubleSide})));
+    hood.position.set(0,1.6,-.01); hood.scale.set(1,1.05,1.05);
+    var wh=std(0xf6f3ea),bl=std(0x161616); [1,-1].forEach(function(s){ var e=add(new THREE.Mesh(new THREE.SphereGeometry(.032,12,10),wh)); e.position.set(s*.055,1.73,.06); var pu=add(new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),bl)); pu.position.set(s*.055,1.735,.088); });
+    var spk=std(0xe6b84a,{flatShading:true});
+    [[1.75,-.05,.2],[1.66,-.13,.9],[1.42,-.13,1.4],[1.22,-.13,1.5],[1.02,-.12,1.5]].forEach(function(q){ var c=add(new THREE.Mesh(new THREE.ConeGeometry(.04,.09,4),spk)); c.position.set(0,q[0],q[1]); c.rotation.x=-q[2]; });
+    add(limb(P(0,.12,-.66),P(0,.88,-.1),.015,.11,suit,10));
+    [[.62,-.31],[.42,-.47],[.25,-.58]].forEach(function(q){ var c=add(new THREE.Mesh(new THREE.ConeGeometry(.03,.07,4),spk)); c.position.set(0,q[0]+.06,q[1]); c.rotation.x=-1.0; });
+    var belly=add(new THREE.Mesh(new THREE.SphereGeometry(1,14,10),std(0xe9dcae))); belly.position.set(0,1.13,fz-.035); belly.scale.set(.12,.2,.04);
+  }else if(po==='santa'){
+    var white=std(0xf7f5f0),red=jk;
+    var trim=add(new THREE.Mesh(new THREE.CylinderGeometry(f?.17:.2,f?.17:.2,.05,16),white)); trim.position.y=f?.82:.93; trim.scale.z=f?.74:.66;
+    var bt=add(new THREE.Mesh(new THREE.CylinderGeometry(f?.15:.172,f?.15:.172,.05,16),std(0x1a1a1a))); bt.position.y=1.0; bt.scale.z=.7;
+    var bk2=add(new THREE.Mesh(new THREE.BoxGeometry(.07,.055,.015),std(0xd9b44a,{metalness:.6,roughness:.4}))); bk2.position.set(0,1.0,fz+.01);
+    var hc=add(new THREE.Mesh(new THREE.ConeGeometry(.105,.3,16),red)); hc.position.set(0,1.79,-.05); hc.rotation.x=-.45;
+    var rim=add(new THREE.Mesh(new THREE.TorusGeometry(.105,.028,8,20),white)); rim.position.set(0,1.665,-.005); rim.rotation.x=Math.PI/2;
+    var pom=add(new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),white)); pom.position.set(0,1.915,-.12);
+    if(!f){ var bd=add(new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),white)); bd.position.set(0,1.525,.055); bd.scale.set(1,.95,.65); }
   }
   personG.scale.setScalar(S.ph/170);
 }
@@ -1472,7 +1500,7 @@ function areaLimit(t){ var n=areaCount('tent'); return AREA.LIM[t]||({person:2,c
 function areaName(it){
   var n=AREA.items.filter(function(i){return i.type===it.type}).indexOf(it)+1,d='';
   if(it.type==='tent') d=tname(it.slot.tent); else if(it.type==='tarp') d=it.slot.tarp.name; else if(it.type==='car') d=CARS[it.car].name;
-  else if(it.type==='person') d=(it.pg==='f'?'女':'男')+' '+it.ph+' cm'; else if(it.type==='pet') d=it.kind==='dog'?'狗':'貓';
+  else if(it.type==='person') d=(it.pg==='f'?'女':'男')+' '+it.ph+' cm'+(it.po&&it.po!=='casual'?' · '+(OUTFITS.filter(function(o){ return o[0]===it.po; })[0]||['',''])[1]:''); else if(it.type==='pet') d=it.kind==='dog'?'狗':'貓';
   return ATYPE[it.type]+' '+n+(d?'（'+d+'）':'');
 }
 function areaMake(type,c,x,z,rot){
@@ -1487,7 +1515,7 @@ function areaMake(type,c,x,z,rot){
     ['L','W','H','H2','shape','color'].forEach(function(k){ if(c[k]!=null) tp[k]=c[k]; });
     it.slot={tarp:tp,ttx:0,ttz:0,trot:0,g:it.g,meshes:[],pegs:[],plan:[],outMat:null,top:0};
   }else if(type==='car'){ it.car=CARS[c.car]?c.car:'suv'; }
-  else if(type==='person'){ it.pg=c.pg==='f'?'f':'m'; it.ph=c.ph||170; }
+  else if(type==='person'){ it.pg=c.pg==='f'?'f':'m'; it.ph=c.ph||170; it.po=OUTFITS.some(function(o){ return o[0]===c.po; })?c.po:'casual'; }
   else if(type==='pet'){ it.kind=c.kind==='dog'?'dog':'cat'; it.coat=c.coat||'orange'; it.size=c.size||'m'; }
   else{ it.p={name:'',kind:type,on:true,size:c.size||'m',color:c.color==null?(type==='chair'?0x6f7d4f:type==='table'?0xb98d5e:0x8c3b3b):c.color,g:it.g,x:0,z:0,ry:0,dx:0,dry:0}; }
   AREA.items.push(it);
@@ -1500,7 +1528,7 @@ function areaMake(type,c,x,z,rot){
 function areaCfg(it){
   if(it.type==='tent'){ var t=it.slot.tent; return t.brand==='自訂'?{L:t.L,W:t.W,H:t.H,shape:t.shape,color:t.color}:{id:t.id}; }
   if(it.type==='tarp'){ var p=it.slot.tarp; return {id:p.id,L:p.L,W:p.W,H:p.H,H2:p.H2,shape:p.shape,color:p.color}; }
-  if(it.type==='car') return {car:it.car}; if(it.type==='person') return {pg:it.pg,ph:it.ph}; if(it.type==='pet') return {kind:it.kind,coat:it.coat,size:it.size};
+  if(it.type==='car') return {car:it.car}; if(it.type==='person') return {pg:it.pg,ph:it.ph,po:it.po||'casual'}; if(it.type==='pet') return {kind:it.kind,coat:it.coat,size:it.size};
   return {size:it.p.size,color:it.p.color};
 }
 function areaBuild(it){
@@ -1508,7 +1536,7 @@ function areaBuild(it){
   if(it.type==='tent'){ it.slot.tx=it.x; it.slot.tz=it.z; it.slot.rot=it.rot; withS(it.slot,buildTent1); return; }
   if(it.type==='tarp'){ it.slot.ttx=it.x; it.slot.ttz=it.z; it.slot.trot=it.rot; withT(it.slot,buildTarp1); return; }
   if(it.type==='car'){ while(it.g.children.length){ var o=it.g.children[0]; it.g.remove(o); dispose(o); } it.g.add(car(it.car)); }
-  else if(it.type==='person'){ a=personG; b=S.pg; c=S.ph; personG=it.g; S.pg=it.pg; S.ph=it.ph; try{ buildPerson(); } finally{ personG=a; S.pg=b; S.ph=c; } }
+  else if(it.type==='person'){ var po0=S.po; a=personG; b=S.pg; c=S.ph; personG=it.g; S.pg=it.pg; S.ph=it.ph; S.po=it.po; try{ buildPerson(); } finally{ personG=a; S.pg=b; S.ph=c; S.po=po0; } }
   else if(it.type==='pet'){ a=petG; b=S.petKind; c=S.petCoat; d=S.petSize; e=S.petx; f=S.petz; petG=it.g; S.petKind=it.kind; S.petCoat=it.coat; S.petSize=it.size; S.petx=it.x; S.petz=it.z;
     try{ buildPet(); } finally{ petG=a; S.petKind=b; S.petCoat=c; S.petSize=d; S.petx=e; S.petz=f; } }
   else{ it.p.x=it.x; it.p.z=it.z; it.p.ry=-it.rot; PROPS.__a=it.p; try{ buildProp('__a'); } finally{ delete PROPS.__a; } }
@@ -1609,7 +1637,7 @@ function nn(v){ return v==null||!isFinite(+v)?null:r2(+v); }
 function cl(v,lo,hi,fb){ v=+v; return isFinite(v)?Math.min(hi,Math.max(lo,v)):fb; }
 function singleData(){
   var c=TENTS[TENTS.length-1],tc=TARPS[TARPS.length-1],d={v:2,t:[S.tent.id,r2(S.rot),r2(S.tx),r2(S.tz)],s:[S.siteType,S.sL,S.sW,S.roofH],e:S.env,w:S.wx,m:S.margin,
-    f:(S.xray?1:0)|(S.ropes?2:0)|(S.labels?4:0)|(S.person?8:0),c:[S.car,nn(S.cx),nn(S.cz),r2(S.crot||0)],p:[S.pg,S.ph,nn(S.px),nn(S.pz),nn(S.pry)]};
+    f:(S.xray?1:0)|(S.ropes?2:0)|(S.labels?4:0)|(S.person?8:0),c:[S.car,nn(S.cx),nn(S.cz),r2(S.crot||0)],p:[S.pg,S.ph,nn(S.px),nn(S.pz),nn(S.pry),S.po||'casual']};
   if(S.tent===c) d.tc=[c.L,c.W,c.H,c.shape,c.color];
   if(slot2.tent){ d.t2=[slot2.tent.id,r2(slot2.rot),r2(slot2.tx),r2(slot2.tz)]; if(slot2.tent===CUSTOM2) d.t2c=[CUSTOM2.L,CUSTOM2.W,CUSTOM2.H,CUSTOM2.shape,CUSTOM2.color]; }
   if(S.tarp){ d.a=[S.tarp.id,r2(S.trot),r2(S.ttx),r2(S.ttz),S.tarp.H,S.tarp.color]; if(S.tarp===tc) d.ac=[tc.L,tc.W,tc.shape]; }
@@ -1637,7 +1665,7 @@ function singleApply(d){
   var ts=$('tarpSel'); S.tarp=null; ts.value=a[0]||''; if(ts.selectedIndex<0) ts.value=''; ts.dispatchEvent(new Event('change'));
   if(S.tarp){ S.tarp.color=cl(a[5],0,0xffffff,S.tarp.color)|0; var th=$('tarpH'); th.value=cl(a[4],150,320,S.tarp.H); th.dispatchEvent(new Event('input')); S.trot=cl(a[1],-7,7,0); S.ttx=cl(a[2],-30,30,0); S.ttz=cl(a[3],-30,30,0); }
   var cr=A(d.c),cs=$('car'); cs.value=cr[0]; if(cs.selectedIndex<0) cs.value='none'; S.car=cs.value; S.cx=nn(cr[1]); S.cz=nn(cr[2]); S.crot=cl(cr[3],-7,7,0);
-  var pp=A(d.p); S.pg=pp[0]==='f'?'f':'m'; S.ph=Math.round(cl(pp[1],90,210,170)); $('pg').value=S.pg; $('ph').value=S.ph; S.px=nn(pp[2]); S.pz=nn(pp[3]); S.pry=nn(pp[4]);
+  var pp=A(d.p); S.pg=pp[0]==='f'?'f':'m'; S.ph=Math.round(cl(pp[1],90,210,170)); $('pg').value=S.pg; $('ph').value=S.ph; S.px=nn(pp[2]); S.pz=nn(pp[3]); S.pry=nn(pp[4]); S.po=OUTFITS.some(function(o){ return o[0]===pp[5]; })?pp[5]:'casual'; $('po').value=S.po;
   var q=A(d.q),pk=$('petKind'); pk.value=q[0]||'none'; if(pk.selectedIndex<0) pk.value='none'; S.petKind=pk.value;
   if(S.petKind!=='none'){ var pc=$('petCoat'),ps=$('petSize'); pc.value=q[1]; if(pc.selectedIndex<0) pc.selectedIndex=0; ps.value=q[2]; if(ps.selectedIndex<0) ps.value='m'; S.petCoat=pc.value; S.petSize=ps.value; S.petx=nn(q[3]); S.petz=nn(q[4]); S.petry=nn(q[5]); }
   $('petBox').style.display=S.petKind==='none'?'none':'grid';
@@ -1745,7 +1773,7 @@ function areaEditor(it,box){
     if(p.id==='tcustom'){ row(areaField('長 cm',areaNum(p.L,150,900,10,function(v){p.L=v;done()})),areaField('寬 cm',areaNum(p.W,150,900,10,function(v){p.W=v;done()}))); box.appendChild(areaField('外型',areaSel([['hexa','六角（蝶形）'],['rect','方形']],p.shape,function(v){p.shape=v;done()}))); }
     box.appendChild(areaField('主營柱高度 cm',areaNum(p.H,150,320,5,function(v){ var d=p.H2?p.H-p.H2:0; p.H=v; if(p.H2) p.H2=Math.max(120,v-d); done(); }))); color(p);
   }else if(it.type==='car'){ box.appendChild(areaField('車型',areaSel(Object.keys(CARS).map(function(k){return [k,CARS[k].name+'（約 '+CARS[k].len+' m）']}),it.car,function(v){it.car=v;done()}))); }
-  else if(it.type==='person'){ row(areaField('性別',areaSel([['m','男性'],['f','女性']],it.pg,function(v){it.pg=v;done()})),areaField('身高 cm',areaNum(it.ph,90,210,1,function(v){it.ph=Math.round(v);done()}))); }
+  else if(it.type==='person'){ row(areaField('性別',areaSel([['m','男性'],['f','女性']],it.pg,function(v){it.pg=v;done()})),areaField('身高 cm',areaNum(it.ph,90,210,1,function(v){it.ph=Math.round(v);done()})),areaField('外型',areaSel(OUTFITS,it.po||'casual',function(v){it.po=v;done()}))); }
   else if(it.type==='pet'){ row(areaField('種類',areaSel([['cat','貓'],['dog','狗']],it.kind,function(v){it.kind=v;done()})),areaField('花色',areaSel(COATS.map(function(c){return [c.id,c.name]}),it.coat,function(v){it.coat=v;done()})),areaField('體型',areaSel(SZ,it.size,function(v){it.size=v;done()}))); }
   else{ var szs=it.type==='chair'?CHAIR_SIZE:it.type==='table'?TABLE_SIZE:null;
     if(szs) box.appendChild(areaField('尺寸',areaSel(Object.keys(szs).map(function(k){return [k,szs[k].name]}),it.p.size,function(v){it.p.size=v;done()}))); color(it.p); }
@@ -2058,6 +2086,7 @@ $('margin').addEventListener('input',function(){ S.margin=parseInt(this.value,10
 $('xray').addEventListener('change',function(){ S.xray=this.checked; buildTent(); updateFit(); });
 $('person').addEventListener('change',function(){ S.person=this.checked; $('personBox').style.display=S.person?'grid':'none'; buildLabels(); setActive(S.active); redraw(); });
 $('pg').addEventListener('change',function(){ S.pg=this.value; buildPerson(); redraw(); });
+$('po').addEventListener('change',function(){ S.po=this.value; buildPerson(); redraw(); });
 $('ph').addEventListener('change',function(){ S.ph=Math.round(num(this,90,210,S.ph)); this.value=S.ph; buildPerson(); buildLabels(); placePerson(); });
 $('ropes').addEventListener('change',function(){ S.ropes=this.checked; buildTent(); buildTarp(); updateFit(); });
 $('car').addEventListener('change',function(){ S.car=this.value; buildEnv(); redraw(); });

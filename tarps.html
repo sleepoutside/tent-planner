@@ -468,7 +468,8 @@ function buildTent1(){
 }
 function buildPerson(){
   while(personG.children.length){ var o=personG.children[0]; personG.remove(o); dispose(o); }
-  var f=S.pg==='f',skin=std(0xe0b08c,{roughness:.8}),hair=std(f?0x3a2a22:0x2b2320),jk=std(f?0x2f8f8a:0xd9793a,{roughness:.85}),pt=std(f?0x4a4f63:0x2f3b4c,{roughness:.9}),sh=std(0x393939);
+  var f=S.pg==='f',po=S.po||'casual',C={casual:[f?0x2f8f8a:0xd9793a,f?0x4a4f63:0x2f3b4c,0x393939],work:[0x8a6a42,0x5e5a46,0x5a3d26],dino:[0x5f9a4e,0x5f9a4e,0x4d7d3f],santa:[0xc0282d,0xc0282d,0x1e1e1e]}[po]||[0xd9793a,0x2f3b4c,0x393939];
+  var skin=std(0xe0b08c,{roughness:.8}),hair=std(f?0x3a2a22:0x2b2320),jk=std(C[0],{roughness:.85}),pt=std(C[1],{roughness:.9}),sh=std(C[2]);
   var sw=f?.172:.2,hipX=f?.095:.09;
   function add(o){ o.castShadow=true; personG.add(o); return o; }
   [1,-1].forEach(function(s){
@@ -492,6 +493,31 @@ function buildPerson(){
   if(f){
     var bk=add(new THREE.Mesh(new THREE.CylinderGeometry(.1,.075,.3,12),hair)); bk.position.set(0,1.46,-.05); bk.scale.z=.55;
     [1,-1].forEach(function(s){ var sd=add(new THREE.Mesh(new THREE.CylinderGeometry(.03,.024,.2,8),hair)); sd.position.set(s*.085,1.5,-.005); });
+  }
+  var fz=f?.1:.118;  /* front of the torso */
+  if(po==='work'){
+    var hat=std(0x6f6a45),crown=add(new THREE.Mesh(new THREE.CylinderGeometry(.095,.105,.085,16),hat)); crown.position.set(0,1.685,-.01);
+    var brim=add(new THREE.Mesh(new THREE.CylinderGeometry(.165,.165,.012,20),hat)); brim.position.set(0,1.645,-.01);
+    var pk=std(0x6e5233); [1,-1].forEach(function(s){ var b=add(new THREE.Mesh(new THREE.BoxGeometry(.065,.07,.012),pk)); b.position.set(s*.07,1.27,fz); });
+    var belt=add(new THREE.Mesh(new THREE.CylinderGeometry(f?.15:.165,f?.15:.165,.04,16),std(0x3b2d20))); belt.position.y=.955; belt.scale.z=.72;
+  }else if(po==='dino'){
+    var suit=jk,hood=add(new THREE.Mesh(new THREE.SphereGeometry(.135,18,14,Math.PI/2+.85,Math.PI*2-1.7,0,Math.PI*.78),new THREE.MeshStandardMaterial({color:jk.color,roughness:.85,side:THREE.DoubleSide})));
+    hood.position.set(0,1.6,-.01); hood.scale.set(1,1.05,1.05);
+    var wh=std(0xf6f3ea),bl=std(0x161616); [1,-1].forEach(function(s){ var e=add(new THREE.Mesh(new THREE.SphereGeometry(.032,12,10),wh)); e.position.set(s*.055,1.73,.06); var pu=add(new THREE.Mesh(new THREE.SphereGeometry(.016,10,8),bl)); pu.position.set(s*.055,1.735,.088); });
+    var spk=std(0xe6b84a,{flatShading:true});
+    [[1.75,-.05,.2],[1.66,-.13,.9],[1.42,-.13,1.4],[1.22,-.13,1.5],[1.02,-.12,1.5]].forEach(function(q){ var c=add(new THREE.Mesh(new THREE.ConeGeometry(.04,.09,4),spk)); c.position.set(0,q[0],q[1]); c.rotation.x=-q[2]; });
+    add(limb(P(0,.12,-.66),P(0,.88,-.1),.015,.11,suit,10));
+    [[.62,-.31],[.42,-.47],[.25,-.58]].forEach(function(q){ var c=add(new THREE.Mesh(new THREE.ConeGeometry(.03,.07,4),spk)); c.position.set(0,q[0]+.06,q[1]); c.rotation.x=-1.0; });
+    var belly=add(new THREE.Mesh(new THREE.SphereGeometry(1,14,10),std(0xe9dcae))); belly.position.set(0,1.13,fz-.035); belly.scale.set(.12,.2,.04);
+  }else if(po==='santa'){
+    var white=std(0xf7f5f0),red=jk;
+    var trim=add(new THREE.Mesh(new THREE.CylinderGeometry(f?.17:.2,f?.17:.2,.05,16),white)); trim.position.y=f?.82:.93; trim.scale.z=f?.74:.66;
+    var bt=add(new THREE.Mesh(new THREE.CylinderGeometry(f?.15:.172,f?.15:.172,.05,16),std(0x1a1a1a))); bt.position.y=1.0; bt.scale.z=.7;
+    var bk2=add(new THREE.Mesh(new THREE.BoxGeometry(.07,.055,.015),std(0xd9b44a,{metalness:.6,roughness:.4}))); bk2.position.set(0,1.0,fz+.01);
+    var hc=add(new THREE.Mesh(new THREE.ConeGeometry(.105,.3,16),red)); hc.position.set(0,1.79,-.05); hc.rotation.x=-.45;
+    var rim=add(new THREE.Mesh(new THREE.TorusGeometry(.105,.028,8,20),white)); rim.position.set(0,1.665,-.005); rim.rotation.x=Math.PI/2;
+    var pom=add(new THREE.Mesh(new THREE.SphereGeometry(.035,10,8),white)); pom.position.set(0,1.915,-.12);
+    if(!f){ var bd=add(new THREE.Mesh(new THREE.SphereGeometry(.09,14,10),white)); bd.position.set(0,1.525,.055); bd.scale.set(1,.95,.65); }
   }
   personG.scale.setScalar(S.ph/170);
 }
