@@ -28,6 +28,8 @@
 
 另有「天幕搭法 3D 介紹」頁（tarps.html）：4 × 4 m 方形天幕的七種搭法（標準屋脊、一側落地、單斜面、全落地 A 字、菱形、雨天排水、車邊搭）加蝶形天幕對照，含所需營柱營繩、五項評分與優缺點。
 
+首頁 `home.html`（露營 3D 工具箱）介紹全部六個工具。搭設模擬第一次打開會有三步驟引導，3D 頁面載入時顯示「搭營中…」畫面。
+
 ## 開發
 
 `types.html`、`tarps.html`、`fire.html`、`sleep.html`、`weather.html` 由 `tools/build.py` 產生，請勿直接編輯。架構、流程與注意事項見 [HANDOFF.md](HANDOFF.md)。

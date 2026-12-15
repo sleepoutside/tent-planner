@@ -3,14 +3,14 @@
 var canvas=$('c'),renderer;
 try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true}); }
 catch(e){ $('err').textContent='這個瀏覽器無法啟用 3D 繪圖（WebGL）。'; $('err').style.display='flex'; return; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.min(innerWidth,innerHeight)<700?1.5:2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,0.1,300);
 (function(){ var cv=document.createElement('canvas'); cv.width=4; cv.height=256; var g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
   gr.addColorStop(0,'#9cc9ea'); gr.addColorStop(.6,'#d8e9f2'); gr.addColorStop(1,'#eef3ee'); g.fillStyle=gr; g.fillRect(0,0,4,256); scene.background=new THREE.CanvasTexture(cv); })();
 scene.fog=new THREE.Fog(0xdde8ec,30,90);
 scene.add(new THREE.HemisphereLight(0xffffff,0x7c8a70,0.9));
-var sun=new THREE.DirectionalLight(0xfff3dc,0.85); sun.position.set(7,12,5); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+var sun=new THREE.DirectionalLight(0xfff3dc,0.85); sun.position.set(7,12,5); sun.castShadow=true; sun.shadow.mapSize.set(Math.min(innerWidth,innerHeight)<700?1024:2048,Math.min(innerWidth,innerHeight)<700?1024:2048);
 var sc=sun.shadow.camera; sc.left=-9; sc.right=9; sc.top=9; sc.bottom=-9; sc.near=1; sc.far=40; sun.shadow.bias=-0.0006; scene.add(sun);
 (function(){ var t=tex('grass'); t.repeat.set(60,60); var m=new THREE.Mesh(new THREE.CircleGeometry(90,48),std(0xdde6cf,{map:t})); m.rotation.x=-Math.PI/2; m.receiveShadow=true; scene.add(m); })();
 var dirty=true; function redraw(){ dirty=true; }

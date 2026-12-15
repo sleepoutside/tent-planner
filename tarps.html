@@ -26,12 +26,12 @@
   header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:16px 20px 10px;max-width:1220px;margin:0 auto}
   header h1{font-size:20px;margin:0}
   header p{margin:0;color:var(--muted);font-size:13px;flex:1 1 260px}
-  .navcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;flex:0 1 590px;min-width:0}
+  .navcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex:0 1 700px;min-width:0}
   .navcards a{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #c5dccd;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;line-height:1.3}
   .navcards a small{font-weight:500;font-size:11px;color:var(--muted)}
   .navcards a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
   .navcards a:hover small{color:#e2eee6}
-  @media (max-width: 880px){ .navcards{flex:1 1 100%;margin-top:4px;gap:6px} .navcards a{font-size:13px} .navcards a small{font-size:10px} }
+  @media (max-width: 880px){ .navcards{flex:1 1 100%;margin-top:4px;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))} .navcards a{font-size:13px;min-height:46px} .navcards a small{font-size:10px} }
   main{max-width:1220px;margin:0 auto;padding:0 20px 30px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
   .view{position:sticky;top:12px;min-width:0}
   .stage{position:relative;height:min(58vh,540px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#cfe3f0}
@@ -73,10 +73,26 @@
 </style>
 </head>
 <body>
+<style id="boot-css">
+  #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#f4f0e6;color:#2f6b4f;
+    font:600 16px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;transition:opacity .35s}
+  #boot.out{opacity:0;pointer-events:none}
+  #boot small{font-weight:400;font-size:12px;color:#66736b}
+  #boot svg{width:84px;height:64px}
+  #boot .tent{transform-origin:50% 100%;animation:bootPitch 1.6s ease-in-out infinite}
+  @keyframes bootPitch{0%{transform:scaleY(.15)}45%,80%{transform:scaleY(1)}100%{transform:scaleY(.15)}}
+  @media (prefers-reduced-motion: reduce){ #boot .tent{animation:none} }
+</style>
+<div id="boot" role="status" aria-live="polite">
+  <svg viewBox="0 0 84 64" aria-hidden="true"><line x1="4" y1="60" x2="80" y2="60" stroke="#c9bfa6" stroke-width="3" stroke-linecap="round"/><g class="tent"><path d="M42 8 L72 58 H12 Z" fill="#2f6b4f"/><path d="M42 26 L52 58 H32 Z" fill="#f4f0e6"/></g></svg>
+  <div>搭營中…</div>
+  <small>第一次載入 3D 元件需要幾秒鐘</small>
+</div>
+
 <header>
   <h1>天幕搭法 3D 介紹</h1>
   <p>同一張 4 × 4 公尺的方形天幕，換個搭法就是不同的遮蔽；最後附上蝶形天幕作對照。拖曳畫面可以轉著看。</p>
-  <nav class="navcards" aria-label="其他頁面"><a href="index.html">搭設模擬<small>放不放得下</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="sleep.html">帳內睡鋪<small>睡得下幾人</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></nav>
+  <nav class="navcards" aria-label="其他頁面"><a href="home.html">首頁<small>全部工具</small></a><a href="index.html">搭設模擬<small>放不放得下</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="sleep.html">帳內睡鋪<small>睡得下幾人</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></nav>
 </header>
 <main>
   <section class="view" aria-label="3D 示意">
@@ -543,12 +559,12 @@ var CARS={
 var canvas=$('c'),renderer;
 try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true}); }
 catch(e){ $('err').textContent='這個瀏覽器無法啟用 3D 繪圖（WebGL）。'; $('err').style.display='flex'; return; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.min(innerWidth,innerHeight)<700?1.5:2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,0.1,300);
 scene.background=new THREE.Color(0xcfe3f0); scene.fog=new THREE.Fog(0xcfe3f0,30,90);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a78,0.8));
-var sun=new THREE.DirectionalLight(0xfff2dc,0.85); sun.position.set(5,12,3); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+var sun=new THREE.DirectionalLight(0xfff2dc,0.85); sun.position.set(5,12,3); sun.castShadow=true; sun.shadow.mapSize.set(Math.min(innerWidth,innerHeight)<700?1024:2048,Math.min(innerWidth,innerHeight)<700?1024:2048);
 var sc=sun.shadow.camera; sc.left=-9; sc.right=9; sc.top=9; sc.bottom=-9; sc.near=1; sc.far=40; sun.shadow.bias=-0.0006; scene.add(sun);
 (function(){ var t=tex('grass'); t.repeat.set(60,60); var m=new THREE.Mesh(new THREE.CircleGeometry(90,48),std(0xb9c7a6,{map:t})); m.rotation.x=-Math.PI/2; m.receiveShadow=true; scene.add(m); })();
 var dirty=true; function redraw(){ dirty=true; }
@@ -609,6 +625,13 @@ resize(); show(PITCHES[0]);
 var lastT=0;
 (function loop(t){ var dt=Math.min(.05,((t||0)-lastT)/1000); lastT=t||0; if(spin){ cam.az+=dt*.25; dirty=true; } if(dirty){ dirty=false; applyCam(); renderer.render(scene,camera); } requestAnimationFrame(loop); })();
 })();
+</script>
+<script>
+(function(){ var b=document.getElementById('boot'); if(!b) return; var done=false;
+  function hide(){ if(done) return; done=true; b.classList.add('out'); setTimeout(function(){ if(b.parentNode) b.parentNode.removeChild(b); },400); }
+  function go(){ requestAnimationFrame(function(){ requestAnimationFrame(hide); }); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+  setTimeout(hide,12000); })();
 </script>
 </body>
 </html>

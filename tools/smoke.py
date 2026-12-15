@@ -15,7 +15,7 @@ async def main():
     bad = 0
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=ARGS)
-        for name in ['index', 'types', 'tarps', 'fire', 'sleep', 'weather']:
+        for name in ['index', 'home', 'types', 'tarps', 'fire', 'sleep', 'weather']:
             for vp in [{'width': 1280, 'height': 800}, {'width': 390, 'height': 780}]:
                 pg = await b.new_page(viewport=vp); errs = []
                 pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -27,8 +27,9 @@ async def main():
                 await pg.route('**/abacus.jasoncameron.dev/**', lambda r: r.abort())
                 await pg.goto('file://' + os.path.join(ROOT, name + '.html')); await pg.wait_for_timeout(1000)
                 over = await pg.evaluate('document.documentElement.scrollWidth-innerWidth')
-                webgl = await pg.evaluate("!!document.querySelector('canvas') && document.querySelector('canvas').width>0")
-                ok = not errs and over <= 0 and webgl
+                webgl = name == 'home' or await pg.evaluate("!!document.querySelector('canvas') && document.querySelector('canvas').width>0")
+                boot = await pg.evaluate("!document.getElementById('boot')")
+                ok = not errs and over <= 0 and webgl and boot
                 bad += 0 if ok else 1
                 print(('ok  ' if ok else 'FAIL'), name, vp['width'], 'overflow', over, errs)
                 await pg.close()

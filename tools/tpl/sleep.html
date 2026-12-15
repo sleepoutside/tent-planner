@@ -156,12 +156,12 @@ var MATS=[{id:'single',name:'單人睡墊',w:65,l:195,col:0x3f7fc0},{id:'double'
 var canvas=$('c'),renderer;
 try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true}); }
 catch(e){ $('err').textContent='這個瀏覽器無法啟用 3D 繪圖（WebGL）。'; $('err').style.display='flex'; return; }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.min(innerWidth,innerHeight)<700?1.5:2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,0.1,300);
 scene.background=new THREE.Color(0xcfe3f0); scene.fog=new THREE.Fog(0xcfe3f0,30,90);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a78,0.85));
-var sun=new THREE.DirectionalLight(0xfff2dc,0.75); sun.position.set(6,12,5); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+var sun=new THREE.DirectionalLight(0xfff2dc,0.75); sun.position.set(6,12,5); sun.castShadow=true; sun.shadow.mapSize.set(Math.min(innerWidth,innerHeight)<700?1024:2048,Math.min(innerWidth,innerHeight)<700?1024:2048);
 var sc=sun.shadow.camera; sc.left=-9; sc.right=9; sc.top=9; sc.bottom=-9; sc.near=1; sc.far=40; sun.shadow.bias=-0.0006; scene.add(sun);
 (function(){ var t=tex('grass'); t.repeat.set(60,60); var m=new THREE.Mesh(new THREE.CircleGeometry(90,48),std(0xb9c7a6,{map:t})); m.rotation.x=-Math.PI/2; m.receiveShadow=true; scene.add(m); })();
 var dirty=true; function redraw(){ dirty=true; }

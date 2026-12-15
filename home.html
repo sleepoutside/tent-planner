@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Sleepoutside Camp">
+<meta name="description" content="Sleepoutside Camp 的露營 3D 工具：帳篷放不放得下、帳型與天幕搭法、焚火安全距離、帳內睡鋪、週末露營天氣。打開瀏覽器就能用。">
+<link rel="canonical" href="https://sleepoutside.github.io/tent-planner/home.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sleepoutside Camp">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="露營 3D 工具箱｜Sleepoutside Camp">
+<meta property="og:description" content="帳篷放不放得下、帳型與天幕搭法、焚火安全、帳內睡鋪、週末露營天氣，六個 3D 小工具一次看。">
+<meta property="og:url" content="https://sleepoutside.github.io/tent-planner/home.html">
+<meta property="og:image" content="https://sleepoutside.github.io/tent-planner/og-index.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<title>露營 3D 工具箱｜Sleepoutside Camp</title>
+<style>
+  :root{--paper:#f4f0e6;--panel:#fbf9f3;--ink:#22302a;--muted:#66736b;--line:#d9d3c3;--accent:#2f6b4f;--accent-soft:#e2eee6;color-scheme:light}
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.6}
+  a{color:var(--accent)}
+  a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  .hero{padding:44px 0 26px}
+  .brand{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--accent);margin:0 0 6px}
+  h1{font-size:clamp(28px,4.4vw,42px);line-height:1.2;margin:0 0 10px}
+  .lead{max-width:640px;margin:0 0 20px;color:var(--muted);font-size:16px}
+  .start{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:11px 22px;box-shadow:0 4px 16px rgba(47,107,79,.25)}
+  .start:hover{background:#265a42}
+  .start small{font-weight:500;opacity:.85}
+  h2{font-size:13px;letter-spacing:.1em;color:var(--muted);margin:18px 0 12px}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding-bottom:10px}
+  .card{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s}
+  .card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(30,45,38,.14)}
+  .card img{display:block;width:100%;height:auto;aspect-ratio:1200/630;object-fit:cover;background:#dfe7d8}
+  .card .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .card h3{margin:0;font-size:18px}
+  .card .tag{font-size:12px;font-weight:700;color:var(--accent)}
+  .card p{margin:0;color:var(--muted);font-size:14px;flex:1}
+  .card .go{margin-top:6px;font-weight:700;color:var(--accent);font-size:14px}
+  .card.main{border-color:#c5dccd;background:var(--accent-soft)}
+  .tips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0 0}
+  .tips div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
+  .tips b{display:block;color:var(--accent);margin-bottom:2px}
+  footer{margin-top:34px;padding:18px 0 34px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+  footer b{color:var(--ink)}
+  @media (max-width: 880px){
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .tips{grid-template-columns:1fr}
+    .hero{padding:30px 0 18px}
+  }
+  @media (max-width: 560px){
+    .wrap{padding:0 14px}
+    .grid{grid-template-columns:1fr}
+    .start{display:flex;justify-content:center}
+  }
+  @media (prefers-reduced-motion: reduce){ .card{transition:none} .card:hover{transform:none} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="hero">
+    <p class="brand">SLEEPOUTSIDE CAMP</p>
+    <h1>露營 3D 工具箱</h1>
+    <p class="lead">出發前先在手機上搭一次：帳篷放不放得下、天幕怎麼搭、焚火要離多遠、帳篷睡得下幾個人、週末天氣怎麼樣。打開瀏覽器就能用，不用安裝。</p>
+    <a class="start" href="index.html">從搭設模擬開始 <small>最多人用</small> →</a>
+  </section>
+
+  <h2>六個工具</h2>
+  <div class="grid">
+    <a class="card main" href="index.html">
+      <img src="og-index.jpg" alt="" loading="lazy" width="1200" height="630">
+      <div class="body"><span class="tag">最常用</span><h3>搭設模擬</h3>
+        <p>選帳篷、選營位，3D 直接看放不放得下。還能加天幕、車、桌椅，包區包場一起排。</p><span class="go">開始搭 →</span></div>
+    </a>
+    <a class="card" href="types.html">
+      <img src="og-types.jpg" alt="" loading="lazy" width="1200" height="630">
+      <div class="body"><span class="tag">買帳前</span><h3>帳型介紹</h3>
+        <p>11 種帳型加 2 種天幕的 3D 樣子、評分和優缺點，看哪一種適合你。</p><span class="go">看帳型 →</span></div>
+    </a>
+    <a class="card" href="tarps.html">
+      <img src="og-tarps.jpg" alt="" loading="lazy" width="1200" height="630">
+      <div class="body"><span class="tag">搭天幕</span><h3>天幕搭法</h3>
+        <p>同一張天幕的八種搭法：遮陽、擋風、雨天排水、車邊搭，各要幾支營柱。</p><span class="go">看搭法 →</span></div>
+    </a>
+    <a class="card" href="fire.html">
+      <img src="og-fire.jpg" alt="" loading="lazy" width="1200" height="630">
+      <div class="body"><span class="tag">安全</span><h3>焚火安全</h3>
+        <p>換焚火台、燃料和風向，把帳篷拖來拖去，看離火多遠才安心。</p><span class="go">看安全距離 →</span></div>
+    </a>
+    <a class="card" href="sleep.html">
+      <img src="og-sleep.jpg" alt="" loading="lazy" width="1200" height="630">
+      <div class="body"><span class="tag">睡得好</span><h3>帳內睡鋪</h3>
+        <p>把床墊一張張放進內帳排排看，這頂帳到底睡得下幾個人。</p><span class="go">排床墊 →</span></div>
+    </a>
+    <a class="card" href="weather.html">
+      <img src="og-weather.jpg" alt="" loading="lazy" width="1200" height="630">
+      <div class="body"><span class="tag">出發前</span><h3>你的露營天氣online</h3>
+        <p>選一個營地，看這個週末每個小時的雨、風、日夜和霧，3D 播給你看。</p><span class="go">看天氣 →</span></div>
+    </a>
+  </div>
+
+  <h2>小提醒</h2>
+  <div class="tips">
+    <div><b>尺寸以原廠為準</b>品牌帳篷用的是廠商公布的尺寸，3D 外型是通用造型，不是該型號的複刻。</div>
+    <div><b>可以分享給同行的人</b>搭設模擬的配置可以產生連結或存成圖片，傳到 LINE 群組一起討論。</div>
+    <div><b>營區規定優先</b>焚火距離、搭設方式都請以營區公告與現場狀況為準。</div>
+  </div>
+
+  <footer>
+    <p><b>設計/Sleepoutside Camp</b> *非營利使用　資訊僅供參考，請依官方資訊為準。</p>
+  </footer>
+</main>
+<script data-goatcounter="https://tent-planner.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -24,7 +24,8 @@
 
 | 檔案 | 說明 |
 |---|---|
-| `index.html` | 搭設模擬（主頁，約 2,000 行）。手寫，直接編輯 |
+| `index.html` | 搭設模擬（網址根目錄打開的就是這頁，約 2,100 行）。手寫，直接編輯 |
+| `home.html` | 首頁／露營 3D 工具箱：六個工具的介紹卡片（圖用 `og-*.jpg`）。手寫，沒有 3D。新增工具時要手動加一張卡 |
 | `types.html` | 帳型 3D 介紹與優缺點（11 種帳型＋2 種天幕）。**產生檔** |
 | `tarps.html` | 天幕搭法 3D 介紹（8 種）。**產生檔** |
 | `fire.html` | 焚火安全模擬。**產生檔** |
@@ -34,7 +35,8 @@
 | `tools/build.py` | 由 `index.html` + 範本產生上面三個頁面 |
 | `tools/tpl/types_head.html`、`types_tail.js` | 帳型頁範本（HTML/CSS/資料，與尾段程式） |
 | `tools/tpl/tarps.html`、`fire.html`、`sleep.html`、`weather.html` | 天幕搭法頁、焚火頁、睡鋪頁、天氣頁範本，內有 `/*BUILDERS*/`（及 `/*DATA*/`）佔位符 |
-| `tools/smoke.py` | 冒煙測試：六頁 × 電腦／手機尺寸，檢查 JS 錯誤與水平溢出 |
+| `tools/smoke.py` | 冒煙測試：全部頁面 × 電腦／手機尺寸，檢查 JS 錯誤、水平溢出、載入畫面有沒有消失 |
+| `tools/snip/boot.html`、`boot.js` | 共用的「搭營中…」載入畫面。`build.py` 自動加進產生的頁面；`index.html` 是手動貼上的同一份，改了要兩邊一起改 |
 | `tools/make_og.py` | 重新產生分享預覽圖 |
 | `README.md` | 功能清單（對外） |
 
@@ -71,6 +73,9 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 - `S`：單一營位模式的全部狀態（帳篷、旋轉與位置、營位長寬與類型、環境、天氣、車、人、寵物、天幕、睡鋪等）。
 - `slot2`：第 2 頂帳篷。`CUSTOM2` 是它的自訂尺寸。
 - `AREA`：包區包場模式的物件清單，存在 localStorage，鍵名 `tentPlannerArea_v1`。
+- 首次使用引導：`GSTEPS` 三步驟（電腦版與手機版文字不同、會框出對應的按鈕），看完或略過後在 localStorage 記 `tentPlannerGuide_v1`。網址帶 `#` 參數（分享連結、帶入帳型）時不自動跳出。電腦版工具列「教學」、手機版「更多 → 使用教學」可以重看。
+- 手機版（寬度 ≤ 900px）下方：帳篷、營位兩顆按鈕＋「更多」（頁面連結、存圖、分享、使用教學）；工具列一排，「俯視／斜視」合成 `#bView`；上方結果卡預設一行，點一下展開。
+- 小螢幕（短邊 < 700px）像素比上限 1.5、陰影貼圖 1024，減輕舊手機負擔；各產生頁也一樣。
 
 ### 重要機制
 
@@ -88,7 +93,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 ## 其他頁面
 
-導覽方塊：除了 `index.html` 自己手寫一份之外，其他頁的導覽方塊與樣式由 `tools/build.py` 的 `CARDS`／`NAVCSS` 統一產生（範本裡的 `/*NAV*/`、`/*NAVCSS*/`）。**新增頁面時，在 `CARDS` 加一筆，並手動更新 `index.html` 的 `.navcards` 與手機版 `.qlink`。**
+導覽方塊：第一張是「首頁」（`home.html`）。除了 `index.html` 自己手寫一份（電腦版左欄 `.navcards`、手機版「更多」裡的 `.mp-links`）之外，其他頁的導覽方塊與樣式由 `tools/build.py` 的 `CARDS`／`NAVCSS` 統一產生（範本裡的 `/*NAV*/`、`/*NAVCSS*/`）。**新增頁面時，在 `CARDS` 加一筆，並手動更新 `index.html` 的 `.navcards` 與手機版 `.qlink`。**
 
 各頁共用同一套寫法：自己的場景與鏡頭，加上一組「假的」全域變數（`S`、`WX`、`siteY`、`isArea()`、`placeTent()` 等）讓複製過來的 `buildTent1()` 能運作。若 `buildTent1()` 之後用到新的全域變數，每個範本都要補上對應的假變數，否則該頁會壞（`tools/smoke.py` 會抓到）。
 

@@ -31,21 +31,26 @@ def block(start):
         k += 1
     return js[i:k + 1]
 
-NAVCSS = '''  .navcards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;flex:0 1 590px;min-width:0}
+NAVCSS = '''  .navcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex:0 1 700px;min-width:0}
   .navcards a{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #c5dccd;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;line-height:1.3}
   .navcards a small{font-weight:500;font-size:11px;color:var(--muted)}
   .navcards a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
   .navcards a:hover small{color:#e2eee6}
-  @media (max-width: 880px){ .navcards{flex:1 1 100%;margin-top:4px;gap:6px} .navcards a{font-size:13px} .navcards a small{font-size:10px} }'''
-CARDS = [('index', '搭設模擬', '放不放得下'), ('types', '帳型介紹', '3D 與優缺點'), ('tarps', '天幕搭法', '八種搭法'),
+  @media (max-width: 880px){ .navcards{flex:1 1 100%;margin-top:4px;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))} .navcards a{font-size:13px;min-height:46px} .navcards a small{font-size:10px} }'''
+CARDS = [('home', '首頁', '全部工具'), ('index', '搭設模擬', '放不放得下'), ('types', '帳型介紹', '3D 與優缺點'), ('tarps', '天幕搭法', '八種搭法'),
          ('fire', '焚火安全', '距離與風向'), ('sleep', '帳內睡鋪', '睡得下幾人'), ('weather', '露營天氣online', '週末 3D 天氣')]
 def nav(me):
     """Navigation cards to every page except `me`. index.html keeps its own hand-written copy."""
     return ('<nav class="navcards" aria-label="其他頁面">'
             + ''.join(f'<a href="{k}.html">{t}<small>{s}</small></a>' for k, t, s in CARDS if k != me) + '</nav>')
+BOOT = rd(ROOT, 'tools', 'snip', 'boot.html'); BOOT_JS = rd(ROOT, 'tools', 'snip', 'boot.js')
 def page(name, html):
+    """Fill the nav placeholders and add the shared loading screen (tools/snip/boot.*)."""
     assert html.count('/*NAV*/') == 1 and html.count('/*NAVCSS*/') == 1, name
-    wr(name + '.html', html.replace('/*NAVCSS*/', NAVCSS).replace('/*NAV*/', nav(name)))
+    assert html.count('<body>') == 1 and html.count('</body>') == 1, name
+    html = html.replace('/*NAVCSS*/', NAVCSS).replace('/*NAV*/', nav(name))
+    html = html.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + '</body>', 1)
+    wr(name + '.html', html)
 
 def funcs(names): return '\n'.join(block('function ' + n + '(') for n in names)
 
