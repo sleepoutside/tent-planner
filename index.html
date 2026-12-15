@@ -213,13 +213,14 @@
     .mp-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
     .mp-links a{display:flex;flex-direction:column;justify-content:center;min-height:50px;padding:5px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #d6cca8;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;line-height:1.3}
     .mp-links a small{font-weight:500;font-size:10px;color:var(--muted)}
-    .mp-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+    .mp-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
     .mp-tools button{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px;cursor:pointer}
     .status{cursor:pointer;padding-right:28px}
     .status::after{content:"▾";position:absolute;right:11px;top:8px;font-size:11px;color:var(--muted)}
     .status.open::after{content:"▴"}
     .status:not(.open) .d{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
   }
+  .fb-link{color:inherit;text-decoration:underline;text-decoration-color:rgba(62,91,58,.45);text-underline-offset:3px}.fb-link:hover{color:#3e5b3a;text-decoration-color:currentColor}
 </style>
 </head>
 <body>
@@ -318,7 +319,7 @@
     <h1 style="margin-top:22px">分享</h1>
     <p class="sub">把目前的配置變成連結，對方打開就看到同一個畫面。</p>
     <div class="mrow"><button type="button" id="sShare" class="pbtn">複製分享連結</button><button type="button" id="sShot" class="pbtn ghost">存成圖片</button></div>
-    <p class="credit-p" style="margin-top:18px">設計/Sleepoutside Camp <span>*非營利使用</span><span class="views"></span></p>
+    <p class="credit-p" style="margin-top:18px"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> <span>*非營利使用</span><span class="views"></span></p>
     <p class="note">資訊僅供參考，請依官方資訊為準。</p>
     <p class="note">3D 外型是依結構類型做的通用造型（營柱、門窗、營繩），長寬高為原廠數字，不是該型號的複刻。</p>
     </div>
@@ -377,7 +378,7 @@
       <div class="mp-links"><a href="home.html">首頁<small>全部工具</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="tarps.html">天幕搭法<small>八種搭法</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="sleep.html">帳內睡鋪<small>睡得下幾人</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></div>
       <div class="mp-tools"><button type="button" id="mShot">存成圖片</button><button type="button" id="mShare">分享配置</button><button type="button" id="mHelp">使用教學</button></div>
     </div>
-    <div class="credit">設計/Sleepoutside Camp <span>*非營利使用</span><span class="views" aria-live="polite"></span></div>
+    <div class="credit"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> <span>*非營利使用</span><span class="views" aria-live="polite"></span></div>
     </div>
     <div class="guide" id="guide" role="dialog" aria-modal="false" aria-labelledby="gTitle" hidden>
       <div class="g-step" id="gStep"></div>
@@ -2206,5 +2207,6 @@ var lastT=0;
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
   setTimeout(hide,12000); })();
 </script>
+<script src="bgm.js" data-in="main.stage" data-m-after="#mHelp" defer></script>
 </body>
 </html>

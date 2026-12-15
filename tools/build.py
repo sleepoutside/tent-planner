@@ -44,12 +44,14 @@ def nav(me):
     return ('<nav class="navcards" aria-label="其他頁面">'
             + ''.join(f'<a href="{k}.html">{t}<small>{s}</small></a>' for k, t, s in CARDS if k != me) + '</nav>')
 BOOT = rd(ROOT, 'tools', 'snip', 'boot.html'); BOOT_JS = rd(ROOT, 'tools', 'snip', 'boot.js')
+BGM_POS = {}  # page -> (desktop corner, phone corner) for the music button; default bottom-right
 def page(name, html):
-    """Fill the nav placeholders and add the shared loading screen (tools/snip/boot.*)."""
+    """Fill the nav placeholders, add the shared loading screen (tools/snip/boot.*) and the music button (bgm.js)."""
     assert html.count('/*NAV*/') == 1 and html.count('/*NAVCSS*/') == 1, name
     assert html.count('<body>') == 1 and html.count('</body>') == 1, name
     html = html.replace('/*NAVCSS*/', NAVCSS).replace('/*NAV*/', nav(name))
-    html = html.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + '</body>', 1)
+    d, m = BGM_POS.get(name, ('br', 'br'))
+    html = html.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + f'<script src="bgm.js" data-pos="{d}" data-m-pos="{m}" defer></script>\n</body>', 1)
     wr(name + '.html', html)
 
 def funcs(names): return '\n'.join(block('function ' + n + '(') for n in names)

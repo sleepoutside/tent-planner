@@ -143,6 +143,17 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 - 分享連結的 `p` 陣列第 6 項是外型；包區模式每個人物也能各自選外型（`it.po`）。天氣頁還原配置時也會帶外型。
 - 站主要求的「瑪利兄弟裝」沒有做：那是有版權的遊戲角色，換顏色或拆成紅帽加吊帶褲仍然認得出來，所以不做。
 
+## 背景音樂（2026-12-15）
+- `bgm.js`：所有頁面共用的外部檔，用 Web Audio 即時合成柔和和弦＋撥弦，不使用任何音檔、沒有版權問題。站主試聽後決定「只留自己合成的背景音樂」，不加環境音、不用外部曲目。
+- 預設關閉（瀏覽器不允許自動播放）。開關記在 localStorage `sleepoutsideBgm`；換頁後第一次點畫面或按鍵就接著播。切到別的分頁會暫停。
+- 按鈕位置由 script 標籤屬性決定：`data-pos`/`data-m-pos`（br/bl/tr/tl 角落）、`data-in`（電腦版放進某區塊右上角）、`data-after`/`data-m-after`（排進某元素後面）、`data-m-css`（手機微調）。
+  - index.html：電腦版在 3D 畫面右上角（`data-in="main.stage"`），手機版在「更多」選單裡（`data-m-after="#mHelp"`，選單改成兩欄）。
+  - 其他頁：右下角浮動，由 `tools/build.py` 的 `BGM_POS` 設定（預設 br）；home.html 手寫一行。
+- 一鍵隱藏按鈕（body.ui-off）時音樂按鈕也會藏起來。
+
+## 粉專連結
+- 每頁的「設計/Sleepoutside Camp」都連到 https://www.facebook.com/sleepoutside（class `fb-link`，新分頁開啟）。改在 index.html、home.html、tools/tpl/*，再跑 build。存圖時畫在圖上的文字不是連結，維持原樣。
+
 ## 計數器
 
 - **GoatCounter**：`https://tent-planner.goatcounter.com`，每頁都有載入，供站主在後台看流量。
