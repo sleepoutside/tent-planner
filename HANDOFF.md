@@ -128,6 +128,12 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 - 介面：底色 `--paper #efe6d3`、面板 `--panel #f8f1e3`、文字 `--ink #2d2a20`、次要文字 `--muted #736b5a`、線條 `--line #ddcfb3`、主色深森林綠 `--accent #3e5b3a`、淺底 `--accent-soft #e7e2c9`、重點營火橘 `--fire #c4672c`（手機「更多」按鈕、搭設模擬面板標題下的短線、預覽圖）。所有頁面用同一組數值，改色時要每頁一起改（範本、`home.html`、`index.html`、`tools/build.py` 的 `NAVCSS`、`tools/snip/boot.html`）。
 - 3D：`std()` 建立材質前會經過 `earth()`，把偏亮的綠色往橄欖綠拉（降飽和度、略降亮度），其他顏色不動；帳篷布料不經過 `std()`，所以使用者選的帳篷顏色不受影響。草地與地面貼圖（`tex('grass')`、`tex('land')`、`tex2('forest')`）也改成橄欖色，晴天、多雲的天空與陽光偏暖。
+## 雪景（2026-12-15）
+
+- **搭設模擬**：`WX.snow`（按鈕「雪天」）。`applyWeather()` 在雪天時把地面材質（`groundMats`）的貼圖拿掉、改成雪白（`gmat()` 第三個參數是該地面的雪色），並呼叫 `snowScene()`：樹葉變白（`std()` 會在綠色材質記下 `userData.leaf`，只處理 `worldG`／`envG` 裡的，不影響椅子等使用者物件）、`snowSite()` 把營位地面蓋雪（雨棚營位除外）、`snowTarp()` 在天幕布上疊一層白、`snowCar()` 依 `car()` 記下的 `userData.roof` 在車頂放積雪。雪花在 `rainG` 裡，`tick()` 讓它慢慢飄落。結果列最後會加一句雪天提醒。包區模式的天幕沒有積雪。
+- **天氣頁**：`snowHour(h)`＝天氣代碼 71–77、85、86，或有降水且氣溫 ≤ 1°C。`snowCover(i)` 為下雪中，或前 12 小時下過雪且氣溫 ≤ 3°C 時地面積雪。雪天時不畫雨絲改畫雪花、樹變白，文字改成「下雪」「雪」，並有一則降雪提醒；雨的提醒不算下雪的時段。天幕在這頁會隨風擺動，所以沒有加積雪。
+- 用假資料測過天氣頁的雪天（白天、夜晚），但沒有用真實的降雪預報驗證。
+
 - `og-weather.jpg` 需要連得到天氣資料才能重畫，2026-12-15 這次沒有重畫，仍是舊配色。
 
 ## 計數器

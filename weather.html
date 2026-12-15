@@ -341,7 +341,7 @@ function limb(a,b,r1,r2,mat,seg){
   m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return m;
 }
 function P(x,y,z){ return new THREE.Vector3(x,y,z); }
-function std(col,o){ var p={color:earth(col),roughness:1}; if(o) for(var k in o) p[k]=o[k]; return new THREE.MeshStandardMaterial(p); }
+function std(col,o){ var e=earth(col),p={color:e,roughness:1}; if(o) for(var k in o) p[k]=o[k]; var m=new THREE.MeshStandardMaterial(p); if(e!==col&&!(o&&o.map)) m.userData.leaf=m.color.clone(); return m; }
 function rectPts(l,w,y){ return [new THREE.Vector3(-l/2,y,-w/2),new THREE.Vector3(l/2,y,-w/2),new THREE.Vector3(l/2,y,w/2),new THREE.Vector3(-l/2,y,w/2),new THREE.Vector3(-l/2,y,-w/2)]; }
 function ellPts(l,w,y){ var a=[],i; for(i=0;i<=48;i++){ var t=i/48*Math.PI*2; a.push(new THREE.Vector3(Math.cos(t)*l/2,y,Math.sin(t)*w/2)); } return a; }
 function buildTent1(){
@@ -553,7 +553,7 @@ function car(type){
   var cab=smooth(c.cab,36),n=cab.length,gw=w-.3,cx=0,cy=0,roofY=0,baseY=c.cab[0][1];
   cab.forEach(function(p){ cx+=p[0]/n; cy+=p[1]/n; roofY=Math.max(roofY,p[1]); });
   ext(poly(cab),gw,.03,.012,glass);
-  var rf=cab.filter(function(p){ return p[1]>=roofY-.16; }),rp=rf.map(function(p){return [p[0],p[1]+.02]}).concat(rf.slice().reverse().map(function(p){return [p[0],p[1]-.05]}));
+  var rf=cab.filter(function(p){ return p[1]>=roofY-.16; }); g.userData.roof=[Math.min.apply(null,rf.map(function(p){ return p[0]; })),Math.max.apply(null,rf.map(function(p){ return p[0]; })),roofY,gw]; var rp=rf.map(function(p){return [p[0],p[1]+.02]}).concat(rf.slice().reverse().map(function(p){return [p[0],p[1]-.05]}));
   ext(poly(rp),w-.24,.03,.015,c.darkRoof?glass:body);
   var fy=c.top[c.top.length-2][1]-.07,ry=c.top[2][1]-.14,led=std(0xffffff,{emissive:0xdfe8ff,emissiveIntensity:.9}),red=std(0xd0241c,{emissive:0x8a100c,emissiveIntensity:.8});
   [1,-1].forEach(function(sg){
@@ -751,7 +751,7 @@ function bft(v){ var t=[.3,1.6,3.4,5.5,8,10.8,13.9,17.2,20.8,24.5,28.5,32.7],i=0
 function dirName(deg){ return DIRN[Math.round(((deg%360)+360)%360/45)%8]; }
 function wlabel(c){ c=+c; if(c===0) return '晴'; if(c===1) return '晴時多雲'; if(c===2) return '多雲'; if(c===3) return '陰'; if(c===45||c===48) return '霧';
   if(c>=51&&c<=57) return '毛毛雨'; if(c===61||c===80) return '小雨'; if(c===63||c===81) return '中雨'; if(c===65||c===82) return '雨勢強'; if(c>=66&&c<=67) return '凍雨'; if(c>=71&&c<=77) return '雪'; if(c>=95) return '雷雨'; return '多雲'; }
-function wicon(h){ if(!h) return '·'; if(h.mm>=.3||h.code>=51) return h.code>=95?'⛈':'🌧'; if(h.code===45||h.code===48||(h.vis!=null&&h.vis<1000)) return '🌫'; if(h.sun<-3) return h.cc<50?'🌙':'☁'; if(h.cc>=85||h.code===3) return '☁'; if(h.cc>=40||h.code===2) return '⛅'; return '☀'; }
+function wicon(h){ if(!h) return '·'; if(snowHour(h)) return '🌨'; if(h.mm>=.3||h.code>=51) return h.code>=95?'⛈':'🌧'; if(h.code===45||h.code===48||(h.vis!=null&&h.vis<1000)) return '🌫'; if(h.sun<-3) return h.cc<50?'🌙':'☁'; if(h.cc>=85||h.code===3) return '☁'; if(h.cc>=40||h.code===2) return '⛅'; return '☀'; }
 /* Taipei wall clock helpers: keys are "YYYY-MM-DDTHH:00" in Asia/Taipei */
 function keyMs(k){ return Date.UTC(+k.slice(0,4),+k.slice(5,7)-1,+k.slice(8,10),+k.slice(11,13)-8); }
 function msKey(ms){ var d=new Date(ms+8*3600e3); return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())+'T'+pad(d.getUTCHours())+':00'; }
@@ -951,6 +951,11 @@ function inTarp(pw){ if(!TP) return false; var q=tarpG.worldToLocal(pw.clone()),
 function rainSlope(h){ return Math.min(15,h.ws||0)/7; }
 function wetAt(pw,top,h){ if(!TP) return true; var s=rainSlope(h),to=((h.wd||0)+180)*Math.PI/180,dh=Math.max(0,TP.He-top),q=pw.clone(); q.x-=Math.sin(to)*s*dh; q.z+=Math.cos(to)*s*dh; return !inTarp(q); }
 function shadeAt(pw,top,h){ if(!TP) return false; if(h.sun<=2) return true; var k=Math.max(0,TP.He-top)/Math.tan(h.sun*Math.PI/180),az=h.az*Math.PI/180,q=pw.clone(); q.x+=Math.sin(az)*k; q.z-=Math.cos(az)*k; return inTarp(q); }
+function snowHour(h){ return !!h&&!h.miss&&((h.code>=71&&h.code<=77)||h.code===85||h.code===86||(h.mm>=.1&&h.temp!=null&&h.temp<=1)); }
+function snowCover(i){ /* snow on the ground: snowing now, or snowed in the last 12 hours and still near freezing */
+  var h=HRS[i]; if(!h||h.miss) return false; if(snowHour(h)) return true; if(h.temp==null||h.temp>3) return false;
+  for(var j=Math.max(0,i-12);j<i;j++) if(snowHour(HRS[j])) return true; return false; }
+function wetWord(h){ return snowHour(h)?'下雪':'下雨'; }
 function rainHour(h){ return h&&!h.miss&&(h.mm>=.3||h.maybe); }
 function sunHour(h){ return h&&!h.miss&&h.sun>3&&h.sun<45&&(h.cc==null||h.cc<60)&&h.mm<.1&&+h.k.slice(11,13)>=12; }
 function wetList(h){ var out=[]; if(!rainHour(h)) return out; ITEMS.forEach(function(it){ if(it.k!=='fire'&&wetAt(it.pw,it.h,h)) out.push(it.n); }); DOORS.forEach(function(d){ if(wetAt(d.pw,1.0,h)) out.push(d.n); }); return out; }
@@ -1009,6 +1014,14 @@ function buildWind(h){
 var RMAX=LOW?1600:3200,rainGeo=new THREE.BufferGeometry(),rainArr=new Float32Array(RMAX*6),rainMat=new THREE.LineBasicMaterial({color:0xcfe0ee,transparent:true,opacity:.6});
 rainGeo.setAttribute('position',new THREE.BufferAttribute(rainArr,3)); var rain=new THREE.LineSegments(rainGeo,rainMat); rain.frustumCulled=false; scene.add(rain);
 var rainN=0,rainV={x:0,y:-9,z:0},rnr=rnd(5);
+var SMAX=LOW?1200:2400,snowGeo=new THREE.BufferGeometry(),snowArr=new Float32Array(SMAX*3),snowN=0,snowOn=null;
+(function(){ for(var i=0;i<SMAX;i++){ snowArr[i*3]=(rnr()-.5)*34; snowArr[i*3+1]=rnr()*14; snowArr[i*3+2]=(rnr()-.5)*34; }
+  var fc=document.createElement('canvas'); fc.width=fc.height=32; var fg=fc.getContext('2d'),rg=fg.createRadialGradient(16,16,0,16,16,16); rg.addColorStop(0,'rgba(255,255,255,1)'); rg.addColorStop(1,'rgba(255,255,255,0)'); fg.fillStyle=rg; fg.fillRect(0,0,32,32);
+  snowGeo.setAttribute('position',new THREE.BufferAttribute(snowArr,3)); var sp=new THREE.Points(snowGeo,new THREE.PointsMaterial({size:.2,map:new THREE.CanvasTexture(fc),transparent:true,depthWrite:false,color:0xffffff})); sp.frustumCulled=false; scene.add(sp); snowGeo.setDrawRange(0,0); })();
+function setSnowCover(on){ if(snowOn===on) return; snowOn=on; var W=new THREE.Color(0xf4f6f8);
+  if(on){ if(!('map0' in groundMat.userData)) groundMat.userData.map0=groundMat.map; groundMat.map=null; } else if('map0' in groundMat.userData){ groundMat.map=groundMat.userData.map0; delete groundMat.userData.map0; }
+  groundMat.needsUpdate=true;
+  scene.children.forEach(function(c){ if(c===layG) return; c.traverse(function(o){ if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){ if(m&&m.userData.leaf) m.color.copy(m.userData.leaf).lerp(W,on?.6:0); }); }); }); }
 (function(){ for(var i=0;i<RMAX;i++){ var x=(rnr()-.5)*34,y=rnr()*14,z=(rnr()-.5)*34; rainArr.set([x,y,z,x,y-.35,z],i*6); } })();
 /* stars */
 var starGeo=new THREE.BufferGeometry(),sa=[];(function(){ var r=rnd(21); for(var i=0;i<900;i++){ var a=r()*Math.PI*2,e=Math.asin(.08+r()*.92); sa.push(Math.cos(a)*Math.cos(e)*180,Math.sin(e)*180,Math.sin(a)*Math.cos(e)*180); } })();
@@ -1043,9 +1056,11 @@ function applyHour(h){
   var nw=h.sun<-2?'night':h.sun<6?'dusk':'sunny'; if(nw!==S.wx){ S.wx=nw; if(PROPS.lamp.on) buildProp('lamp'); if(PROPS.fire.on) buildProp('fire'); }
   var dr=dewRisk(h); if(dewPts){ dewPts.visible=dr>=1&&h.sun<8&&h.mm<.3; dewPts.material.opacity=dr>=2?.9:.5; }
   /* wet ground */
-  groundMat.color.copy(groundBase).multiplyScalar(1-.28*wetness);
+  var hi=HRS.indexOf(h),sc=hi>=0&&snowCover(hi); setSnowCover(sc);
+  if(sc) groundMat.color.setHex(0xeef1f4); else groundMat.color.copy(groundBase).multiplyScalar(1-.28*wetness);
+  var sn=snowHour(h); snowN=sn?Math.round(Math.min(SMAX,Math.max(500,h.mm*1200))):0; snowGeo.setDrawRange(0,snowN);
   /* rain */
-  rainN=Math.round(Math.min(RMAX,h.mm>=.1?Math.max(260,h.mm*900):h.maybe?Math.round(RMAX*.08):0)); rainMat.opacity=h.mm>=.1?.62:.32; rainGeo.setDrawRange(0,rainN*2);
+  rainN=sn?0:Math.round(Math.min(RMAX,h.mm>=.1?Math.max(260,h.mm*900):h.maybe?Math.round(RMAX*.08):0)); rainMat.opacity=h.mm>=.1?.62:.32; rainGeo.setDrawRange(0,rainN*2);
   var to=((h.wd||0)+180)*Math.PI/180,wsp=rainSlope(h)*9; rainV={x:Math.sin(to)*wsp,y:-9,z:-Math.cos(to)*wsp};
   buildWind(h); buildJudge(h); redraw();
 }
@@ -1056,6 +1071,8 @@ function tick(dt,t){
       if(a[o+1]<0){ a[o]=(Math.random()-.5)*34; a[o+1]=12+Math.random()*2; a[o+2]=(Math.random()-.5)*34; }
       if(a[o]>17) a[o]-=34; else if(a[o]<-17) a[o]+=34; if(a[o+2]>17) a[o+2]-=34; else if(a[o+2]<-17) a[o+2]+=34;
       a[o+3]=a[o]-sx; a[o+4]=a[o+1]+.36; a[o+5]=a[o+2]-sz; } rainGeo.attributes.position.needsUpdate=true; }
+  if(snowN){ var sa2=snowArr,q; for(q=0;q<snowN;q++){ var oq=q*3; sa2[oq+1]-=dt*(1+(q%5)*.12); sa2[oq]+=(dx*ws*.06+Math.sin(t*.9+q)*.3)*dt; sa2[oq+2]+=(dz*ws*.06)*dt;
+      if(sa2[oq+1]<0) sa2[oq+1]+=14; if(sa2[oq]>17) sa2[oq]-=34; else if(sa2[oq]<-17) sa2[oq]+=34; if(sa2[oq+2]>17) sa2[oq+2]-=34; else if(sa2[oq+2]<-17) sa2[oq+2]+=34; } snowGeo.attributes.position.needsUpdate=true; }
   /* tarp flutter */
   var amp=Math.max(0,Math.min(.12,(wg-3)*.011)),k;
   if(cloth&&clothBase){ var p=cloth.geometry.attributes.position.array,b=clothBase;
@@ -1104,13 +1121,13 @@ function drawAll(){
   var ks=dayKeys(),now=msKey(Date.now()).slice(0,10);
   $('days').innerHTML=ks.map(function(d,i){ var hs=sumDay(d),cw=cwaDay(d),lab='週'+WDN[kDow(d+'T00:00')]+' '+(+d.slice(5,7))+'/'+(+d.slice(8,10));
     var tot=hs.reduce(function(s,h){ return s+h.mm; },0),maybe=hs.some(function(h){ return h.maybe; }),tt=hs.map(function(h){ return h.temp; }).filter(function(v){ return v!=null; });
-    var ic=tot>=1?'🌧':maybe?'🌦':hs.length&&hs.filter(function(h){ return h.sun>0; }).every(function(h){ return h.cc>=80; })?'☁':'⛅';
+    var sw=hs.some(snowHour),ic=sw?'🌨':tot>=1?'🌧':maybe?'🌦':hs.length&&hs.filter(function(h){ return h.sun>0; }).every(function(h){ return h.cc>=80; })?'☁':'⛅';
     var on=HRS[CUR]&&HRS[CUR].k.indexOf(d)===0;
-    return '<button type="button" data-d="'+d+'" class="'+(on?'on':'')+(!hs.length?' past':'')+'"><b>'+lab+'</b><em>'+(hs.length?ic:'—')+'</em>'+(tt.length?Math.round(Math.min.apply(null,tt))+'–'+Math.round(Math.max.apply(null,tt))+'°':'已過')+(hs.length?'<br>'+(tot>=.5?'雨 '+(Math.round(tot*10)/10)+' mm':maybe?'可能有雨':'無雨'):'')+(cw?'<small>氣象署 '+esc(cw.wx.length>6?cw.wx.slice(0,6)+'…':cw.wx)+(cw.pop!=null?' · '+cw.pop+'%':'')+'</small>':'')+'</button>'; }).join('');
+    return '<button type="button" data-d="'+d+'" class="'+(on?'on':'')+(!hs.length?' past':'')+'"><b>'+lab+'</b><em>'+(hs.length?ic:'—')+'</em>'+(tt.length?Math.round(Math.min.apply(null,tt))+'–'+Math.round(Math.max.apply(null,tt))+'°':'已過')+(hs.length?'<br>'+(tot>=.5?(sw?'雨雪 ':'雨 ')+(Math.round(tot*10)/10)+' mm':maybe?'可能有雨':'無雨'):'')+(cw?'<small>氣象署 '+esc(cw.wx.length>6?cw.wx.slice(0,6)+'…':cw.wx)+(cw.pop!=null?' · '+cw.pop+'%':'')+'</small>':'')+'</button>'; }).join('');
   Array.prototype.forEach.call($('days').querySelectorAll('button'),function(b){ b.onclick=function(){ var d=b.dataset.d,pref=[d+'T12:00',d+'T09:00'],j=-1; pref.some(function(k){ j=HRS.findIndex(function(h){ return h.k===k; }); return j>=0; }); if(j<0) j=HRS.findIndex(function(h){ return h.k.indexOf(d)===0; }); if(j>=0) setHour(j); }; });
   /* bars */
   var mx=Math.max(2,Math.max.apply(null,HRS.map(function(h){ return h.mm||0; })));
-  $('bars').innerHTML=HRS.map(function(h,i){ var ht=h.miss?0:h.mm>=.1?Math.max(8,Math.sqrt(h.mm/mx)*100):h.maybe?18:0; return '<i class="'+(h.sun<-3?'n':'')+(i===CUR?' on':'')+(h.k.slice(11,13)==='00'?' d0':'')+'" data-i="'+i+'" title="'+kLabel(h.k)+(h.miss?'':' · '+(h.mm>=.1?'雨 '+h.mm+' mm':h.maybe?'部分模型有雨':'無雨'))+'">'+(ht?'<s class="'+(h.mm>=.3?'':h.mm>=.1?'l':'m')+'" style="height:'+ht+'%"></s>':'')+'</i>'; }).join('');
+  $('bars').innerHTML=HRS.map(function(h,i){ var ht=h.miss?0:h.mm>=.1?Math.max(8,Math.sqrt(h.mm/mx)*100):h.maybe?18:0; return '<i class="'+(h.sun<-3?'n':'')+(i===CUR?' on':'')+(h.k.slice(11,13)==='00'?' d0':'')+'" data-i="'+i+'" title="'+kLabel(h.k)+(h.miss?'':' · '+(h.mm>=.1?(snowHour(h)?'雪 ':'雨 ')+h.mm+' mm':h.maybe?'部分模型有雨':'無雨'))+'">'+(ht?'<s class="'+(h.mm>=.3?'':h.mm>=.1?'l':'m')+'" style="height:'+ht+'%"></s>':'')+'</i>'; }).join('');
   var ax=[];HRS.forEach(function(h,i){ var hh=h.k.slice(11,13); if(hh==='00'||hh==='12'||i===0) ax.push('<span class="'+(hh==='00'?'h0':'h12')+'" style="left:'+((i+.5)/HRS.length*100)+'%'+(i===0?';transform:none':'')+'">'+(hh==='00'||i===0?'週'+WDN[kDow(h.k)]+' ':'')+hh+':00</span>'); });
   $('ax').innerHTML=ax.join(''); $('slider').max=HRS.length-1;
   drawHour(); drawTips(); drawCfg();
@@ -1120,11 +1137,11 @@ function setHour(i,quiet){ CUR=Math.max(0,Math.min(HRS.length-1,i)); $('slider')
 function dewRisk(h){ if(h.temp==null||h.td==null) return null; var s=h.temp-h.td; return s<=1?2:s<=2.5?1:0; }
 function drawHour(){
   var h=HRS[CUR]; if(!h) return; if(h.miss) applyHour(h);
-  $('tlNow').textContent=kLabel(h.k)+(h.miss?'':' · '+(h.mm>=.3?'下雨 '+h.mm+' mm':h.maybe?'可能下雨':wlabel(h.code)));
+  $('tlNow').textContent=kLabel(h.k)+(h.miss?'':' · '+(h.mm>=.3?wetWord(h)+' '+h.mm+' mm':h.maybe?'可能下雨':wlabel(h.code)));
   if(h.miss){ $('hour').innerHTML='<span style="color:var(--muted)">這個時間沒有預報資料。</span>'; $('badge').innerHTML='<b>'+kLabel(h.k)+'</b>'; return; }
   if(!h.moon) h.moon=moonInfo(keyMs(h.k)+1800e3,PL.lat,PL.lon);
   var d=h.k.slice(0,10),ss=HRS.sun&&HRS.sun[d],dr=dewRisk(h),visT=h.vis==null?'—':h.vis<1000?'起霧（約 '+Math.round(h.vis/100)*100+' m）':h.vis<5000?'稍差（約 '+(Math.round(h.vis/100)/10)+' km）':'良好';
-  var lab=h.mm>=.3?wlabel(h.code&&h.code>=51?h.code:61):h.maybe?'可能下雨':wlabel(h.code);
+  var lab=snowHour(h)?'下雪':h.mm>=.3?wlabel(h.code&&h.code>=51?h.code:61):h.maybe?'可能下雨':wlabel(h.code);
   $('hour').innerHTML='<div class="top"><b>'+(h.temp!=null?Math.round(h.temp)+'°C':'—')+'</b><span>'+wicon(h)+' '+esc(lab)+'</span><span style="color:var(--muted);font-weight:500;font-size:13px">'+kLabel(h.k)+'</span></div><dl>'
     +'<dt>雨量</dt><dd style="color:'+(h.mm>=.1?'var(--rain)':'inherit')+'">'+(Math.round(h.mm*10)/10)+' mm</dd>'
     +(h.mods?'<dt>各模型</dt><dd class="mdl">'+h.mods.map(function(m){ return '<span class="'+(m[1]>=.3?'w':'')+'" title="'+m[0]+'模型 '+(m[1]==null?'—':m[1]+' mm')+'">'+m[0][0]+(m[1]==null?'—':Math.round(m[1]*10)/10)+'</span>'; }).join('')+'</dd>':'')
@@ -1137,7 +1154,7 @@ function drawHour(){
     +(sunHour(h)&&ITEMS.some(function(i){ return i.k==='table'||i.k==='chair'; })?'<dt>日曬</dt><dd>'+(sunList(h).length?esc(sunList(h).join('、'))+'曬得到':'桌椅在陰影下')+'</dd>':'')
     +(h.sun<0&&h.moon?'<dt>月亮</dt><dd>'+h.moon.name+'（'+Math.round(h.moon.frac*100)+'%）'+(h.moon.alt>0?'，在'+dirName(h.moon.az)+'方':'，還沒升起')+'</dd>':'')
     +'<dt>太陽</dt><dd>'+(h.sun>0?'高度 '+Math.round(h.sun)+'°，在'+dirName(h.az)+'方':'已下山')+(ss&&ss[1]?'（日落 '+ss[1].slice(11,16)+'）':'')+'</dd></dl>';
-  $('badge').innerHTML='<b>'+wicon(h)+' '+(h.temp!=null?Math.round(h.temp)+'°C':'')+'</b> · '+kLabel(h.k)+(h.mm>=.1?' · 雨 '+(Math.round(h.mm*10)/10)+' mm':h.maybe?' · 部分模型有雨':'')+(h.wg!=null?' · 陣風 '+bft(h.wg)+' 級':'')+(dewRisk(h)>=1&&h.sun<8&&h.mm<.3?' · 💧 帳篷結露':'');
+  $('badge').innerHTML='<b>'+wicon(h)+' '+(h.temp!=null?Math.round(h.temp)+'°C':'')+'</b> · '+kLabel(h.k)+(h.mm>=.1?' · '+(snowHour(h)?'雪':'雨')+' '+(Math.round(h.mm*10)/10)+' mm':h.maybe?' · 部分模型有雨':'')+(h.wg!=null?' · 陣風 '+bft(h.wg)+' 級':'')+(dewRisk(h)>=1&&h.sun<8&&h.mm<.3?' · 💧 帳篷結露':'');
   /* wetness: rain in the last 3 hours */
   var w=0; for(var j=Math.max(0,CUR-3);j<=CUR;j++){ var x=HRS[j]; if(x&&!x.miss) w=Math.max(w,x.mm>=.3?1:x.maybe?.4:0)*(j===CUR?1:.8); } wetness=w; applyHour(h);
 }
@@ -1146,7 +1163,7 @@ function spanText(sp){ var a=HRS[sp[0]].k,b=HRS[sp[1]].k,eh=(+b.slice(11,13)+1);
 function drawTips(){
   var T=[],lv=0,why=[];
   function tip(cls,title,body,i){ T.push('<div class="tip '+cls+(i!=null?' go':'')+'"'+(i!=null?' data-i="'+i+'" tabindex="0" role="button"':'')+'><b>'+title+'</b>'+body+'</div>'); }
-  var rs=spans(function(h){ return h.mm>=.3; }),ms=spans(function(h){ return h.mm>=.3||h.maybe; });
+  var rs=spans(function(h){ return h.mm>=.3&&!snowHour(h); }),ms=spans(function(h){ return (h.mm>=.3||h.maybe)&&!snowHour(h); });
   var tot=HRS.reduce(function(s,h){ return s+(h.mm||0); },0);
   if(rs.length){ var r0=rs[0]; lv=Math.max(lv,tot>=30?2:1); why.push(spanText(r0)+'有雨'); tip('wr','🌧 '+spanText(r0)+' 會下雨',(rs.length>1?'之後還有 '+(rs.length-1)+' 段雨。':'')+'下雨前把天幕和地布搭好，炊事與集合都在天幕下。',r0[0]); }
   else if(ms.length){ var m0=ms[0]; lv=Math.max(lv,1); why.push(spanText(m0)+'可能有雨'); tip('md','🌦 '+spanText(m0)+' 可能下雨','各家模型看法不一，有兩個以上預報會下雨。天幕先搭好備用，雨具放手邊。',m0[0]); }
@@ -1156,6 +1173,7 @@ function drawTips(){
   var ni=-1,nt=99; HRS.forEach(function(h,i){ if(!h.miss&&h.sun<-3&&h.temp!=null&&h.temp<nt){ nt=h.temp; ni=i; } });
   if(ni>=0){ var n=HRS[ni],dr=dewRisk(n); if(nt<=0) lv=2; else if(nt<=5) lv=Math.max(lv,1); if(nt<=5) why.push('夜間低溫 '+Math.round(nt)+'°C');
     tip(nt<=5?'wr':'','🌙 夜裡最冷約 '+Math.round(nt)+'°C（'+kLabel(n.k).slice(0,-6)+'）','睡袋選 '+(Math.round(nt)-3)+'°C 以下的舒適溫標'+(dr===2?'；氣溫貼近露點，帳篷容易結露，開通風口、帶擦拭布':dr===1?'；濕度偏高，可能結露':'')+'。',ni); }
+  var sns=spans(snowHour); if(sns.length){ var s0=sns[0]; lv=2; why.push('有降雪時段'); tip('wr','🌨 '+spanText(s0)+' 可能下雪','山路可能結冰，出發前確認道路狀況與雪鏈規定。營釘換成雪地用的，天幕上的積雪要常撥掉，帳內不可燒炭或用焚火台取暖。',s0[0]); }
   var fs=spans(function(h){ return h.vis!=null&&h.vis<1000; }); if(fs.length){ var f0=fs[0]; why.push('有起霧時段'); tip('md','🌫 '+spanText(f0)+' 起霧','能見度不到 1 公里，山路開霧燈、放慢車速。',f0[0]); }
   var fri=dayKeys()[0],ss=HRS.sun&&HRS.sun[fri]; if(ss&&ss[1]){ var si=HRS.findIndex(function(h){ return h.k===ss[1].slice(0,13)+':00'; }); tip('','🌇 週五日落 '+ss[1].slice(11,16),'山區天黑得更早，最好在日落前一小時搭好帳篷。',si>=0?si:null); }
   var sun=dayKeys()[2],sm=HRS.filter(function(h){ return h.k.indexOf(sun)===0&&+h.k.slice(11,13)<=11&&!h.miss; });
@@ -1232,7 +1250,7 @@ function recFrame(){
   g.drawImage(renderer.domElement,0,0,W,H);
   var F='"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif';
   /* caption box */
-  var l1=(PL?PL.name:''),l2=kLabel(h.k),l3=h.miss?'':(wicon(h)+' '+(h.temp!=null?Math.round(h.temp)+'°C':'')+'  '+(h.mm>=.3?'下雨 '+(Math.round(h.mm*10)/10)+' mm':h.maybe?'可能下雨':wlabel(h.code))+(h.wd!=null?'  '+dirName(h.wd)+'風 '+bft(Math.max(h.ws||0,h.wg||0))+' 級':''));
+  var l1=(PL?PL.name:''),l2=kLabel(h.k),l3=h.miss?'':(wicon(h)+' '+(h.temp!=null?Math.round(h.temp)+'°C':'')+'  '+(h.mm>=.3?wetWord(h)+' '+(Math.round(h.mm*10)/10)+' mm':h.maybe?'可能下雨':wlabel(h.code))+(h.wd!=null?'  '+dirName(h.wd)+'風 '+bft(Math.max(h.ws||0,h.wg||0))+' 級':''));
   g.font='700 '+Math.round(30*k)+'px '+F; var bw=Math.max(g.measureText(l1).width,g.measureText(l3).width*.86,g.measureText(l2).width*.86)+44*k;
   g.fillStyle='rgba(248,241,227,.93)'; rrect(g,20*k,20*k,bw,128*k,14*k); g.fill();
   g.fillStyle='#2d2a20'; g.textBaseline='alphabetic'; g.fillText(l1,42*k,60*k);
@@ -1257,10 +1275,10 @@ function recFrameV(R,h){
   var vb=$('verdict').querySelector('b').textContent||'',lv=/不建議/.test(vb)?2:/普通/.test(vb)?1:0,vc=['#3e5b3a','#a86a12','#b8472a'][lv],vbg=['#e7e2c9','#fbefd2','#f6e1d3'][lv];
   g.font='900 34px '+F; var vw=g.measureText(vb).width+40; g.fillStyle=vbg; rrect(g,W-60-vw,y0+38,vw,56,12); g.fill(); t(W-60-vw/2,y0+78,vb,34,vc,900,'center');
   t(60,y0+82,fit(PL?PL.name:'',46,W-180-vw,900),46,'#2d2a20',900);
-  t(60,y0+138,kLabel(h.k)+(h.miss?'':'　'+(h.mm>=.3?'下雨':h.maybe?'可能下雨':wlabel(h.code))),34,'#736b5a',700);
+  t(60,y0+138,kLabel(h.k)+(h.miss?'':'　'+(h.mm>=.3?wetWord(h):h.maybe?'可能下雨':wlabel(h.code))),34,'#736b5a',700);
   if(!h.miss){
     t(60,y0+270,(h.temp!=null?Math.round(h.temp)+'°':'—'),130,'#2d2a20',900); g.font='900 130px '+F; var tw=g.measureText(h.temp!=null?Math.round(h.temp)+'°':'—').width;
-    t(80+tw,y0+232,wicon(h),70,'#2d2a20',400); t(80+tw,y0+272,'雨 '+(Math.round(h.mm*10)/10)+' mm',34,h.mm>=.1?'#2f7fb8':'#736b5a',700);
+    t(80+tw,y0+232,wicon(h),70,'#2d2a20',400); t(80+tw,y0+272,(snowHour(h)?'雪 ':'雨 ')+(Math.round(h.mm*10)/10)+' mm',34,h.mm>=.1?'#2f7fb8':'#736b5a',700);
     var rows=[['風',h.wd!=null?dirName(h.wd)+'風 '+bft(Math.max(h.ws||0,h.wg||0))+' 級'+(h.wg!=null?'（陣風 '+Math.round(h.wg)+' m/s）':''):'—'],['濕度',(h.rh!=null?Math.round(h.rh)+'%':'—')+(dewRisk(h)!=null?'，結露 '+['低','中','高'][dewRisk(h)]+'（溫差 '+(Math.round((h.temp-h.td)*10)/10)+'°）':'')]];
     if(DOORS[0]&&h.wd!=null) rows.push(['門口（朝'+dirName(DOORS[0].b)+'）',doorTxt(doorWind(h))]);
     if(rainHour(h)) rows.push(['會淋到',wetList(h).length?wetList(h).join('、'):'都在天幕下']);

@@ -583,19 +583,51 @@ function P(x,y,z){ return new THREE.Vector3(x,y,z); }
 function earth(c){ /* Sleepoutside earthy palette: pull bright greens toward olive; other colours untouched */
   if(typeof c!=='number') return c; var x=new THREE.Color(c),h={}; x.getHSL(h);
   if(h.h>.16&&h.h<.48&&h.s>.18){ x.setHSL(h.h+(.2-h.h)*.35,h.s*.62,h.l*.92); return x.getHex(); } return c; }
-function std(col,o){ var p={color:earth(col),roughness:1}; if(o) for(var k in o) p[k]=o[k]; return new THREE.MeshStandardMaterial(p); }
+function std(col,o){ var e=earth(col),p={color:e,roughness:1}; if(o) for(var k in o) p[k]=o[k]; var m=new THREE.MeshStandardMaterial(p); if(e!==col&&!(o&&o.map)) m.userData.leaf=m.color.clone(); return m; }
 
 /* ---------- surroundings: campground type and weather ---------- */
 var ENVS=[{id:'meadow',name:'草地'},{id:'forest',name:'森林'},{id:'river',name:'河邊'},{id:'beach',name:'海邊'},{id:'mountain',name:'高山'}];
 var WX={
   sunny:{name:'晴天',sky:['#9fbccb','#d9ddd2','#ece1c9'],fog:[0xe4dccb,55,230],hemi:.85,hemiCol:0xfff1dc,sun:.95,sunCol:0xffe9cc,pos:[9,14,6],shadow:true,clouds:6,cloudCol:0xffffff,ground:0xffffff},
   cloudy:{name:'多雲',sky:['#a3b3bb','#d6d8d0','#e6e1d3'],fog:[0xdedad0,50,210],hemi:.92,hemiCol:0xffffff,sun:.45,sunCol:0xffffff,pos:[9,14,6],shadow:true,clouds:22,cloudCol:0xe9edf0,ground:0xeeeeee},
+  snow:{name:'雪天',sky:['#aeb8c2','#d9dee2','#eef0f0'],fog:[0xe3e7ea,30,140],hemi:.95,hemiCol:0xffffff,sun:.35,sunCol:0xf2f6ff,pos:[9,14,6],shadow:true,clouds:0,ground:0xffffff,snow:true},
   rain:{name:'雨天',sky:['#6f7c87','#98a3aa','#b4bcbf'],fog:[0xa9b3b8,22,110],hemi:.78,hemiCol:0xe6edf2,sun:.15,sunCol:0xdfe8f0,pos:[4,16,3],shadow:false,clouds:0,ground:0xb4bdb8,rain:true},
   fog:{name:'起霧',sky:['#cfd6d8','#dde2e2','#e6e9e7'],fog:[0xdfe4e3,5,46],hemi:.88,hemiCol:0xffffff,sun:.28,sunCol:0xffffff,pos:[9,14,6],shadow:false,clouds:0,ground:0xe6e9e6},
   dusk:{name:'黃昏',sky:['#4a5f96','#e79a6a','#f6cf9a'],fog:[0xeab78e,50,220],hemi:.72,hemiCol:0xffe8d6,sun:.42,sunCol:0xffb070,pos:[16,5,8],shadow:true,clouds:9,cloudCol:0xf4b9a0,ground:0xf6ebe0},
   night:{name:'夜晚',sky:['#060a18','#101933','#1c2944'],fog:[0x131c32,30,170],hemi:.24,hemiCol:0x8fa6d8,sun:.2,sunCol:0xa9c0ff,pos:[-8,16,6],shadow:true,clouds:0,ground:0x8f97ad,stars:true,night:true}
 };
-var worldG=new THREE.Group(),skyG=new THREE.Group(),rainG=new THREE.Group(),groundMats=[],waterTex=[],anim=false,rainPos=null,rainGeo=null;
+var worldG=new THREE.Group(),skyG=new THREE.Group(),rainG=new THREE.Group(),groundMats=[],waterTex=[],anim=false,rainPos=null,rainGeo=null,snowPos=null,snowGeo=null,snowPh=null,snowT=0;
+/* ---------- snow: whiten foliage, cover the pitch, add snow on the car roof and tarp ---------- */
+var SNOWW=new THREE.Color(0xf4f6f8),snowMat=null;
+function isSnow(){ return !!(WX[S.wx]||{}).snow; }
+function snowSite(){
+  var on=isSnow()&&S.siteType!=='roof';
+  siteG.traverse(function(o){ if(!o.isMesh) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+    if(!m||!(m.map||'map0' in m.userData)) return;
+    if(on){ if(!('map0' in m.userData)) m.userData.map0=m.map; m.map=null; m.color.setHex(0xe2e7ea); }
+    else if('map0' in m.userData){ m.map=m.userData.map0; delete m.userData.map0; m.color.setHex(0xffffff); }
+    m.needsUpdate=true; }); });
+}
+function snowCap(g,mesh){ /* thin white copy of a cloth mesh, slightly above it */
+  if(!snowMat) snowMat=new THREE.MeshStandardMaterial({color:0xf7f9fa,roughness:1,side:THREE.DoubleSide});
+  var s=new THREE.Mesh(mesh.geometry,snowMat); s.position.copy(mesh.position); s.position.y+=.035; s.rotation.copy(mesh.rotation); s.name='snowcap'; s.raycast=function(){}; g.add(s);
+}
+function snowTarp(){
+  tarpG.children.filter(function(o){ return o.name==='snowcap'; }).forEach(function(o){ tarpG.remove(o); });
+  if(isSnow()&&tarpMeshes[0]&&tarpMeshes[0].parent===tarpG) snowCap(tarpG,tarpMeshes[0]);
+  redraw();
+}
+function snowCar(){
+  if(!carG) return; carG.children.filter(function(o){ return o.name==='snowcap'; }).forEach(function(o){ carG.remove(o); dispose(o); });
+  var r=carG.userData.roof; if(!isSnow()||!r) return;
+  var s=new THREE.Mesh(new THREE.BoxGeometry(r[1]-r[0]-.1,.07,r[3]-.1),new THREE.MeshStandardMaterial({color:0xf7f9fa,roughness:1}));
+  s.position.set((r[0]+r[1])/2,r[2]+.05,0); s.name='snowcap'; s.castShadow=true; carG.add(s);
+}
+function snowScene(on){
+  [worldG,envG].forEach(function(gr){ gr.traverse(function(o){ if(!o.material) return; (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){
+    if(m&&m.userData.leaf) m.color.copy(m.userData.leaf).lerp(SNOWW,on?.6:0); }); }); });
+  snowSite(); snowTarp(); snowCar();
+}
 scene.add(worldG,skyG,rainG);
 function tex2(kind){
   var cv=document.createElement('canvas'); cv.width=cv.height=256; var g=cv.getContext('2d'),r=rnd(9),i;
@@ -605,7 +637,7 @@ function tex2(kind){
     for(i=0;i<26;i++){ var y=r()*256,x=r()*256,l=30+r()*60; g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+l/2,y-5,x+l,y); g.stroke(); } }
   var t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=4; return t;
 }
-function gmat(col,map){ var m=std(col,{map:map}); m.userData.base=new THREE.Color(col); groundMats.push(m); return m; }
+function gmat(col,map,snow){ var m=std(col,{map:map}); m.userData.base=new THREE.Color(col); m.userData.snow=snow||0xeef1f4; groundMats.push(m); return m; }
 function buildWorld(){
   while(worldG.children.length){ var o=worldG.children[0]; worldG.remove(o); dispose(o); }
   groundMats=[]; waterTex=[];
@@ -638,7 +670,11 @@ function applyWeather(){
   scene.background=new THREE.CanvasTexture(cv);
   scene.fog=new THREE.Fog(w.fog[0],w.fog[1],w.fog[2]);
   hemi.intensity=w.hemi; hemi.color.setHex(w.hemiCol); sun.intensity=w.sun; sun.color.setHex(w.sunCol); sun.position.set(w.pos[0],w.pos[1],w.pos[2]); sun.castShadow=w.shadow;
-  groundMats.forEach(function(m){ m.color.copy(m.userData.base).multiply(new THREE.Color(w.ground)); });
+  groundMats.forEach(function(m){
+    if(w.snow){ if(!('map0' in m.userData)) m.userData.map0=m.map; m.map=null; m.color.setHex(m.userData.snow); }
+    else{ if('map0' in m.userData){ m.map=m.userData.map0; delete m.userData.map0; } m.color.copy(m.userData.base).multiply(new THREE.Color(w.ground)); }
+    m.needsUpdate=true; });
+  snowScene(!!w.snow);
   while(skyG.children.length){ var o=skyG.children[0]; skyG.remove(o); dispose(o); }
   for(i=0;i<w.clouds;i++){ var c=cloud(r,w.cloudCol),a=r()*Math.PI*2,d=35+r()*70; c.position.set(Math.cos(a)*d,24+r()*14,Math.sin(a)*d); c.rotation.y=r()*3; c.scale.setScalar(.8+r()*.9); skyG.add(c); }
   if(w.stars){
@@ -649,17 +685,26 @@ function applyWeather(){
   }
   while(rainG.children.length){ var q=rainG.children[0]; rainG.remove(q); dispose(q); }
   rainPos=null;
+  snowPos=null;
+  if(w.snow){
+    var sn=2600; snowPos=new Float32Array(sn*3); snowPh=new Float32Array(sn);
+    for(i=0;i<sn;i++){ snowPos[i*3]=(r()-.5)*56; snowPos[i*3+1]=r()*18; snowPos[i*3+2]=(r()-.5)*56; snowPh[i]=r()*6.3; }
+    snowGeo=new THREE.BufferGeometry(); snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+    var fc=document.createElement('canvas'); fc.width=fc.height=32; var fg=fc.getContext('2d'),rg=fg.createRadialGradient(16,16,0,16,16,16); rg.addColorStop(0,'rgba(255,255,255,1)'); rg.addColorStop(1,'rgba(255,255,255,0)'); fg.fillStyle=rg; fg.fillRect(0,0,32,32);
+    rainG.add(new THREE.Points(snowGeo,new THREE.PointsMaterial({size:.2,map:new THREE.CanvasTexture(fc),transparent:true,depthWrite:false,color:0xffffff})));
+  }
   if(w.rain){
     var n=1700; rainPos=new Float32Array(n*6);
     for(i=0;i<n;i++){ var x=(r()-.5)*56,y=r()*20,z=(r()-.5)*56; rainPos.set([x,y,z,x-.06,y-.55,z],i*6); }
     rainGeo=new THREE.BufferGeometry(); rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
     rainG.add(new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xdbe8f0,transparent:true,opacity:.5})));
   }
-  anim=!!w.rain||waterTex.length>0; redraw();
+  anim=!!w.rain||!!w.snow||waterTex.length>0; redraw();
 }
 function tick(dt){
   var i;
   if(rainPos){ for(i=1;i<rainPos.length;i+=3){ rainPos[i]-=dt*17; } for(i=1;i<rainPos.length;i+=6){ if(rainPos[i]<0){ rainPos[i]+=20; rainPos[i+3]+=20; } } rainGeo.attributes.position.needsUpdate=true; }
+  if(snowPos){ snowT+=dt; for(i=0;i<snowPos.length;i+=3){ var k=i/3; snowPos[i+1]-=dt*(1+(k%5)*.12); snowPos[i]+=Math.sin(snowT*.9+snowPh[k])*dt*.35; if(snowPos[i+1]<0) snowPos[i+1]+=18; } snowGeo.attributes.position.needsUpdate=true; }
   waterTex.forEach(function(w){ w.t.offset.x+=dt*w.vx; w.t.offset.y+=dt*w.vy; });
 }
 
@@ -745,7 +790,7 @@ function car(type){
   var cab=smooth(c.cab,36),n=cab.length,gw=w-.3,cx=0,cy=0,roofY=0,baseY=c.cab[0][1];
   cab.forEach(function(p){ cx+=p[0]/n; cy+=p[1]/n; roofY=Math.max(roofY,p[1]); });
   ext(poly(cab),gw,.03,.012,glass);
-  var rf=cab.filter(function(p){ return p[1]>=roofY-.16; }),rp=rf.map(function(p){return [p[0],p[1]+.02]}).concat(rf.slice().reverse().map(function(p){return [p[0],p[1]-.05]}));
+  var rf=cab.filter(function(p){ return p[1]>=roofY-.16; }); g.userData.roof=[Math.min.apply(null,rf.map(function(p){ return p[0]; })),Math.max.apply(null,rf.map(function(p){ return p[0]; })),roofY,gw]; var rp=rf.map(function(p){return [p[0],p[1]+.02]}).concat(rf.slice().reverse().map(function(p){return [p[0],p[1]-.05]}));
   ext(poly(rp),w-.24,.03,.015,c.darkRoof?glass:body);
   var fy=c.top[c.top.length-2][1]-.07,ry=c.top[2][1]-.14,led=std(0xffffff,{emissive:0xdfe8ff,emissiveIntensity:.9}),red=std(0xd0241c,{emissive:0x8a100c,emissiveIntensity:.8});
   [1,-1].forEach(function(sg){
@@ -795,10 +840,10 @@ function buildEnv(){
   function bush(x,z){ var bu=add(new THREE.Mesh(new THREE.IcosahedronGeometry(.35+r()*.35,1),std(r()>.4?0x4c7f4a:0x5e9052,{flatShading:true}))); bu.scale.y=.75; bu.position.set(x,.25,z); bu.castShadow=true; }
   /* road */
   var rt=env==='beach'?tex2('sand'):tex('gravel'); rt.repeat.set(wide/2,2);
-  flat(wide,3.6,gmat(env==='beach'?0xd8c39a:0xd9d2c4,rt),0,.012,roadZ);
+  flat(wide,3.6,gmat(env==='beach'?0xd8c39a:0xd9d2c4,rt,0xdde2e5),0,.012,roadZ);
   /* neighbouring pitches with tents */
   (S.mode==='area'?[]:[-1,1]).forEach(function(sx){
-    if(env!=='beach'){ var gt=tex('grass'); gt.repeat.set(L/1.5,W/1.5); flat(L,W,gmat(0xe6ecd9,gt),sx*(L+1.8),.012,0); }
+    if(env!=='beach'){ var gt=tex('grass'); gt.repeat.set(L/1.5,W/1.5); flat(L,W,gmat(0xe6ecd9,gt,0xf6f8f9),sx*(L+1.8),.012,0); }
     var bl=add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([P(-hl,.02,-hw),P(hl,.02,-hw),P(hl,.02,hw),P(-hl,.02,hw)]),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.7}))); bl.position.x=sx*(L+1.8);
     var tl=Math.min(3.2,L*.6),tw=Math.min(2.6,W*.6),sd=sections('dome',tl,tw,1.7);
     var nm=std(sx<0?0x7f97a8:0xb9744f,{side:THREE.DoubleSide,roughness:.9}); if(night){ nm.emissive.setHex(sx<0?0x2a3a48:0x5a3410); nm.emissiveIntensity=.8; }
@@ -867,7 +912,7 @@ function buildSite(){
     mesh=new THREE.Mesh(new THREE.BoxGeometry(L,0.02,W),new THREE.MeshStandardMaterial({map:t,roughness:1}));
     mesh.position.y=0.01;
   }
-  mesh.receiveShadow=true; siteG.add(mesh);
+  mesh.receiveShadow=true; siteG.add(mesh); setTimeout(snowSite,0);
   /* boundary */
   var y=siteY+0.012,hl=L/2,hw=W/2;
   var bg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-hl,y,-hw),new THREE.Vector3(hl,y,-hw),new THREE.Vector3(hl,y,hw),new THREE.Vector3(-hl,y,hw)]);
@@ -1170,7 +1215,7 @@ var TARPS=[
 ];
 var tarpG=new THREE.Group(),tarpMeshes=[],tarpPegs=[],tarpPlan=[],tarpOutMat=null,tarpTop=0; scene.add(tarpG);
 function placeTarp(){ tarpG.position.set(S.ttx,siteY,S.ttz); tarpG.rotation.y=-S.trot; }
-function buildTarp(){ buildTarp1(); if(isArea()) areaBuildAll('tarp'); }
+function buildTarp(){ buildTarp1(); snowTarp(); if(isArea()) areaBuildAll('tarp'); }
 function buildTarp1(){
   while(tarpG.children.length){ var o=tarpG.children[0]; tarpG.remove(o); dispose(o); }
   tarpMeshes=[]; tarpPegs=[]; tarpPlan=[]; tarpOutMat=null;
@@ -1883,6 +1928,7 @@ function updateFit(){
   var fc=fireCheck(); fc.msgs.forEach(function(x){ msg.push(x); }); if(fc.lvl===2){ st.className='status bad'+(st.classList.contains('open')?' open':''); if(ok) T.textContent='放得下，但離火太近'; }
   var mc=matCheck(); if(mc.msg) msg.push(mc.msg); if(mc.bad){ st.className='status bad'+(st.classList.contains('open')?' open':''); if(ok&&fc.lvl<2) T.textContent='營位放得下，但睡鋪排不下'; }
   D.textContent=head+' · '+msg.join('，')+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
+  if(isSnow()) D.textContent+='。雪天提醒：天幕上的積雪要常撥掉，營釘換成雪釘，帳內不可燒炭或用焚火台取暖。';
   redraw();
 }
 

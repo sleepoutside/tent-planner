@@ -302,7 +302,7 @@ function limb(a,b,r1,r2,mat,seg){
   m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return m;
 }
 function P(x,y,z){ return new THREE.Vector3(x,y,z); }
-function std(col,o){ var p={color:earth(col),roughness:1}; if(o) for(var k in o) p[k]=o[k]; return new THREE.MeshStandardMaterial(p); }
+function std(col,o){ var e=earth(col),p={color:e,roughness:1}; if(o) for(var k in o) p[k]=o[k]; var m=new THREE.MeshStandardMaterial(p); if(e!==col&&!(o&&o.map)) m.userData.leaf=m.color.clone(); return m; }
 function rectPts(l,w,y){ return [new THREE.Vector3(-l/2,y,-w/2),new THREE.Vector3(l/2,y,-w/2),new THREE.Vector3(l/2,y,w/2),new THREE.Vector3(-l/2,y,w/2),new THREE.Vector3(-l/2,y,-w/2)]; }
 function ellPts(l,w,y){ var a=[],i; for(i=0;i<=48;i++){ var t=i/48*Math.PI*2; a.push(new THREE.Vector3(Math.cos(t)*l/2,y,Math.sin(t)*w/2)); } return a; }
 function buildTent1(){
@@ -514,7 +514,7 @@ function car(type){
   var cab=smooth(c.cab,36),n=cab.length,gw=w-.3,cx=0,cy=0,roofY=0,baseY=c.cab[0][1];
   cab.forEach(function(p){ cx+=p[0]/n; cy+=p[1]/n; roofY=Math.max(roofY,p[1]); });
   ext(poly(cab),gw,.03,.012,glass);
-  var rf=cab.filter(function(p){ return p[1]>=roofY-.16; }),rp=rf.map(function(p){return [p[0],p[1]+.02]}).concat(rf.slice().reverse().map(function(p){return [p[0],p[1]-.05]}));
+  var rf=cab.filter(function(p){ return p[1]>=roofY-.16; }); g.userData.roof=[Math.min.apply(null,rf.map(function(p){ return p[0]; })),Math.max.apply(null,rf.map(function(p){ return p[0]; })),roofY,gw]; var rp=rf.map(function(p){return [p[0],p[1]+.02]}).concat(rf.slice().reverse().map(function(p){return [p[0],p[1]-.05]}));
   ext(poly(rp),w-.24,.03,.015,c.darkRoof?glass:body);
   var fy=c.top[c.top.length-2][1]-.07,ry=c.top[2][1]-.14,led=std(0xffffff,{emissive:0xdfe8ff,emissiveIntensity:.9}),red=std(0xd0241c,{emissive:0x8a100c,emissiveIntensity:.8});
   [1,-1].forEach(function(sg){

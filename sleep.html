@@ -291,7 +291,7 @@ function limb(a,b,r1,r2,mat,seg){
   m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return m;
 }
 function P(x,y,z){ return new THREE.Vector3(x,y,z); }
-function std(col,o){ var p={color:earth(col),roughness:1}; if(o) for(var k in o) p[k]=o[k]; return new THREE.MeshStandardMaterial(p); }
+function std(col,o){ var e=earth(col),p={color:e,roughness:1}; if(o) for(var k in o) p[k]=o[k]; var m=new THREE.MeshStandardMaterial(p); if(e!==col&&!(o&&o.map)) m.userData.leaf=m.color.clone(); return m; }
 function rectPts(l,w,y){ return [new THREE.Vector3(-l/2,y,-w/2),new THREE.Vector3(l/2,y,-w/2),new THREE.Vector3(l/2,y,w/2),new THREE.Vector3(-l/2,y,w/2),new THREE.Vector3(-l/2,y,-w/2)]; }
 function ellPts(l,w,y){ var a=[],i; for(i=0;i<=48;i++){ var t=i/48*Math.PI*2; a.push(new THREE.Vector3(Math.cos(t)*l/2,y,Math.sin(t)*w/2)); } return a; }
 function buildTent1(){
