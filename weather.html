@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>你的露營天氣online｜用 3D 看週末每小時的天氣</title>
 <style>
-  :root{--paper:#f4f0e6;--panel:#fbf9f3;--ink:#22302a;--muted:#66736b;--line:#d9d3c3;--accent:#2f6b4f;--accent-soft:#e2eee6;--warn:#b8472a;--warn-soft:#f8e4dc;--amber:#a86a12;--amber-soft:#fbefd2;--rain:#2f7fb8;color-scheme:light}
+  :root{--paper:#efe6d3;--panel:#f8f1e3;--ink:#2d2a20;--muted:#736b5a;--line:#ddcfb3;--accent:#3e5b3a;--accent-soft:#e7e2c9;--warn:#b8472a;--warn-soft:#f6e1d3;--amber:#a86a12;--amber-soft:#fbefd2;--rain:#2f7fb8;color-scheme:light}
   *{box-sizing:border-box}
   html,body{margin:0;overflow-x:hidden}
   body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.55}
@@ -27,10 +27,10 @@
   header h1{font-size:20px;margin:0}
   header p{margin:0;color:var(--muted);font-size:13px;flex:1 1 260px}
   .navcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex:0 1 700px;min-width:0}
-  .navcards a{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #c5dccd;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;line-height:1.3}
+  .navcards a{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #d6cca8;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;line-height:1.3}
   .navcards a small{font-weight:500;font-size:11px;color:var(--muted)}
   .navcards a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-  .navcards a:hover small{color:#e2eee6}
+  .navcards a:hover small{color:#e7e2c9}
   @media (max-width: 880px){ .navcards{flex:1 1 100%;margin-top:4px;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))} .navcards a{font-size:13px;min-height:46px} .navcards a small{font-size:10px} }
   main{max-width:1280px;margin:0 auto;padding:0 20px 30px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:'view pick' 'view side' 'view .';grid-template-rows:auto auto 1fr;gap:0 20px;align-items:start}
   .view{grid-area:view} .pick{grid-area:pick} .side{grid-area:side} .view,.pick,.side{min-width:0}
@@ -38,9 +38,9 @@
   .stage{position:relative;height:min(60vh,560px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#2c3440}
   canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#f3efe6;text-shadow:0 1px 3px #000;pointer-events:none}
-  .badge{position:absolute;left:12px;top:12px;background:rgba(251,249,243,.94);border-radius:10px;padding:7px 11px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.18);pointer-events:none;max-width:calc(100% - 24px)}
+  .badge{position:absolute;left:12px;top:12px;background:rgba(248,241,227,.94);border-radius:10px;padding:7px 11px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.18);pointer-events:none;max-width:calc(100% - 24px)}
   .badge b{font-size:15px}
-  .demo{position:absolute;right:12px;top:12px;background:rgba(47,107,79,.92);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;pointer-events:none}
+  .demo{position:absolute;right:12px;top:12px;background:rgba(62,91,58,.92);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;pointer-events:none}
   .msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:24px;text-align:center;color:#fff;background:rgba(20,30,40,.72);font-size:15px}
   .msg.on{display:flex}
   .err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#ffd9cc}
@@ -150,17 +150,17 @@
 </head>
 <body>
 <style id="boot-css">
-  #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#f4f0e6;color:#2f6b4f;
+  #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#efe6d3;color:#3e5b3a;
     font:600 16px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;transition:opacity .35s}
   #boot.out{opacity:0;pointer-events:none}
-  #boot small{font-weight:400;font-size:12px;color:#66736b}
+  #boot small{font-weight:400;font-size:12px;color:#736b5a}
   #boot svg{width:84px;height:64px}
   #boot .tent{transform-origin:50% 100%;animation:bootPitch 1.6s ease-in-out infinite}
   @keyframes bootPitch{0%{transform:scaleY(.15)}45%,80%{transform:scaleY(1)}100%{transform:scaleY(.15)}}
   @media (prefers-reduced-motion: reduce){ #boot .tent{animation:none} }
 </style>
 <div id="boot" role="status" aria-live="polite">
-  <svg viewBox="0 0 84 64" aria-hidden="true"><line x1="4" y1="60" x2="80" y2="60" stroke="#c9bfa6" stroke-width="3" stroke-linecap="round"/><g class="tent"><path d="M42 8 L72 58 H12 Z" fill="#2f6b4f"/><path d="M42 26 L52 58 H32 Z" fill="#f4f0e6"/></g></svg>
+  <svg viewBox="0 0 84 64" aria-hidden="true"><line x1="4" y1="60" x2="80" y2="60" stroke="#c9bfa6" stroke-width="3" stroke-linecap="round"/><g class="tent"><path d="M42 8 L72 58 H12 Z" fill="#3e5b3a"/><path d="M42 26 L52 58 H32 Z" fill="#efe6d3"/></g></svg>
   <div>搭營中…</div>
   <small>第一次載入 3D 元件需要幾秒鐘</small>
 </div>
@@ -240,14 +240,17 @@ var DATA=(/github\.io$/.test(location.hostname)?'/hero-camping-map/':'https://sl
 var HERO='https://sleepoutside.github.io/hero-camping-map/';
 /* ---------- builders shared with the simulator (copied from index.html by tools/build.py) ---------- */
 function rnd(seed){var s=seed;return function(){s=(s*9301+49297)%233280;return s/233280}}
+function earth(c){ /* Sleepoutside earthy palette: pull bright greens toward olive; other colours untouched */
+  if(typeof c!=='number') return c; var x=new THREE.Color(c),h={}; x.getHSL(h);
+  if(h.h>.16&&h.h<.48&&h.s>.18){ x.setHSL(h.h+(.2-h.h)*.35,h.s*.62,h.l*.92); return x.getHex(); } return c; }
 function tex(kind){
   var cv=document.createElement('canvas'); cv.width=cv.height=256; var g=cv.getContext('2d'); var r=rnd(7),i;
   if(kind==='grass'){
-    g.fillStyle='#7fa35f'; g.fillRect(0,0,256,256);
-    for(i=0;i<2600;i++){ g.fillStyle=r()>.5?'rgba(60,110,50,.35)':'rgba(170,200,120,.3)'; g.fillRect(r()*256,r()*256,1.5,3+r()*3); }
+    g.fillStyle='#8c9a60'; g.fillRect(0,0,256,256);
+    for(i=0;i<2600;i++){ g.fillStyle=r()>.5?'rgba(72,88,44,.35)':'rgba(184,186,122,.3)'; g.fillRect(r()*256,r()*256,1.5,3+r()*3); }
   }else if(kind==='land'){
-    g.fillStyle='#6f9058'; g.fillRect(0,0,256,256);
-    for(i=0;i<2200;i++){ g.fillStyle=r()>.5?'rgba(50,90,45,.35)':'rgba(140,170,100,.25)'; g.fillRect(r()*256,r()*256,2,4); }
+    g.fillStyle='#7a855a'; g.fillRect(0,0,256,256);
+    for(i=0;i<2200;i++){ g.fillStyle=r()>.5?'rgba(62,74,40,.35)':'rgba(152,160,102,.25)'; g.fillRect(r()*256,r()*256,2,4); }
   }else if(kind==='gravel'){
     g.fillStyle='#b9b3a6'; g.fillRect(0,0,256,256);
     for(i=0;i<1800;i++){ var c=120+Math.floor(r()*110); g.fillStyle='rgb('+c+','+(c-4)+','+(c-12)+')'; g.beginPath(); g.arc(r()*256,r()*256,1+r()*3,0,6.3); g.fill(); }
@@ -338,7 +341,7 @@ function limb(a,b,r1,r2,mat,seg){
   m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize()); return m;
 }
 function P(x,y,z){ return new THREE.Vector3(x,y,z); }
-function std(col,o){ var p={color:col,roughness:1}; if(o) for(var k in o) p[k]=o[k]; return new THREE.MeshStandardMaterial(p); }
+function std(col,o){ var p={color:earth(col),roughness:1}; if(o) for(var k in o) p[k]=o[k]; return new THREE.MeshStandardMaterial(p); }
 function rectPts(l,w,y){ return [new THREE.Vector3(-l/2,y,-w/2),new THREE.Vector3(l/2,y,-w/2),new THREE.Vector3(l/2,y,w/2),new THREE.Vector3(-l/2,y,w/2),new THREE.Vector3(-l/2,y,-w/2)]; }
 function ellPts(l,w,y){ var a=[],i; for(i=0;i<=48;i++){ var t=i/48*Math.PI*2; a.push(new THREE.Vector3(Math.cos(t)*l/2,y,Math.sin(t)*w/2)); } return a; }
 function buildTent1(){
@@ -1231,12 +1234,12 @@ function recFrame(){
   /* caption box */
   var l1=(PL?PL.name:''),l2=kLabel(h.k),l3=h.miss?'':(wicon(h)+' '+(h.temp!=null?Math.round(h.temp)+'°C':'')+'  '+(h.mm>=.3?'下雨 '+(Math.round(h.mm*10)/10)+' mm':h.maybe?'可能下雨':wlabel(h.code))+(h.wd!=null?'  '+dirName(h.wd)+'風 '+bft(Math.max(h.ws||0,h.wg||0))+' 級':''));
   g.font='700 '+Math.round(30*k)+'px '+F; var bw=Math.max(g.measureText(l1).width,g.measureText(l3).width*.86,g.measureText(l2).width*.86)+44*k;
-  g.fillStyle='rgba(251,249,243,.93)'; rrect(g,20*k,20*k,bw,128*k,14*k); g.fill();
-  g.fillStyle='#22302a'; g.textBaseline='alphabetic'; g.fillText(l1,42*k,60*k);
-  g.font='600 '+Math.round(25*k)+'px '+F; g.fillStyle='#66736b'; g.fillText(l2,42*k,96*k); g.fillStyle='#22302a'; g.fillText(l3,42*k,130*k);
+  g.fillStyle='rgba(248,241,227,.93)'; rrect(g,20*k,20*k,bw,128*k,14*k); g.fill();
+  g.fillStyle='#2d2a20'; g.textBaseline='alphabetic'; g.fillText(l1,42*k,60*k);
+  g.font='600 '+Math.round(25*k)+'px '+F; g.fillStyle='#736b5a'; g.fillText(l2,42*k,96*k); g.fillStyle='#2d2a20'; g.fillText(l3,42*k,130*k);
   /* mini timeline */
   var x0=20*k,x1=W-20*k,y1=H-46*k,bh=40*k,n=HRS.length,cw=(x1-x0)/n,mx=Math.max(2,Math.max.apply(null,HRS.map(function(q){ return q.mm||0; })));
-  g.fillStyle='rgba(251,249,243,.85)'; rrect(g,x0-8*k,y1-bh-10*k,x1-x0+16*k,bh+20*k,10*k); g.fill();
+  g.fillStyle='rgba(248,241,227,.85)'; rrect(g,x0-8*k,y1-bh-10*k,x1-x0+16*k,bh+20*k,10*k); g.fill();
   HRS.forEach(function(q,i){ var x=x0+i*cw; if(q.sun<-3){ g.fillStyle='rgba(28,41,68,.16)'; g.fillRect(x,y1-bh,cw,bh); }
     var v=q.miss?0:q.mm>=.1?Math.max(.12,Math.sqrt(q.mm/mx)):q.maybe?.2:0; if(v){ g.fillStyle=q.mm>=.3?'#2f7fb8':q.mm>=.1?'rgba(47,127,184,.45)':'rgba(47,127,184,.3)'; g.fillRect(x+.5,y1-bh*v,cw-1,bh*v); } });
   g.fillStyle='#b8472a'; g.fillRect(x0+CUR*cw,y1-bh-4*k,Math.max(2,cw),bh+8*k);
@@ -1248,31 +1251,31 @@ function recFrame(){
 function recFrameV(R,h){
   var g=R.g,W=1080,VA=R.va,F='"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',y0=VA;
   g.drawImage(renderer.domElement,0,0,W,VA);
-  g.fillStyle='#f4f0e6'; g.fillRect(0,y0,W,1920-y0); g.fillStyle='#d9d3c3'; g.fillRect(0,y0,W,3);
-  function t(x,y,str,size,col,wt,al){ g.font=(wt||700)+' '+size+'px '+F; g.fillStyle=col||'#22302a'; g.textAlign=al||'left'; g.fillText(str,x,y); }
+  g.fillStyle='#efe6d3'; g.fillRect(0,y0,W,1920-y0); g.fillStyle='#ddcfb3'; g.fillRect(0,y0,W,3);
+  function t(x,y,str,size,col,wt,al){ g.font=(wt||700)+' '+size+'px '+F; g.fillStyle=col||'#2d2a20'; g.textAlign=al||'left'; g.fillText(str,x,y); }
   function fit(str,size,maxw,wt){ g.font=(wt||700)+' '+size+'px '+F; while(g.measureText(str).width>maxw&&str.length>3) str=str.slice(0,-2)+'…'; return str; }
-  var vb=$('verdict').querySelector('b').textContent||'',lv=/不建議/.test(vb)?2:/普通/.test(vb)?1:0,vc=['#2f6b4f','#a86a12','#b8472a'][lv],vbg=['#e2eee6','#fbefd2','#f8e4dc'][lv];
+  var vb=$('verdict').querySelector('b').textContent||'',lv=/不建議/.test(vb)?2:/普通/.test(vb)?1:0,vc=['#3e5b3a','#a86a12','#b8472a'][lv],vbg=['#e7e2c9','#fbefd2','#f6e1d3'][lv];
   g.font='900 34px '+F; var vw=g.measureText(vb).width+40; g.fillStyle=vbg; rrect(g,W-60-vw,y0+38,vw,56,12); g.fill(); t(W-60-vw/2,y0+78,vb,34,vc,900,'center');
-  t(60,y0+82,fit(PL?PL.name:'',46,W-180-vw,900),46,'#22302a',900);
-  t(60,y0+138,kLabel(h.k)+(h.miss?'':'　'+(h.mm>=.3?'下雨':h.maybe?'可能下雨':wlabel(h.code))),34,'#66736b',700);
+  t(60,y0+82,fit(PL?PL.name:'',46,W-180-vw,900),46,'#2d2a20',900);
+  t(60,y0+138,kLabel(h.k)+(h.miss?'':'　'+(h.mm>=.3?'下雨':h.maybe?'可能下雨':wlabel(h.code))),34,'#736b5a',700);
   if(!h.miss){
-    t(60,y0+270,(h.temp!=null?Math.round(h.temp)+'°':'—'),130,'#22302a',900); g.font='900 130px '+F; var tw=g.measureText(h.temp!=null?Math.round(h.temp)+'°':'—').width;
-    t(80+tw,y0+232,wicon(h),70,'#22302a',400); t(80+tw,y0+272,'雨 '+(Math.round(h.mm*10)/10)+' mm',34,h.mm>=.1?'#2f7fb8':'#66736b',700);
+    t(60,y0+270,(h.temp!=null?Math.round(h.temp)+'°':'—'),130,'#2d2a20',900); g.font='900 130px '+F; var tw=g.measureText(h.temp!=null?Math.round(h.temp)+'°':'—').width;
+    t(80+tw,y0+232,wicon(h),70,'#2d2a20',400); t(80+tw,y0+272,'雨 '+(Math.round(h.mm*10)/10)+' mm',34,h.mm>=.1?'#2f7fb8':'#736b5a',700);
     var rows=[['風',h.wd!=null?dirName(h.wd)+'風 '+bft(Math.max(h.ws||0,h.wg||0))+' 級'+(h.wg!=null?'（陣風 '+Math.round(h.wg)+' m/s）':''):'—'],['濕度',(h.rh!=null?Math.round(h.rh)+'%':'—')+(dewRisk(h)!=null?'，結露 '+['低','中','高'][dewRisk(h)]+'（溫差 '+(Math.round((h.temp-h.td)*10)/10)+'°）':'')]];
     if(DOORS[0]&&h.wd!=null) rows.push(['門口（朝'+dirName(DOORS[0].b)+'）',doorTxt(doorWind(h))]);
     if(rainHour(h)) rows.push(['會淋到',wetList(h).length?wetList(h).join('、'):'都在天幕下']);
     else if(sunHour(h)&&ITEMS.some(function(i){ return i.k==='table'||i.k==='chair'; })) rows.push(['日曬',sunList(h).length?sunList(h).join('、')+'曬得到':'桌椅在陰影下']);
     else if(h.sun<0&&h.moon) rows.push(['月亮',h.moon.name+'（'+Math.round(h.moon.frac*100)+'%）']);
-    var y=y0+340; rows.slice(0,4).forEach(function(r){ t(60,y,r[0],32,'#66736b',600); t(W-60,y,fit(r[1],36,W-380,800),36,r[1]==='迎風'||r[0]==='會淋到'&&r[1]!=='都在天幕下'?'#b8472a':'#22302a',800,'right'); y+=62; });
+    var y=y0+340; rows.slice(0,4).forEach(function(r){ t(60,y,r[0],32,'#736b5a',600); t(W-60,y,fit(r[1],36,W-380,800),36,r[1]==='迎風'||r[0]==='會淋到'&&r[1]!=='都在天幕下'?'#b8472a':'#2d2a20',800,'right'); y+=62; });
   }
   /* mini timeline with day labels */
   var x0=60,x1=W-60,yb=y0+660,bh=70,n=HRS.length,cw=(x1-x0)/n,mx=Math.max(2,Math.max.apply(null,HRS.map(function(q){ return q.mm||0; })));
-  g.fillStyle='#fbf9f3'; rrect(g,x0-14,yb-bh-14,x1-x0+28,bh+66,14); g.fill();
+  g.fillStyle='#f8f1e3'; rrect(g,x0-14,yb-bh-14,x1-x0+28,bh+66,14); g.fill();
   HRS.forEach(function(q,i){ var x=x0+i*cw; if(q.sun<-3){ g.fillStyle='rgba(28,41,68,.13)'; g.fillRect(x,yb-bh,cw,bh); }
     var v=q.miss?0:q.mm>=.1?Math.max(.12,Math.sqrt(q.mm/mx)):q.maybe?.2:0; if(v){ g.fillStyle=q.mm>=.3?'#2f7fb8':q.mm>=.1?'rgba(47,127,184,.45)':'rgba(47,127,184,.3)'; g.fillRect(x+.5,yb-bh*v,cw-1,bh*v); }
-    if(q.k.slice(11,13)==='00'||i===0){ t(x+4,yb+36,'週'+WDN[kDow(q.k)],26,'#66736b',700); g.fillStyle='#b9b2a0'; g.fillRect(x,yb-bh,1.5,bh); } });
+    if(q.k.slice(11,13)==='00'||i===0){ t(x+4,yb+36,'週'+WDN[kDow(q.k)],26,'#736b5a',700); g.fillStyle='#b9b2a0'; g.fillRect(x,yb-bh,1.5,bh); } });
   g.fillStyle='#b8472a'; g.fillRect(x0+CUR*cw-1,yb-bh-8,Math.max(4,cw+2),bh+16);
-  t(W/2,1920-58,'你的露營天氣online · 依預報的情境示意 · 資料 Open-Meteo / 中央氣象署',22,'#66736b',600,'center'); t(W/2,1920-24,'以上資訊僅提供參考與學術討論之用，氣象預報應以中央氣象署為準',22,'#a86a12',700,'center'); g.textAlign='left';
+  t(W/2,1920-58,'你的露營天氣online · 依預報的情境示意 · 資料 Open-Meteo / 中央氣象署',22,'#736b5a',600,'center'); t(W/2,1920-24,'以上資訊僅提供參考與學術討論之用，氣象預報應以中央氣象署為準',22,'#a86a12',700,'center'); g.textAlign='left';
 }
 function recStop(save){
   var R=REC; if(!R) return; REC=null; clearInterval(R.t); canvas.style.objectFit=''; if(renderer.getPixelRatio()!==R.pr) renderer.setPixelRatio(R.pr); resize(); if(HRS[CUR]) buildWind(HRS[CUR]); var b=$('rec'); b.classList.remove('on'); b.textContent='🎬 錄成影片'; $('play').disabled=false;

@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>帳內睡鋪模擬｜這頂帳睡得下幾個人</title>
 <style>
-  :root{--paper:#f4f0e6;--panel:#fbf9f3;--ink:#22302a;--muted:#66736b;--line:#d9d3c3;--accent:#2f6b4f;--accent-soft:#e2eee6;--warn:#b8472a;--warn-soft:#f8e4dc;color-scheme:light}
+  :root{--paper:#efe6d3;--panel:#f8f1e3;--ink:#2d2a20;--muted:#736b5a;--line:#ddcfb3;--accent:#3e5b3a;--accent-soft:#e7e2c9;--warn:#b8472a;--warn-soft:#f6e1d3;color-scheme:light}
   *{box-sizing:border-box}
   html,body{margin:0;overflow-x:hidden}
   body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.55}
@@ -29,9 +29,9 @@
 /*NAVCSS*/
   main{max-width:1220px;margin:0 auto;padding:0 20px 30px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
   .view{position:sticky;top:12px;min-width:0}
-  .stage{position:relative;height:min(60vh,560px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#cfe0c4}
+  .stage{position:relative;height:min(60vh,560px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#d6d6bf}
   canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-  .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#22302a;text-shadow:0 0 4px #fff,0 0 4px #fff;pointer-events:none}
+  .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#2d2a20;text-shadow:0 0 4px #fff,0 0 4px #fff;pointer-events:none}
   .verdict{margin-top:12px;border-radius:12px;padding:10px 14px;border:1px solid var(--line);border-left:6px solid var(--accent);background:var(--accent-soft)}
   .verdict.bad{border-left-color:var(--warn);background:var(--warn-soft)}
   .verdict b{font-size:17px} .verdict.bad b{color:var(--warn)}
@@ -159,7 +159,7 @@ catch(e){ $('err').textContent='這個瀏覽器無法啟用 3D 繪圖（WebGL）
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.min(innerWidth,innerHeight)<700?1.5:2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,0.1,300);
-scene.background=new THREE.Color(0xcfe3f0); scene.fog=new THREE.Fog(0xcfe3f0,30,90);
+scene.background=new THREE.Color(0xdfdccf); scene.fog=new THREE.Fog(0xdfdccf,30,90);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a78,0.85));
 var sun=new THREE.DirectionalLight(0xfff2dc,0.75); sun.position.set(6,12,5); sun.castShadow=true; sun.shadow.mapSize.set(Math.min(innerWidth,innerHeight)<700?1024:2048,Math.min(innerWidth,innerHeight)<700?1024:2048);
 var sc=sun.shadow.camera; sc.left=-9; sc.right=9; sc.top=9; sc.bottom=-9; sc.near=1; sc.far=40; sun.shadow.bias=-0.0006; scene.add(sun);

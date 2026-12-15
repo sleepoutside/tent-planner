@@ -1,15 +1,15 @@
 <style id="boot-css">
-  #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#f4f0e6;color:#2f6b4f;
+  #boot{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#efe6d3;color:#3e5b3a;
     font:600 16px/1.4 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;transition:opacity .35s}
   #boot.out{opacity:0;pointer-events:none}
-  #boot small{font-weight:400;font-size:12px;color:#66736b}
+  #boot small{font-weight:400;font-size:12px;color:#736b5a}
   #boot svg{width:84px;height:64px}
   #boot .tent{transform-origin:50% 100%;animation:bootPitch 1.6s ease-in-out infinite}
   @keyframes bootPitch{0%{transform:scaleY(.15)}45%,80%{transform:scaleY(1)}100%{transform:scaleY(.15)}}
   @media (prefers-reduced-motion: reduce){ #boot .tent{animation:none} }
 </style>
 <div id="boot" role="status" aria-live="polite">
-  <svg viewBox="0 0 84 64" aria-hidden="true"><line x1="4" y1="60" x2="80" y2="60" stroke="#c9bfa6" stroke-width="3" stroke-linecap="round"/><g class="tent"><path d="M42 8 L72 58 H12 Z" fill="#2f6b4f"/><path d="M42 26 L52 58 H32 Z" fill="#f4f0e6"/></g></svg>
+  <svg viewBox="0 0 84 64" aria-hidden="true"><line x1="4" y1="60" x2="80" y2="60" stroke="#c9bfa6" stroke-width="3" stroke-linecap="round"/><g class="tent"><path d="M42 8 L72 58 H12 Z" fill="#3e5b3a"/><path d="M42 26 L52 58 H32 Z" fill="#efe6d3"/></g></svg>
   <div>搭營中…</div>
   <small>第一次載入 3D 元件需要幾秒鐘</small>
 </div>

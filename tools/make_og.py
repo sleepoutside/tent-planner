@@ -42,16 +42,16 @@ async def main():
             await pg.wait_for_timeout(600)
             uri = 'data:image/png;base64,' + base64.b64encode(await pg.locator('canvas').first.screenshot()).decode()
             img = 'inset:0;width:100%' if n == 'index' else 'right:0;top:0;width:860px'
-            grad = ('rgba(20,38,30,.72) 36%,rgba(20,38,30,0) 68%' if n == 'index'
-                    else 'rgba(20,38,30,1) 28%,rgba(20,38,30,.55) 46%,rgba(20,38,30,0) 70%')
-            html = f'''<html><body style="margin:0;width:1200px;height:630px;position:relative;overflow:hidden;background:#14261e;font-family:'Noto Sans CJK TC','Noto Sans TC',sans-serif">
+            grad = ('rgba(36,38,24,.72) 36%,rgba(36,38,24,0) 68%' if n == 'index'
+                    else 'rgba(36,38,24,1) 28%,rgba(36,38,24,.55) 46%,rgba(36,38,24,0) 70%')
+            html = f'''<html><body style="margin:0;width:1200px;height:630px;position:relative;overflow:hidden;background:#24261a;font-family:'Noto Sans CJK TC','Noto Sans TC',sans-serif">
 <img src="{uri}" style="position:absolute;{img};height:100%;object-fit:cover;object-position:50% 55%">
-<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,38,30,.9) 0%,{grad})"></div>
+<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(36,38,24,.9) 0%,{grad})"></div>
 <div style="position:absolute;left:64px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center;color:#fff">
 <div style="font-size:66px;font-weight:900;line-height:1.18;letter-spacing:.01em">{t1}{'<br>' + t2 if t2 else ''}</div>
-<div style="width:72px;height:6px;background:#f2b233;border-radius:3px;margin:26px 0 22px"></div>
-<div style="font-size:31px;font-weight:500;line-height:1.4;color:#e8efe9">{sub}</div></div>
-<div style="position:absolute;left:64px;bottom:40px;color:#cfe0d5;font-size:24px;font-weight:700;letter-spacing:.04em">Sleepoutside Camp</div></body></html>'''
+<div style="width:72px;height:6px;background:#c4672c;border-radius:3px;margin:26px 0 22px"></div>
+<div style="font-size:31px;font-weight:500;line-height:1.4;color:#efe8d8">{sub}</div></div>
+<div style="position:absolute;left:64px;bottom:40px;color:#ddd3bb;font-size:24px;font-weight:700;letter-spacing:.04em">Sleepoutside Camp</div></body></html>'''
             c = await b.new_page(viewport={'width': 1200, 'height': 630})
             await c.set_content(html); await c.wait_for_timeout(300)
             await c.screenshot(path=os.path.join(ROOT, f'og-{n}.jpg'), type='jpeg', quality=86)

@@ -7,8 +7,8 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.min(innerWidth,i
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(38,1,0.1,300);
 (function(){ var cv=document.createElement('canvas'); cv.width=4; cv.height=256; var g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#9cc9ea'); gr.addColorStop(.6,'#d8e9f2'); gr.addColorStop(1,'#eef3ee'); g.fillStyle=gr; g.fillRect(0,0,4,256); scene.background=new THREE.CanvasTexture(cv); })();
-scene.fog=new THREE.Fog(0xdde8ec,30,90);
+  gr.addColorStop(0,'#9fbccb'); gr.addColorStop(.6,'#d9ddd2'); gr.addColorStop(1,'#ece1c9'); g.fillStyle=gr; g.fillRect(0,0,4,256); scene.background=new THREE.CanvasTexture(cv); })();
+scene.fog=new THREE.Fog(0xe4dccb,30,90);
 scene.add(new THREE.HemisphereLight(0xffffff,0x7c8a70,0.9));
 var sun=new THREE.DirectionalLight(0xfff3dc,0.85); sun.position.set(7,12,5); sun.castShadow=true; sun.shadow.mapSize.set(Math.min(innerWidth,innerHeight)<700?1024:2048,Math.min(innerWidth,innerHeight)<700?1024:2048);
 var sc=sun.shadow.camera; sc.left=-9; sc.right=9; sc.top=9; sc.bottom=-9; sc.near=1; sc.far=40; sun.shadow.bias=-0.0006; scene.add(sun);

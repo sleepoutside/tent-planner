@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <title>天幕搭法 3D 介紹｜八種搭法比較</title>
 <style>
-  :root{--paper:#f4f0e6;--panel:#fbf9f3;--ink:#22302a;--muted:#66736b;--line:#d9d3c3;--accent:#2f6b4f;--accent-soft:#e2eee6;--warn:#b8472a;--warn-soft:#f8e4dc;color-scheme:light}
+  :root{--paper:#efe6d3;--panel:#f8f1e3;--ink:#2d2a20;--muted:#736b5a;--line:#ddcfb3;--accent:#3e5b3a;--accent-soft:#e7e2c9;--warn:#b8472a;--warn-soft:#f6e1d3;color-scheme:light}
   *{box-sizing:border-box}
   html,body{margin:0;overflow-x:hidden}
   body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.55}
@@ -29,7 +29,7 @@
 /*NAVCSS*/
   main{max-width:1220px;margin:0 auto;padding:0 20px 30px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;align-items:start}
   .view{position:sticky;top:12px;min-width:0}
-  .stage{position:relative;height:min(58vh,540px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#cfe3f0}
+  .stage{position:relative;height:min(58vh,540px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#dfdccf}
   canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   .tag{position:absolute;left:12px;top:12px;background:rgba(255,255,255,.88);border-radius:999px;padding:3px 12px;font-size:12px;color:var(--muted)}
   .spin{position:absolute;right:12px;top:12px;font:inherit;font-size:12px;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer;color:var(--ink)}
@@ -50,7 +50,7 @@
   .box{border-radius:10px;padding:8px 12px 10px;border:1px solid var(--line)}
   .box h3{margin:0 0 2px;font-size:12px;letter-spacing:.08em}
   .box ul{margin:0;padding-left:1.1em} .box li{margin:3px 0}
-  .pros{background:var(--accent-soft);border-color:#c5dccd} .pros h3{color:var(--accent)}
+  .pros{background:var(--accent-soft);border-color:#d6cca8} .pros h3{color:var(--accent)}
   .cons{background:var(--warn-soft);border-color:#ecc9bc} .cons h3{color:var(--warn)}
   .fit{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:10px}
   .fit small{display:block;color:var(--muted);font-size:12px}
@@ -186,7 +186,7 @@ catch(e){ $('err').textContent='這個瀏覽器無法啟用 3D 繪圖（WebGL）
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.min(innerWidth,innerHeight)<700?1.5:2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,0.1,300);
-scene.background=new THREE.Color(0xcfe3f0); scene.fog=new THREE.Fog(0xcfe3f0,30,90);
+scene.background=new THREE.Color(0xdfdccf); scene.fog=new THREE.Fog(0xdfdccf,30,90);
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a9a78,0.8));
 var sun=new THREE.DirectionalLight(0xfff2dc,0.85); sun.position.set(5,12,3); sun.castShadow=true; sun.shadow.mapSize.set(Math.min(innerWidth,innerHeight)<700?1024:2048,Math.min(innerWidth,innerHeight)<700?1024:2048);
 var sc=sun.shadow.camera; sc.left=-9; sc.right=9; sc.top=9; sc.bottom=-9; sc.near=1; sc.far=40; sun.shadow.bias=-0.0006; scene.add(sun);
