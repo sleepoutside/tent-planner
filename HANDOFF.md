@@ -93,7 +93,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 ## 其他頁面
 
-導覽方塊：第一張是「首頁」（`home.html`）。除了 `index.html` 自己手寫一份（電腦版左欄 `.navcards`、手機版「更多」裡的 `.mp-links`）之外，其他頁的導覽方塊與樣式由 `tools/build.py` 的 `CARDS`／`NAVCSS` 統一產生（範本裡的 `/*NAV*/`、`/*NAVCSS*/`）。**新增頁面時，在 `CARDS` 加一筆，並手動更新 `index.html` 的 `.navcards` 與手機版 `.qlink`。**
+導覽方塊：第一張是「首頁」（`home.html`）。除了 `index.html` 自己手寫一份（電腦版左欄 `.navcards`、手機版「更多」裡的 `.mp-links`）之外，其他頁的導覽方塊與樣式由 `tools/build.py` 的 `CARDS`／`NAVCSS` 統一產生（範本裡的 `/*NAV*/`、`/*NAVCSS*/`）。**新增頁面時，在 `CARDS` 加一筆，並手動更新 `index.html` 的 `.navcards` 與手機版「更多」裡的 `.mp-links`，以及 `home.html` 的卡片。**
 
 各頁共用同一套寫法：自己的場景與鏡頭，加上一組「假的」全域變數（`S`、`WX`、`siteY`、`isArea()`、`placeTent()` 等）讓複製過來的 `buildTent1()` 能運作。若 `buildTent1()` 之後用到新的全域變數，每個範本都要補上對應的假變數，否則該頁會壞（`tools/smoke.py` 會抓到）。
 
@@ -134,6 +134,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 ## 討論過但還沒做的
 
+- **大地色戶外雜誌風**：2026-12-15 做過示範圖（橄欖綠草地、米白紙張色介面、深森林綠＋營火橘），站主尚未決定。若要做，順便統一六頁的按鈕、卡片、字級。
 - **夜晚光感**：只在夜晚加光暈與暖色調（試作過，站主暫緩）。完整的 HD-2D 像素風格評估後不建議做。
 - **日照與遮蔭**：依時間與營位朝向顯示影子。
 - **延長線長度**：量電箱到帳篷的距離。
