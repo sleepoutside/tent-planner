@@ -36,13 +36,18 @@
   .foot{position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;color:var(--muted);text-align:right;line-height:1.4;background:rgba(251,245,233,.75);border-radius:8px;padding:3px 8px}
   .foot a{color:inherit;text-decoration:underline;text-decoration-color:rgba(62,91,58,.45);text-underline-offset:3px}
   body.touch .foot{right:12px;bottom:auto;top:calc(88px + env(safe-area-inset-top))}
-  .act{position:absolute;right:calc(26px + env(safe-area-inset-right));bottom:calc(74px + env(safe-area-inset-bottom));width:104px;height:104px;border-radius:50%;border:3px solid rgba(251,245,233,.92);
-    background:var(--fire);color:#fff;font:inherit;font-weight:700;font-size:16px;line-height:1.25;display:none;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;padding:6px}
-  .act.on{display:flex} .act small{font-weight:500;font-size:11px;opacity:.85} body.touch .act small{display:none} body.touch .act{bottom:calc(40px + env(safe-area-inset-bottom))}
+  .actw{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:none;flex-direction:column;align-items:center;pointer-events:none;z-index:5}
+  .actw.on{display:flex} .actw>*{pointer-events:auto}
+  .actw.dock{left:auto!important;top:auto!important;right:calc(26px + env(safe-area-inset-right));bottom:calc(74px + env(safe-area-inset-bottom));transform:none}
+  body.touch .actw.dock{bottom:calc(40px + env(safe-area-inset-bottom))}
+  .act{position:relative;min-height:46px;min-width:88px;border-radius:999px;border:2px solid rgba(251,245,233,.95);background:var(--fire);color:#fff;font:inherit;font-weight:700;font-size:15px;line-height:1.2;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;padding:7px 18px;box-shadow:0 2px 8px rgba(45,42,32,.25);white-space:nowrap}
+  .act::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top:9px solid var(--fire)}
+  .actw.dock .act::after{display:none}
+  .act small{font-weight:500;font-size:10.5px;opacity:.85} body.touch .act small{display:none}
   .act:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-  .menu{position:absolute;right:calc(26px + env(safe-area-inset-right));bottom:calc(190px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:6px}
-  body.touch .menu{bottom:calc(156px + env(safe-area-inset-bottom))}
-  .menu.on{display:flex} .menu button{font:inherit;font-size:14px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(251,245,233,.96);color:var(--ink);cursor:pointer}
+  .menu{display:none;gap:6px;margin-bottom:8px} .menu.on{display:flex}
+  .menu button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(251,245,233,.97);color:var(--ink);cursor:pointer;white-space:nowrap}
   .toast{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-8px);background:rgba(45,42,32,.82);color:#fbf5e9;border-radius:999px;padding:7px 18px;font-size:14px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
   .toast.on{opacity:1;transform:translate(-50%,0)} body.touch .toast{top:calc(124px + env(safe-area-inset-top))}
   .err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#7a1408;background:var(--paper)}
@@ -78,8 +83,8 @@
   </div>
   <div class="pill help" id="help">WASD 或方向鍵走路・按住 Shift 跑步・拖曳畫面轉鏡頭・滾輪縮放・靠近東西按 E 互動</div>
   <div class="joy" id="joy" aria-hidden="true"><i id="knob"></i></div>
-  <div class="menu" id="menu" role="group" aria-label="料理"><button type="button" data-k="noodle">煮泡麵</button><button type="button" data-k="coffee">煮咖啡</button><button type="button" data-k="wash">洗碗</button></div>
-  <button type="button" class="act" id="act"><span id="actLab"></span><small>E 鍵</small></button>
+  <div class="actw" id="actw"><div class="menu" id="menu" role="group" aria-label="料理"><button type="button" data-k="noodle">煮泡麵</button><button type="button" data-k="coffee">煮咖啡</button><button type="button" data-k="wash">洗碗</button></div>
+  <button type="button" class="act" id="act"><span id="actLab"></span><small>E 鍵</small></button></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="foot"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> *非營利使用<br>資訊僅供參考，請依官方資訊為準</div>
   <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
@@ -93,7 +98,7 @@
 var $=function(id){return document.getElementById(id)};
 if(!window.THREE){ $('err').style.display='flex'; return; }
 var TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0;
-if(TOUCH){ document.body.classList.add('touch'); $('help').textContent='左下搖桿走路，推到底會跑・右邊滑動轉鏡頭・靠近東西按右下圓鈕'; }
+if(TOUCH){ document.body.classList.add('touch'); $('help').textContent='左下搖桿走路，推到底會跑・右邊滑動轉鏡頭・靠近東西點橘色按鈕'; }
 document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
 /* ---------- builders shared with the simulator (copied from index.html by tools/build.py) ---------- */
 function rnd(seed){var s=seed;return function(){s=(s*9301+49297)%233280;return s/233280}}
@@ -801,7 +806,7 @@ function angLerp(a,b,t){ var d=((b-a)%TAU+TAU*1.5)%TAU-Math.PI; return a+d*Math.
 
 /* ---------- interactions (stage 2): spots show the round button; an action moves the player into place and plays a pose ---------- */
 var SPOTS=[],act=null,near=null,camGoal=null,camSave=null,FIREP={x:-.6,z:3.6};
-var actBtn=$('act'),actLab=$('actLab'),toastEl=$('toast'),menuEl=$('menu');
+var actW=$('actw'),actBtn=$('act'),actAnc=null,PV=new THREE.Vector3(),actLab=$('actLab'),toastEl=$('toast'),menuEl=$('menu');
 function toast(t,s){ toastEl.textContent=t; toastEl.classList.add('on'); clearTimeout(toast.h); toast.h=setTimeout(function(){ toastEl.classList.remove('on'); },(s||2.8)*1000); }
 function angD(a,b){ return ((b-a)%TAU+TAU*1.5)%TAU-Math.PI; }
 function tween(x,z,yaw,d){ act.tw={fx:pl.x,fz:pl.z,fy:pl.yaw,tx:x,tz:z,ty:yaw,t:0,d:d||.45}; }
@@ -819,11 +824,14 @@ function actStep(dt,mag){
 }
 function findSpot(){ var best=null,bd=1e9; SPOTS.forEach(function(s){ if(s.ok&&!s.ok()) return; var p=s.pos(),d=Math.hypot(pl.x-p[0],pl.z-p[1]); if(d<s.r&&d<bd){ bd=d; best=s; } }); return best; }
 function updBtn(){
-  var lab=null; if(act){ if(act.kind==='stay'&&act.t>.7) lab=act.exitLabel||'站起來'; } else { near=findSpot(); if(near) lab=near.label; }
-  if(!near||act) menuEl.classList.remove('on');
-  if(lab!==updBtn.l){ updBtn.l=lab; if(lab){ actLab.textContent=lab; actBtn.classList.add('on'); } else actBtn.classList.remove('on'); }
+  var lab=null,anc=null; if(act){ if(act.kind==='stay'&&act.t>.7){ lab=act.exitLabel||'站起來'; anc=actAnc; } } else { near=findSpot(); if(near){ lab=near.label; anc=near.at(); } }
+  if(!near||act||near.label!=='料理') menuEl.classList.remove('on');
+  if(lab!==updBtn.l){ updBtn.l=lab; if(lab){ actLab.textContent=lab; actW.classList.add('on'); } else actW.classList.remove('on'); }
+  if(lab&&anc){ camera.updateMatrixWorld(); PV.set(anc[0],anc[1],anc[2]).project(camera); var w=innerWidth,h=innerHeight,x=(PV.x+1)/2*w,y=(1-PV.y)/2*h;
+    var off=PV.z>1||x<-40||x>w+40||y<20||y>h+60;
+    actW.classList.toggle('dock',off); if(!off){ actW.style.left=Math.max(70,Math.min(w-70,x))+'px'; actW.style.top=Math.max(110,Math.min(h-24,y-10))+'px'; } }
 }
-function press(){ if(act){ if(act.kind==='stay'&&act.t>.7) endAct(); return; } if(near) near.go(); }
+function press(){ if(act){ if(act.kind==='stay'&&act.t>.7) endAct(); return; } if(near){ actAnc=near.at(); near.go(); } }
 actBtn.addEventListener('click',function(){ press(); this.blur(); });
 addEventListener('keydown',function(e){ if(e.code==='KeyE'||e.code==='Space'||e.code==='Enter'){ if(e.target&&e.target.tagName==='BUTTON'&&e.code!=='KeyE') return; e.preventDefault(); press(); } });
 function W(o,lx,lz){ /* local (lx,lz) of an object with rotation.y=o.a at (o.x,o.z) -> world */ var c=Math.cos(o.a),s=Math.sin(o.a); return [o.x+lx*c+lz*s,o.z-lx*s+lz*c]; }
@@ -832,30 +840,30 @@ function faceYaw(fx,fz,tx,tz){ return Math.atan2(tx-fx,tz-fz); }
 function buildInteractions(){
   /* 1 chairs */
   ['chair1','chair2'].forEach(function(k){ var g=PROPS[k].g,ry=g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),x=g.position.x,z=g.position.z;
-    SPOTS.push({label:'坐下',r:.95,pos:function(){ return [x+fx*.6,z+fz*.6]; },go:function(){ startAct({kind:'stay',pose:'sit',to:[x-fx*.03,z-fz*.03,ry],out:[x+fx*.7,z+fz*.7,ry],cam:{el:.38,r:4.2},start:function(){ tarpSee(true); },end:function(){ tarpSee(false); }}); }}); });
+    SPOTS.push({label:'坐下',r:.95,at:function(){ return [x,1.0,z]; },pos:function(){ return [x+fx*.6,z+fz*.6]; },go:function(){ startAct({kind:'stay',pose:'sit',to:[x-fx*.03,z-fz*.03,ry],out:[x+fx*.7,z+fz*.7,ry],cam:{el:.38,r:4.2},start:function(){ tarpSee(true); },end:function(){ tarpSee(false); }}); }}); });
   /* 2 logs by the fire: roast a marshmallow */
   LOGS.forEach(function(l){ var yaw=faceYaw(l.x,l.z,FIREP.x,FIREP.z),fx=Math.sin(yaw),fz=Math.cos(yaw);
-    SPOTS.push({label:'坐下烤火',r:1.05,pos:function(){ return [l.x+fx*.55,l.z+fz*.55]; },go:function(){ startAct({kind:'stay',pose:'sitLog',to:[l.x,l.z,yaw],out:[l.x-fx*.6,l.z-fz*.6,yaw],cam:{el:.3,r:4.4},
+    SPOTS.push({label:'坐下烤火',r:1.05,at:function(){ return [l.x,.8,l.z]; },pos:function(){ return [l.x+fx*.55,l.z+fz*.55]; },go:function(){ startAct({kind:'stay',pose:'sitLog',to:[l.x,l.z,yaw],out:[l.x-fx*.6,l.z-fz*.6,yaw],cam:{el:.3,r:4.4},
       start:function(a){ var g=new THREE.Group(),tip=P(0,-.53,.77); g.add(limb(P(0,0,0),tip,.007,.007,std(0x8a6a48),5)); var mm=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.06,12),new THREE.MeshStandardMaterial({color:0xfbf7ee,roughness:.8}));
         mm.position.copy(tip).multiplyScalar(.93); mm.quaternion.setFromUnitVectors(P(0,1,0),tip.clone().normalize()); g.add(mm); a.mm=mm; a.cook=0; hold(g); },
       tick:function(dt,a){ a.cook+=dt; var u=Math.min(1,a.cook/9); a.mm.material.color.setRGB(.98-.42*u,.97-.6*u,.93-.78*u); if(a.cook>8&&!a.done){ a.done=true; toast('棉花糖烤好了，外脆內軟'); } },
       end:function(){ hold(null); }}); }}); });
   /* 3 your two tents: crawl in, the fly turns see-through and you can see the inner tent */
   MYT.forEach(function(m){ var hl=m.t.L/200,dw=W(m,hl+.55,0),lx=m.t.shape==='tunnel'?-hl*.35:0,yaw=Math.atan2(Math.cos(m.a),-Math.sin(m.a)),bed=W(m,lx,.3);
-    SPOTS.push({label:'進帳篷',r:1.0,pos:function(){ return dw; },go:function(){ startAct({kind:'stay',pose:'lie',to:[bed[0],bed[1],yaw],td:.7,out:[dw[0],dw[1],yaw],exitLabel:'出帳篷',cam:{el:.95,r:4.6},by:.05,
+    SPOTS.push({label:'進帳篷',r:1.0,at:function(){ var d=W(m,hl,0); return [d[0],1.35,d[1]]; },pos:function(){ return dw; },go:function(){ startAct({kind:'stay',pose:'lie',to:[bed[0],bed[1],yaw],td:.7,out:[dw[0],dw[1],yaw],exitLabel:'出帳篷',cam:{el:.95,r:4.6},by:.05,
       start:function(){ xray(m,true); },end:function(){ xray(m,false); }}); }}); });
   /* 4 hammock */
-  SPOTS.push({label:'躺吊床',r:1.2,pos:function(){ return [HAM.x-.85,HAM.z]; },go:function(){ startAct({kind:'stay',pose:'lie',to:[HAM.x,HAM.z,0],td:.6,out:[HAM.x-.9,HAM.z,-Math.PI/2],exitLabel:'下吊床',by:.8,cam:{el:.38,r:4.4,az:-Math.PI/2},
+  SPOTS.push({label:'躺吊床',r:1.2,at:function(){ return [HAM.x,1.5,HAM.z]; },pos:function(){ return [HAM.x-.85,HAM.z]; },go:function(){ startAct({kind:'stay',pose:'lie',to:[HAM.x,HAM.z,0],td:.6,out:[HAM.x-.9,HAM.z,-Math.PI/2],exitLabel:'下吊床',by:.8,cam:{el:.38,r:4.4,az:-Math.PI/2},
     tick:function(dt,a){ if(a.tw) return; var s=Math.sin(a.t*1.2)*.07; HAM.mesh.position.x=s; pl.x=HAM.x+s; },end:function(){ HAM.mesh.position.x=0; }}); }});
   /* 5 kitchen: a small menu, then cook or wash */
-  SPOTS.push({label:'料理',r:1.5,pos:function(){ return [PAV.x,PAV.z-PAV.hd+1.35]; },go:function(){ menuEl.classList.toggle('on'); }});
+  SPOTS.push({label:'料理',r:1.5,at:function(){ return [PAV.x,1.45,PAV.z-PAV.hd+.7]; },pos:function(){ return [PAV.x,PAV.z-PAV.hd+1.35]; },go:function(){ menuEl.classList.toggle('on'); }});
   /* 6 toilets: each stall has its own spot */
-  TOI.stalls.forEach(function(st){ SPOTS.push({label:'上廁所',r:1.0,pos:function(){ return [TOI.x+2.7,st.z]; },go:function(){ toiletAct(st); }}); });
+  TOI.stalls.forEach(function(st){ SPOTS.push({label:'上廁所',r:1.0,at:function(){ return [TOI.x+2.05,2.15,st.z]; },pos:function(){ return [TOI.x+2.7,st.z]; },go:function(){ toiletAct(st); }}); });
   /* 7 skipping stones anywhere on the bank */
-  SPOTS.push({label:'打水漂',r:.75,ok:function(){ return Math.abs(pl.z)<23; },pos:function(){ return [creekX(pl.z)-CREEK_W-.45,pl.z]; },go:skipAct});
+  SPOTS.push({label:'打水漂',r:.75,at:function(){ return [creekX(pl.z),.55,pl.z]; },ok:function(){ return Math.abs(pl.z)<23; },pos:function(){ return [creekX(pl.z)-CREEK_W-.45,pl.z]; },go:skipAct});
   /* 8 car boot */
   var C=CAR1,rear=W(C,-C.C.len/2-.75,0);
-  SPOTS.push({label:'開後車廂',r:1.0,pos:function(){ return rear; },go:function(){ startAct({kind:'stay',pose:'work',to:[rear[0],rear[1],faceYaw(rear[0],rear[1],C.x,C.z)],exitLabel:'關後車廂',
+  SPOTS.push({label:'開後車廂',r:1.0,at:function(){ var q=W(C,-C.C.len/2,0); return [q[0],1.75,q[1]]; },pos:function(){ return rear; },go:function(){ startAct({kind:'stay',pose:'work',to:[rear[0],rear[1],faceYaw(rear[0],rear[1],C.x,C.z)],exitLabel:'關後車廂',
     start:function(){ C.open=1; C.inside.visible=true; C.tail.visible=true; },
     tick:function(dt,a){ if(a.t>1.1&&!a.got){ a.got=true; poseName='stand'; var can=new THREE.Mesh(new THREE.CylinderGeometry(.033,.033,.12,14),std(0xb8472a,{metalness:.5,roughness:.35})); can.position.set(0,-.03,.02); hold(can); toast('拿了一罐冰飲料，冰冰涼涼'); } },
     end:function(){ C.open=0; }}); }});
