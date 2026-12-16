@@ -345,7 +345,7 @@
       <div id="areaList"></div>
       <button type="button" id="areaClear" class="linkbtn" style="margin-top:12px">全部清除</button>
       <h2>分享</h2>
-      <div class="mrow"><button type="button" id="areaShare" class="pbtn">複製分享連結</button><button type="button" id="areaShot" class="pbtn ghost">存成圖片</button></div>
+      <div class="mrow"><button type="button" id="areaShare" class="pbtn">複製分享連結</button><button type="button" id="areaShot" class="pbtn ghost">存成圖片</button><button type="button" id="areaWalk" class="pbtn ghost">🚶 走進包區逛逛</button></div>
       <input type="text" id="areaShareUrl" readonly hidden aria-label="分享連結" style="margin-top:8px">
       <p class="note" id="areaShareMsg" role="status"></p>
       <p class="note">連結是把目前的配置傳一份給對方，不是多人同步；對方改了之後要再傳新連結回來。</p>
@@ -1698,7 +1698,7 @@ function shareModal(){
     var h3=document.createElement('h3'),p=document.createElement('p'),inp=document.createElement('input'),row=document.createElement('div');
     h3.textContent=ok?'已複製分享連結':'分享連結'; p.textContent=ok?'貼給朋友即可，對方打開會看到同一份配置。':'無法自動複製，請長按或全選下面這串網址手動複製。';
     inp.type='text'; inp.readOnly=true; inp.value=url; inp.setAttribute('aria-label','分享連結'); inp.style.cssText='width:100%;margin:4px 0 12px'; inp.addEventListener('focus',function(){ inp.select(); });
-    row.className='mrow'; if(!isArea()) row.appendChild(mbtn('☔ 看這個配置的週末天氣',false,function(){ close(); window.open('weather.html#s='+b64u(JSON.stringify(singleData())),'_blank','noopener'); })); row.appendChild(mbtn('關閉',true,close));
+    row.className='mrow'; row.appendChild(mbtn('🚶 走進營地逛逛',false,function(){ close(); var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); })); if(!isArea()) row.appendChild(mbtn('☔ 看這個配置的週末天氣',false,function(){ close(); window.open('weather.html#s='+b64u(JSON.stringify(singleData())),'_blank','noopener'); })); row.appendChild(mbtn('關閉',true,close));
     c.appendChild(h3); c.appendChild(p); c.appendChild(inp); c.appendChild(row); if(!ok){ inp.focus(); inp.select(); } }); }
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ show(true); },function(){ show(false); }); else show(false);
 }
@@ -2191,7 +2191,7 @@ function applyTypeHash(){
   renderSw(); renderTents(); syncCustom(); siteChanged(); buildTent(); setActive('tent'); fitCam(); updateFit();
 }
 window.addEventListener('hashchange',function(){ applyTypeHash(); checkShareHash(); });
-$('areaShare').addEventListener('click',copyShare); $('areaShot').addEventListener('click',saveShot); $('bShot').addEventListener('click',saveShot); $('bShare').addEventListener('click',shareModal); $('sShare').addEventListener('click',shareModal); $('sShot').addEventListener('click',saveShot);
+$('areaShare').addEventListener('click',copyShare); $('areaWalk').addEventListener('click',function(){ var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); }); $('areaShot').addEventListener('click',saveShot); $('bShot').addEventListener('click',saveShot); $('bShare').addEventListener('click',shareModal); $('sShare').addEventListener('click',shareModal); $('sShot').addEventListener('click',saveShot);
 
 /* ---------- go ---------- */
 buildPerson(); initMatUI(); initTent2UI(); initPropsUI(); initAreaUI(); initTarpUI(); renderTents(); syncCustom(); renderSiteUI(); renderEnvUI(); buildSite(); buildTent(); buildLabels(); resize(); fitCam(); updateFit(); applyTypeHash(); checkShareHash();
