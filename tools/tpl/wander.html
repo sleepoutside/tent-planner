@@ -352,7 +352,7 @@ function actStep(dt,mag){
 }
 function findSpot(){ var best=null,bd=1e9; SPOTS.forEach(function(s){ if(s.ok&&!s.ok()) return; var p=s.pos(),d=Math.hypot(pl.x-p[0],pl.z-p[1]); if(d<s.r&&d<bd){ bd=d; best=s; } }); return best; }
 function updBtn(){
-  var lab=null,anc=null; if(act){ if(act.kind==='stay'&&act.t>.7){ lab=act.exitLabel||'站起來'; anc=actAnc; } } else { near=findSpot(); if(near){ lab=near.label; anc=near.at(); } }
+  var lab=null,anc=null; if(act){ if(act.kind==='stay'&&act.t>.7){ lab=act.exitLabel||'站起來'; var sc=personG.scale.x; anc=[pl.x,(poseName==='lie'?(act.by||0)+.75:poseName.indexOf('sit')===0?1.55*sc:2.05*sc),pl.z]; } }  /* while seated or lying: above the head, never over it */ else { near=findSpot(); if(near){ lab=near.label; anc=near.at(); } }
   if(!near||act||near.label!=='料理') menuEl.classList.remove('on');
   if(lab!==updBtn.l){ updBtn.l=lab; if(lab){ actLab.textContent=lab; actW.classList.add('on'); } else actW.classList.remove('on'); }
   if(lab&&anc){ camera.updateMatrixWorld(); PV.set(anc[0],anc[1],anc[2]).project(camera); var w=innerWidth,h=innerHeight,x=(PV.x+1)/2*w,y=(1-PV.y)/2*h;
