@@ -48,6 +48,10 @@
   .act:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .menu{display:none;gap:6px;margin-bottom:8px} .menu.on{display:flex}
   .menu button{font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(251,245,233,.97);color:var(--ink);cursor:pointer;white-space:nowrap}
+  .lampb{position:absolute;left:calc(12px + env(safe-area-inset-left));bottom:calc(62px + env(safe-area-inset-bottom));display:none;font:inherit;font-size:13px;color:var(--ink);background:rgba(251,245,233,.94);
+    border:1px solid var(--line);border-radius:999px;padding:7px 15px;cursor:pointer;touch-action:manipulation}
+  .lampb.on{display:block} .lampb[aria-pressed=true]{background:#f3d27a;border-color:#d9b24e;color:#3a2c10;font-weight:700}
+  body.touch .lampb{left:calc(30px + env(safe-area-inset-left));bottom:calc(172px + env(safe-area-inset-bottom));padding:9px 17px;font-size:14px}
   .toast{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-8px);background:rgba(45,42,32,.82);color:#fbf5e9;border-radius:999px;padding:7px 18px;font-size:14px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
   .toast.on{opacity:1;transform:translate(-50%,0)} body.touch .toast{top:calc(124px + env(safe-area-inset-top))}
   .err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#7a1408;background:var(--paper)}
@@ -81,10 +85,11 @@
     <span class="pill" id="fps" title="每秒畫面數，越高越順（60 最順，30 以下會覺得卡）">FPS --</span>
     <a class="btn" href="home.html">回首頁</a>
   </div>
-  <div class="pill help" id="help">WASD 或方向鍵走路・按住 Shift 跑步・拖曳畫面轉鏡頭・滾輪縮放・靠近東西按 E 互動</div>
+  <div class="pill help" id="help">WASD 或方向鍵走路・按住 Shift 跑步・拖曳畫面轉鏡頭・滾輪縮放・靠近東西按 E 互動・L 鍵頭燈</div>
   <div class="joy" id="joy" aria-hidden="true"><i id="knob"></i></div>
   <div class="actw" id="actw"><div class="menu" id="menu" role="group" aria-label="料理"><button type="button" data-k="noodle">煮泡麵</button><button type="button" data-k="coffee">煮咖啡</button><button type="button" data-k="wash">洗碗</button></div>
   <button type="button" class="act" id="act"><span id="actLab"></span><small>E 鍵</small></button></div>
+  <button type="button" class="lampb" id="bLamp" aria-pressed="false">頭燈：關</button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="foot"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> *非營利使用<br>資訊僅供參考，請依官方資訊為準</div>
   <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
@@ -1001,11 +1006,31 @@ function timeStep(dt){
     FLY.forEach(function(f,k){ var t=clock*f.s+f.p; pa.setXYZ(k,f.x+Math.sin(t*.7)*.8,f.y+Math.sin(t*1.3)*.25,f.z+Math.cos(t*.5)*.8); var g=Math.pow(Math.max(0,Math.sin(clock*(1.4+f.s)+f.p*3)),3)*N; ca.setXYZ(k,g*.85,g,g*.35); });
     pa.needsUpdate=true; ca.needsUpdate=true; }
   $('clk').textContent=String(Math.floor(hour)).padStart(2,'0')+':'+String(Math.floor(hour%1*60)).padStart(2,'0');
-  catStep(dt);
+  catStep(dt); lampStep(dt);
 }
 $('clk').addEventListener('click',function(){ var pre=[[6,'清晨'],[12,'中午'],[17.2,'黃昏'],[20.5,'夜晚']],nx=pre[0];
   for(var i=0;i<pre.length;i++){ if(pre[i][0]>hour+.2){ nx=pre[i]; break; } } hour=nx[0]; toast('時間跳到'+nx[1],1.6); this.blur(); });
 
+/* ---------- headlamp: band + lamp on the forehead, a spotlight that follows the head (also when sitting or lying) ---------- */
+var HL={on:false,light:null,lens:null,beam:null,hinted:false},lampBtn=$('bLamp');
+function buildHeadlamp(){
+  var f=S.pg==='f',band=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,6,24),std(0x2d2a20)); band.rotation.x=Math.PI/2; band.position.set(0,1.63,-.005); band.scale.set(f?.92:.97,1.05,1); rig.body.add(band);
+  var box=new THREE.Mesh(new THREE.BoxGeometry(.06,.04,.03),std(0x3a3d40,{metalness:.4})); box.position.set(0,1.635,.1); rig.body.add(box);
+  HL.lens=new THREE.Mesh(new THREE.CircleGeometry(.014,12),new THREE.MeshBasicMaterial({color:0x55524a})); HL.lens.position.set(0,1.635,.1155); rig.body.add(HL.lens);
+  var L=new THREE.SpotLight(0xfff3d6,0,16,.42,.55,1.4); L.position.set(0,1.64,.12); var tg=new THREE.Object3D(); tg.position.set(0,.9,4); rig.body.add(L,tg); L.target=tg; HL.light=L;
+  var cg=new THREE.ConeGeometry(.9,5,20,1,true); cg.translate(0,-2.5,0); cg.rotateX(-Math.PI/2+.16);
+  HL.beam=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false})); HL.beam.position.set(0,1.64,.12); HL.beam.raycast=function(){}; rig.body.add(HL.beam);
+}
+function setLamp(on){ HL.on=on; lampBtn.setAttribute('aria-pressed',String(on)); lampBtn.textContent='頭燈：'+(on?'開':'關'); }
+lampBtn.addEventListener('click',function(){ setLamp(!HL.on); this.blur(); });
+addEventListener('keydown',function(e){ if(e.code==='KeyL'&&lampBtn.classList.contains('on')) setLamp(!HL.on); });
+function lampStep(dt){
+  var show=NIGHT>.3||HL.on; lampBtn.classList.toggle('on',show);
+  if(NIGHT>.6&&!HL.hinted){ HL.hinted=true; if(!HL.on) toast('天黑了，左下可以打開頭燈',3); }
+  if(NIGHT<.15&&HL.on&&!show) setLamp(false);
+  var k=HL.on?1:0; HL.light.intensity+=(k*2.4-HL.light.intensity)*Math.min(1,dt*8);
+  HL.lens.material.color.setHex(HL.on?0xfffbe8:0x55524a); HL.beam.material.opacity=HL.on?.035+NIGHT*.035:0;
+}
 /* ---------- 石虎: low-poly leopard cat. Comes out from dusk to dawn, wanders near the forest edge, runs off if you get close ---------- */
 var CAT={g:null,legs:[],st:'hidden',wait:6,x:0,z:0,tx:0,tz:0,yaw:0,ph:0,met:false,eye:null};
 var CAT_DENS=[[-24.5,-21],[5,-24.5],[12.4,-14],[-25,19],[7,23.5],[12.6,12],[-24.8,0]];
@@ -1083,8 +1108,8 @@ function step(dt){
   fire.light.intensity=(1.1+NIGHT*1.3)*(1+Math.sin(clock*13)*.13+Math.sin(clock*29)*.07);
   fxStep(dt); updBtn();
 }
-buildCamp(); buildPlayer(); buildInteractions(); buildAmbience(); resize();
-window.__wander={setHour:function(h){ hour=h; },cat:CAT,pl:pl,cam:cam,keys:keys,joy:joy,step:step,press:press,spots:SPOTS,act:function(){ return act; },cook:cookAct,render:function(){ renderer.render(scene,camera); }};
+buildCamp(); buildPlayer(); buildHeadlamp(); buildInteractions(); buildAmbience(); resize();
+window.__wander={lamp:function(v){ setLamp(v); },setHour:function(h){ hour=h; },cat:CAT,pl:pl,cam:cam,keys:keys,joy:joy,step:step,press:press,spots:SPOTS,act:function(){ return act; },cook:cookAct,render:function(){ renderer.render(scene,camera); }};
 var lastT=0,paused=false;
 (function loop(t){ if(paused) return; var dt=Math.min(.05,((t||0)-lastT)/1000); lastT=t||0; step(dt); renderer.render(scene,camera);
   fpsN++; fpsT+=dt; if(fpsT>=.5){ var f=Math.round(fpsN/fpsT); fpsEl.textContent='FPS '+f; fpsEl.style.color=f>=45?'#3e5b3a':f>=28?'#8a6a12':'#b8472a'; fpsN=0; fpsT=0; }
