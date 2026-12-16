@@ -128,7 +128,7 @@ function sign(txt,sub){
   var g=new THREE.Group(),wood=std(0x6b4e37),t=canvasTex(256,128,function(c,w,h){ c.fillStyle='#7a5a3e'; c.fillRect(0,0,w,h); c.strokeStyle='#5a3f2a'; c.lineWidth=8; c.strokeRect(4,4,w-8,h-8);
     c.fillStyle='#f3e6c8'; c.textAlign='center'; c.textBaseline='middle'; c.font='700 '+(sub?52:60)+'px -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'; c.fillText(txt,w/2,sub?50:h/2);
     if(sub){ c.font='500 26px -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'; c.fillText(sub,w/2,98); } });
-  var face=new THREE.MeshStandardMaterial({map:t,roughness:.9}); g.add(limb(P(0,0,0),P(0,1.25,0),.04,.04,wood,6));
+  var face=new THREE.MeshStandardMaterial({map:t,roughness:.9}); g.add(limb(P(0,0,0),P(0,1.03,0),.04,.04,wood,6));
   var bd=new THREE.Mesh(new THREE.BoxGeometry(.7,.35,.04),[wood,wood,wood,wood,face,face]); bd.position.y=1.2; bd.castShadow=true; g.add(bd); return g;
 }
 function plot(cx,cz,w,d,name,signAt){
@@ -233,7 +233,7 @@ function buildCamp(){
   /* hammock between two trees near the creek */
   var hA=P(11.6,0,-1.4),hB=P(11.6,0,2.6);
   [hA,hB].forEach(function(p,k){ var g=tree(0,1.05,rnd(40+k)); g.position.copy(p); scene.add(g); cCirc(p.x,p.z,.4); });
-  var hm=gridMesh(function(u,v){ var z=hA.z+.45+u*(hB.z-hA.z-.9),s=Math.sin(Math.PI*u),x=hA.x+(v-.5)*.9*(.35+.65*s); return P(x,1.25-.62*s+Math.pow((v-.5)*2,2)*.12*s,z); },16,6,
+  var hm=gridMesh(function(u,v){ var z=hA.z+.45+u*(hB.z-hA.z-.9),s=Math.sin(Math.PI*u),f=Math.pow(s,.35),x=hA.x+(v-.5)*.95*(.3+.7*s); return P(x,1.25-.47*f+Math.pow((v-.5)*2,2)*.3*s,z); },20,8,
     new THREE.MeshStandardMaterial({color:0xc4683f,roughness:.9,side:THREE.DoubleSide})); hm.castShadow=true; scene.add(hm); HAM.mesh=hm;
   var rp=std(0xe8dcc0); scene.add(limb(P(hA.x,1.45,hA.z+.15),P(hA.x,1.25,hA.z+.45),.012,.012,rp,5)); scene.add(limb(P(hB.x,1.45,hB.z-.15),P(hB.x,1.25,hB.z-.45),.012,.012,rp,5));
   cBox(11.6,.6,.45,1.4,0);
@@ -367,7 +367,7 @@ function buildInteractions(){
     SPOTS.push({label:'進帳篷',r:1.0,pos:function(){ return dw; },go:function(){ startAct({kind:'stay',pose:'lie',to:[bed[0],bed[1],yaw],td:.7,out:[dw[0],dw[1],yaw],exitLabel:'出帳篷',cam:{el:.95,r:4.6},by:.05,
       start:function(){ xray(m,true); },end:function(){ xray(m,false); }}); }}); });
   /* 4 hammock */
-  SPOTS.push({label:'躺吊床',r:1.2,pos:function(){ return [HAM.x-.85,HAM.z]; },go:function(){ startAct({kind:'stay',pose:'lie',to:[HAM.x,HAM.z,0],td:.6,out:[HAM.x-.9,HAM.z,-Math.PI/2],exitLabel:'下吊床',by:.5,cam:{el:.38,r:4.4,az:-Math.PI/2},
+  SPOTS.push({label:'躺吊床',r:1.2,pos:function(){ return [HAM.x-.85,HAM.z]; },go:function(){ startAct({kind:'stay',pose:'lie',to:[HAM.x,HAM.z,0],td:.6,out:[HAM.x-.9,HAM.z,-Math.PI/2],exitLabel:'下吊床',by:.8,cam:{el:.38,r:4.4,az:-Math.PI/2},
     tick:function(dt,a){ if(a.tw) return; var s=Math.sin(a.t*1.2)*.07; HAM.mesh.position.x=s; pl.x=HAM.x+s; },end:function(){ HAM.mesh.position.x=0; }}); }});
   /* 5 kitchen: a small menu, then cook or wash */
   SPOTS.push({label:'料理',r:1.5,pos:function(){ return [PAV.x,PAV.z-PAV.hd+1.35]; },go:function(){ menuEl.classList.toggle('on'); }});
@@ -391,7 +391,9 @@ function innerTent(m){
   var fl=new THREE.Mesh(new THREE.PlaneGeometry(il,iw),std(0x6f7a55)); fl.rotation.x=-Math.PI/2; fl.position.set(lx,.012,0); g.add(fl);
   [[.3,0x3d6b8a],[-.3,0x8a7a4a]].forEach(function(q){ var pad=new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.85,il*.92),.05,.55),std(q[1])); pad.position.set(lx,.035,q[0]); g.add(pad);
     var pil=new THREE.Mesh(new THREE.BoxGeometry(.25,.08,.4),std(0xf4f1ea)); pil.position.set(lx-Math.min(1.85,il*.92)/2+.2,.09,q[0]); g.add(pil); });
-  var bag=new THREE.Mesh(new THREE.BoxGeometry(Math.min(1.5,il*.7),.1,.5),std(0xc4683f)); bag.position.set(lx+.1,.1,-.3); g.add(bag);
+  var pl0=Math.min(1.85,il*.92),bag=new THREE.Mesh(new THREE.BoxGeometry(pl0*.8,.08,.5),std(0xc4683f)); bag.position.set(lx+pl0*.1,.1,-.3); g.add(bag);
+  var mine=new THREE.Mesh(new THREE.BoxGeometry(pl0*.74,.34,.6),std(0x3e5b3a,{roughness:.95})); mine.geometry.translate(0,.17,0); mine.position.set(lx+pl0*.13,.05,.3); mine.scale.set(1,1,1); g.add(mine);
+  var cap=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.34,14,1,false,0,Math.PI),std(0x3e5b3a,{roughness:.95})); cap.rotation.set(0,Math.PI/2,0); cap.position.set(lx-pl0*.24,.22,.3); cap.scale.set(1,1,.35); g.add(cap);
   g.position.set(m.x,0,m.z); g.rotation.y=m.a; g.visible=false; scene.add(g); m.inner=g;
 }
 /* kitchen actions */
@@ -415,7 +417,7 @@ function cookAct(kind){
 menuEl.querySelectorAll('button').forEach(function(b){ b.addEventListener('click',function(){ cookAct(b.dataset.k); }); });
 /* toilet: door opens, walk in, door closes, walls turn see-through (cut-away), sit with phone, flush, walk out */
 function toiletAct(st){
-  var x=TOI.x,z=st.z,inX=x+1.45,seatX=x-1.15,outX=x+2.7,ph=0;
+  var x=TOI.x,z=st.z,inX=x+1.45,seatX=x-1.43,outX=x+2.7,ph=0;
   startAct({kind:'timed',dur:9,pose:'stand',camT:{x:x-.4,z:z},
     tick:function(dt,a){ var t=a.t;
       st.door.rotation.y+=(((t<1.9||(t>6.4&&t<8.3))?-st.s*1.55:0)-st.door.rotation.y)*Math.min(1,dt*6);
