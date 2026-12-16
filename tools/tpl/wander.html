@@ -44,7 +44,7 @@
 <div class="stage">
   <canvas id="c" aria-label="3D 營地，可以操控人物走動"></canvas>
   <div class="top">
-    <span class="pill title">營地漫遊<small>第 0 階段・手感測試</small></span>
+    <span class="pill title">營地漫遊<small>第 1 階段・測試版</small></span>
     <span class="sp"></span>
     <button type="button" class="btn" id="bView" aria-pressed="false">視角：跟隨</button>
     <span class="pill" id="fps" title="每秒畫面數，越高越順（60 最順，30 以下會覺得卡）">FPS --</span>
@@ -76,7 +76,7 @@ var LOW=Math.min(innerWidth,innerHeight)<700,TAU=Math.PI*2;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,LOW?1.5:2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(50,1,0.1,300);
-scene.background=new THREE.Color(0xd7dccb); scene.fog=new THREE.Fog(0xdcdccb,28,85);
+scene.background=new THREE.Color(0xd7dccb); scene.fog=new THREE.Fog(0xdcdccb,34,95);
 scene.add(new THREE.HemisphereLight(0xfff1dc,0x6f7a55,.78));
 var sun=new THREE.DirectionalLight(0xffe4bd,.95); sun.castShadow=true; sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
 var sc=sun.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; sun.shadow.bias=-0.0006; scene.add(sun,sun.target);
@@ -96,20 +96,67 @@ function isArea(){ return false; }
 function placeTent(){ tentG.position.set(S.tx,0,S.tz); tentG.rotation.y=-S.rot; }
 
 /* ---------- colliders: circles {x,z,r} and rotated boxes {x,z,hx,hz,a} (a = the object's rotation.y) ---------- */
-var CIRC=[],BOX=[],WORLD_R=21,PR=.28;
+var CIRC=[],BOX=[],PR=.28,n;
 function cBox(x,z,hx,hz,a){ BOX.push({x:x,z:z,hx:hx,hz:hz,a:a||0}); }
 function cCirc(x,z,r){ CIRC.push({x:x,z:z,r:r}); }
 
-/* ---------- the camp ---------- */
+/* ---------- the camp: a small campground. North is -z, east is +x.
+   Road runs north-south at x≈-10.5; sites A1 (yours), A2 (north), A3 (south) east of it; B1, kitchen and toilets west of it; a creek on the east edge. ---------- */
 function hideHelpers(){ [outlineMat,zoneMat,ropeMat].forEach(function(m){ if(m) m.visible=false; }); tentG.traverse(function(o){ if(o.geometry&&o.geometry.type==='RingGeometry') o.visible=false; }); }
-function addTent(t,x,z,rot){ S.tent=t; S.tx=x; S.tz=z; S.rot=rot; buildTent1(); placeTent(); hideHelpers(); cBox(x,z,t.L/200+.05,t.W/200+.05,-rot); }
-var fire={g:new THREE.Group(),flames:[],light:null};
+function addTent(t,x,z,rot){
+  var sl={tent:t,rot:rot,tx:x,tz:z,g:new THREE.Group(),meshes:[],shellMat:null,outlineMat:null,ropeMat:null,zoneMat:null,ropeObjs:[]}; scene.add(sl.g);
+  swapS(sl); try{ buildTent1(); placeTent(); hideHelpers(); } finally{ swapS(sl); }
+  if(t.shape==='bell'||t.shape==='pyramid') cCirc(x,z,t.L/200); else cBox(x,z,t.L/200+.05,t.W/200+.05,-rot);
+}
+function creekX(z){ return 16+Math.sin(z*.18)*1.4+Math.sin(z*.07+1)*.8; }
+var BOUND={x0:-27,z0:-27,z1:27},CREEK_W=1.7;
+function canvasTex(w,h,draw){ var cv=document.createElement('canvas'); cv.width=w; cv.height=h; draw(cv.getContext('2d'),w,h); var t=new THREE.CanvasTexture(cv); t.anisotropy=4; return t; }
+function sign(txt,sub){
+  var g=new THREE.Group(),wood=std(0x6b4e37),t=canvasTex(256,128,function(c,w,h){ c.fillStyle='#7a5a3e'; c.fillRect(0,0,w,h); c.strokeStyle='#5a3f2a'; c.lineWidth=8; c.strokeRect(4,4,w-8,h-8);
+    c.fillStyle='#f3e6c8'; c.textAlign='center'; c.textBaseline='middle'; c.font='700 '+(sub?52:60)+'px -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'; c.fillText(txt,w/2,sub?50:h/2);
+    if(sub){ c.font='500 26px -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'; c.fillText(sub,w/2,98); } });
+  var face=new THREE.MeshStandardMaterial({map:t,roughness:.9}); g.add(limb(P(0,0,0),P(0,1.25,0),.04,.04,wood,6));
+  var bd=new THREE.Mesh(new THREE.BoxGeometry(.7,.35,.04),[wood,wood,wood,wood,face,face]); bd.position.y=1.2; bd.castShadow=true; g.add(bd); return g;
+}
+function plot(cx,cz,w,d,name,signAt){
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),std(0xc2c495,{map:grassT2,transparent:true,opacity:.55,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.set(cx,.006,cz); m.receiveShadow=true; scene.add(m);
+  var wood=std(0x8a6a48);
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(q){ var x=cx+q[0]*w/2,z=cz+q[1]*d/2,p=limb(P(x,0,z),P(x,.45,z),.06,.06,wood,6); p.castShadow=true; scene.add(p); cCirc(x,z,.08); });
+  var s=sign(name,'營位'); s.position.set(signAt[0],0,signAt[1]); s.rotation.y=signAt[0]<-10.5?Math.PI/2:-Math.PI/2; scene.add(s); cCirc(signAt[0],signAt[1],.1);
+  var e=new THREE.Group(),bx=new THREE.Mesh(new THREE.BoxGeometry(.28,.4,.18),std(0x9aa3a6,{metalness:.3,roughness:.6})); bx.position.y=.75; bx.castShadow=true; e.add(bx);
+  e.add(limb(P(0,0,0),P(0,.6,0),.05,.05,std(0x6e7477),6)); e.position.set(cx-w/2+.05,0,cz-d/2+.6); e.rotation.y=Math.PI/2; scene.add(e); cCirc(e.position.x,e.position.z,.15);
+}
+function pavilion(x,z,w,d){
+  var g=new THREE.Group(),wood=std(0x8a6a48),roof=std(0x5b4a3a,{flatShading:true}),hw=w/2,hd=d/2;
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(q){ g.add(limb(P(q[0]*(hw-.15),0,q[1]*(hd-.15)),P(q[0]*(hw-.15),2.5,q[1]*(hd-.15)),.08,.08,wood,6)); cCirc(x+q[0]*(hw-.15),z+q[1]*(hd-.15),.12); });
+  var rg=new THREE.ConeGeometry(1,1,4); rg.rotateY(Math.PI/4); var rf=new THREE.Mesh(rg,roof); rf.scale.set(w*.78,1.1,d*.78); rf.position.y=3.05; rf.castShadow=true; g.add(rf);
+  var ct=new THREE.Mesh(new THREE.BoxGeometry(w-1.2,.85,.7),std(0xb3a993)); ct.position.set(0,.43,-hd+.7); ct.castShadow=true; g.add(ct);
+  [-1,1].forEach(function(s){ var sk=new THREE.Mesh(new THREE.BoxGeometry(.5,.04,.38),std(0xc9cdd0,{metalness:.7,roughness:.3})); sk.position.set(s*.9,.87,-hd+.7); g.add(sk);
+    g.add(limb(P(s*.9,.85,-hd+.42),P(s*.9,1.15,-hd+.42),.015,.015,std(0xc9cdd0,{metalness:.7}),6)); });
+  g.position.set(x,0,z); scene.add(g); cBox(x,z-hd+.7,(w-1.2)/2,.35,0);
+  var s=sign('炊事亭'); s.position.set(x+hw+.3,0,z+hd-.3); s.rotation.y=Math.PI/2; scene.add(s); cCirc(s.position.x,s.position.z,.1);
+}
+function toilets(x,z){
+  var g=new THREE.Group(),wall=std(0xd8ccb2),roof=std(0x5b4a3a,{flatShading:true}),door=std(0x6e5640);
+  var b=new THREE.Mesh(new THREE.BoxGeometry(4,2.6,3),wall); b.position.y=1.3; b.castShadow=true; b.receiveShadow=true; g.add(b);
+  var rg=new THREE.ConeGeometry(1,1,4); rg.rotateY(Math.PI/4); var rf=new THREE.Mesh(rg,roof); rf.scale.set(3.3,1,2.6); rf.position.y=3.1; rf.castShadow=true; g.add(rf);
+  [-1,1].forEach(function(s){ var d=new THREE.Mesh(new THREE.BoxGeometry(.05,1.9,.85),door); d.position.set(2.01,.95,s*.75); g.add(d); });
+  g.position.set(x,0,z); scene.add(g); cBox(x,z,2,1.5,0);
+  var s=sign('洗手間'); s.position.set(x+2.6,0,z-1.9); s.rotation.y=Math.PI/2; scene.add(s); cCirc(s.position.x,s.position.z,.1);
+}
+var fire={g:new THREE.Group(),flames:[],light:null},grassT2=null,water=null;
 function buildCamp(){
-  /* tent 1: dome; tent 2: tunnel (swapped into slot2 the same way the weather page does) */
+  var i,r=rnd(5),tr=rnd(23),stone=std(0x9a988f,{flatShading:true}),wood=std(0x7a5236);
+  grassT2=tex('grass'); grassT2.repeat.set(4,4);
+  /* gravel road */
+  var gT=canvasTex(128,128,function(c,w,h){ c.fillStyle='#b9a984'; c.fillRect(0,0,w,h); var rr=rnd(3); for(var k=0;k<900;k++){ c.fillStyle=['#a3916c','#cbbd9b','#968463','#d6caa9'][k%4]; c.fillRect(rr()*w,rr()*h,2+rr()*2,2+rr()*2); } });
+  gT.wrapS=gT.wrapT=THREE.RepeatWrapping; gT.repeat.set(1.5,24);
+  var road=new THREE.Mesh(new THREE.PlaneGeometry(3.4,60),std(0xcabd9c,{map:gT})); road.rotation.x=-Math.PI/2; road.position.set(-10.5,.012,0); road.receiveShadow=true; scene.add(road);
+  /* sites */
+  plot(0,-.5,16,12,'A1',[-8.4,-5.6]); plot(0,-15,12,9,'A2',[-8.4,-18.8]); plot(0,13,12,9,'A3',[-8.4,9.2]); plot(-19,-9,10,10,'B1',[-12.6,-5.2]);
+  /* A1, yours: dome + tunnel, tarp, table and chairs, car, campfire */
   addTent({id:'w1',brand:'',name:'',L:300,W:300,H:180,shape:'dome',color:0xa9ad84},-3.4,-2.6,.35);
-  slot2.tent={id:'w2',brand:'',name:'',L:480,W:260,H:170,shape:'tunnel',color:0xc98b5a}; slot2.tx=3.6; slot2.tz=-4.2; slot2.rot=-.2;
-  swapS(slot2); try{ addTent(S.tent,S.tx,S.tz,S.rot); } finally{ swapS(slot2); }
-  /* tarp 4 x 3 m, same as the weather page's generic camp */
+  addTent({id:'w2',brand:'',name:'',L:480,W:260,H:170,shape:'tunnel',color:0xc98b5a},3.6,-4.2,-.2);
   var T={x:2.6,z:1.2,L:4,W:3,H:2.2,hc:1.6},hl=T.L/2,hw=T.W/2,tg=new THREE.Group(),pm=std(0x50544f,{metalness:.5,roughness:.45});
   var cloth=gridMesh(function(u,v){ var x=(u-.5)*T.L,z=(v*2-1)*hw,rd=T.H-.1*(1-Math.pow(2*x/T.L,2)); return P(x,rd-(rd-T.hc)*Math.pow(Math.abs(z)/hw,1.15),z); },16,10,
     new THREE.MeshStandardMaterial({color:0xc7a56c,roughness:.9,side:THREE.DoubleSide})); cloth.castShadow=true; tg.add(cloth);
@@ -118,32 +165,52 @@ function buildCamp(){
     tg.add(limb(P(x,T.H,0),P(x*1.6,.02,0),.007,.007,rm,5));
     [hw,-hw].forEach(function(z){ tg.add(limb(P(x,0,z),P(x,T.hc+.04,z),.014,.014,pm,8)); cCirc(T.x+x,T.z+z,.1); }); });
   tg.position.set(T.x,0,T.z); scene.add(tg);
-  /* table + two chairs under the tarp */
   PROPS.table.on=true; PROPS.chair1.on=true; PROPS.chair2.on=true;
   ['table','chair1','chair2'].forEach(function(k){ buildProp(k); });
   PROPS.table.g.position.set(2.6,0,1.2); cBox(2.6,1.2,.44,.44,0);
   PROPS.chair1.g.position.set(1.75,0,1.2); PROPS.chair1.g.rotation.y=Math.PI/2; cCirc(1.75,1.2,.3);
   PROPS.chair2.g.position.set(3.45,0,1.2); PROPS.chair2.g.rotation.y=-Math.PI/2; cCirc(3.45,1.2,.3);
-  /* car */
-  var cr=car('suv'),C=CARS.suv; cr.position.set(-6.8,0,2.4); cr.rotation.y=Math.PI/2+.15; scene.add(cr); cBox(-6.8,2.4,C.len/2,C.w/2,cr.rotation.y);
-  /* campfire: stone ring, logs, flames */
-  var stone=std(0x9a988f,{flatShading:true}),wood=std(0x7a5236),i,r=rnd(5);
+  function addCar(type,x,z,ry){ var c=car(type),C=CARS[type]; c.position.set(x,0,z); c.rotation.y=ry; scene.add(c); cBox(x,z,C.len/2,C.w/2,ry); }
+  addCar('suv',-6.8,2.4,Math.PI/2+.15);
   for(i=0;i<9;i++){ var a=i/9*TAU,s=new THREE.Mesh(new THREE.DodecahedronGeometry(.16+r()*.05,0),stone); s.position.set(Math.cos(a)*.55,.08,Math.sin(a)*.55); s.scale.y=.65; s.rotation.y=r()*6; s.castShadow=true; fire.g.add(s); }
   for(i=0;i<4;i++){ var wa=i/4*TAU+.4; fire.g.add(limb(P(Math.cos(wa)*.36,.05,Math.sin(wa)*.36),P(Math.cos(wa+2.6)*.08,.34,Math.sin(wa+2.6)*.08),.045,.035,wood,7)); }
   [[.2,.7,0xff8a2a,0,0],[.13,.5,0xffd060,.06,.04],[.12,.42,0xff7a22,-.07,-.04]].forEach(function(f){ var fl=new THREE.Mesh(new THREE.ConeGeometry(f[0],f[1],7),new THREE.MeshBasicMaterial({color:f[2],transparent:true,opacity:.85,depthWrite:false}));
     fl.position.set(f[3],.18+f[1]/2,f[4]); fl.userData.h=f[1]; fire.g.add(fl); fire.flames.push(fl); });
   fire.light=new THREE.PointLight(0xff9a40,1.2,9,1.6); fire.light.position.y=.7; fire.g.add(fire.light);
   fire.g.position.set(-.6,0,3.6); scene.add(fire.g); cCirc(-.6,3.6,.72);
-  /* logs to sit on */
   [[-2.2,3.9,.2],[.9,4.6,-.6]].forEach(function(q){ var lg=limb(P(-.5,.17,0),P(.5,.17,0),.17,.17,wood,9); var g=new THREE.Group(); g.add(lg); g.position.set(q[0],0,q[1]); g.rotation.y=q[2]; lg.castShadow=true; scene.add(g); cBox(q[0],q[1],.55,.2,q[2]); });
-  /* trees: a few inside the camp you can walk around, a ring outside */
-  [[-8.5,-6,1,1.1],[7.6,2.8,0,1],[-1.2,-8.4,0,1.15],[9.6,-7.2,1,1.2],[-9.8,6.8,0,1],[4.8,8.8,1,.95],[-4.8,10.4,0,1.1]].forEach(function(q){ var g=tree(q[2],q[3],rnd(Math.abs(q[0]*13+q[1]|0)+1)); g.position.set(q[0],0,q[1]); scene.add(g); cCirc(q[0],q[1],.35*q[3]); });
-  var tr=rnd(23); for(i=0;i<44;i++){ var a2=tr()*TAU,d=WORLD_R+1.5+tr()*16,g2=tree(tr()>.45?1:0,.9+tr()*.6,tr); g2.position.set(Math.cos(a2)*d,0,Math.sin(a2)*d); scene.add(g2); }
-  /* scattered rocks and bushes */
+  /* neighbours (no people yet) */
+  addTent({id:'n1',brand:'',name:'',L:400,W:400,H:250,shape:'bell',color:0xe3d6b8},1.5,-15.5,0);
+  addCar('hatch',-5.6,-15,Math.PI/2);
+  addTent({id:'n2',brand:'',name:'',L:500,W:300,H:190,shape:'tworoom',color:0x7c8f6a},1.8,13.6,.1);
+  addCar('sedan',-5.4,12.6,Math.PI/2-.1);
+  addTent({id:'n3',brand:'',name:'',L:420,W:300,H:200,shape:'cabin',color:0x8e9aa3},-19,-10,Math.PI/2);
+  addCar('hatch',-14.6,-7,0);
+  /* facilities west of the road */
+  pavilion(-18.5,4.5,5,4); toilets(-19,14);
+  /* creek on the east edge, with stones on its banks */
+  water=gridMesh(function(u,v){ var z=-34+u*68; return P(creekX(z)+(v-.5)*CREEK_W*2,.035,z); },60,4,new THREE.MeshStandardMaterial({color:0x7fa5a3,roughness:.25,metalness:.15}));
+  water.rotation.set(0,0,0); water.receiveShadow=true; scene.add(water);
+  var bank=gridMesh(function(u,v){ var z=-34+u*68; return P(creekX(z)+(v-.5)*(CREEK_W*2+1.4),.02,z); },60,2,std(0x8a8667)); bank.receiveShadow=true; scene.add(bank);
+  for(i=0;i<46;i++){ var z0=-30+tr()*60,side=tr()>.5?1:-1,x0=creekX(z0)+side*(CREEK_W+.2+tr()*.5),rk=new THREE.Mesh(new THREE.DodecahedronGeometry(.18+tr()*.28,0),stone);
+    rk.scale.y=.55; rk.position.set(x0,.08,z0); rk.rotation.y=tr()*6; rk.castShadow=true; scene.add(rk); }
+  /* hammock between two trees near the creek */
+  var hA=P(11.6,0,-1.4),hB=P(11.6,0,2.6);
+  [hA,hB].forEach(function(p,k){ var g=tree(0,1.05,rnd(40+k)); g.position.copy(p); scene.add(g); cCirc(p.x,p.z,.4); });
+  var hm=gridMesh(function(u,v){ var z=hA.z+.45+u*(hB.z-hA.z-.9),s=Math.sin(Math.PI*u),x=hA.x+(v-.5)*.9*(.35+.65*s); return P(x,1.25-.62*s+Math.pow((v-.5)*2,2)*.12*s,z); },16,6,
+    new THREE.MeshStandardMaterial({color:0xc4683f,roughness:.9,side:THREE.DoubleSide})); hm.castShadow=true; scene.add(hm);
+  var rp=std(0xe8dcc0); scene.add(limb(P(hA.x,1.45,hA.z+.15),P(hA.x,1.25,hA.z+.45),.012,.012,rp,5)); scene.add(limb(P(hB.x,1.45,hB.z-.15),P(hB.x,1.25,hB.z-.45),.012,.012,rp,5));
+  cBox(11.6,.6,.45,1.4,0);
+  /* trees: between the sites (walk around them), and a forest outside the campground */
+  var keep=[[-9,9,-7.5,6.5],[-7,7,-20,-10],[-7,7,8,18],[-25,-13,-15,-3],[-13,-8,-30,30],[-22,-15,1.5,17],[10,14,-2.5,4]];
+  function free(x,z){ for(var k=0;k<keep.length;k++){ var q=keep[k]; if(x>q[0]-1&&x<q[1]+1&&z>q[2]-1&&z<q[3]+1) return false; } return x<creekX(z)-CREEK_W-1.2&&x>BOUND.x0+1&&Math.abs(z)<BOUND.z1-1; }
+  for(i=0,n=0;i<300&&n<22;i++){ var x1=-26+tr()*42,z1=-26+tr()*52; if(!free(x1,z1)) continue; var sc1=.85+tr()*.45,g1=tree(tr()>.5?1:0,sc1,tr); g1.position.set(x1,0,z1); scene.add(g1); cCirc(x1,z1,.32*sc1); n++; }
+  for(i=0;i<70;i++){ var a2=tr()*TAU,d=32+tr()*18,x2=Math.cos(a2)*d,z2=Math.sin(a2)*d; var g2=tree(tr()>.45?1:0,.9+tr()*.7,tr); g2.position.set(x2,0,z2); scene.add(g2); }
+  for(i=0;i<18;i++){ var z3=-30+tr()*60,x3=creekX(z3)+CREEK_W+2+tr()*8,g3=tree(tr()>.4?1:0,.9+tr()*.5,tr); g3.position.set(x3,0,z3); scene.add(g3); }
   var bm=[std(0x4c7f4a,{flatShading:true}),std(0x5e9052,{flatShading:true})];
-  for(i=0;i<26;i++){ var a3=tr()*TAU,d3=6+tr()*14,x=Math.cos(a3)*d3,z=Math.sin(a3)*d3; if(Math.hypot(x,z-1)<6.5) continue;
-    if(tr()>.4){ var bu=new THREE.Mesh(new THREE.IcosahedronGeometry(.35+tr()*.35,1),bm[i%2]); bu.scale.y=.75; bu.position.set(x,.22,z); bu.castShadow=true; scene.add(bu); }
-    else{ var rk=new THREE.Mesh(new THREE.DodecahedronGeometry(.25+tr()*.3,0),stone); rk.scale.y=.6; rk.position.set(x,.12,z); rk.rotation.y=tr()*6; rk.castShadow=true; scene.add(rk); cCirc(x,z,.3); } }
+  for(i=0,n=0;i<300&&n<24;i++){ var x4=-26+tr()*42,z4=-26+tr()*52; if(!free(x4,z4)) continue; n++;
+    if(tr()>.4){ var bu=new THREE.Mesh(new THREE.IcosahedronGeometry(.35+tr()*.35,1),bm[i%2]); bu.scale.y=.75; bu.position.set(x4,.22,z4); bu.castShadow=true; scene.add(bu); }
+    else{ var rk2=new THREE.Mesh(new THREE.DodecahedronGeometry(.25+tr()*.3,0),stone); rk2.scale.y=.6; rk2.position.set(x4,.12,z4); rk2.rotation.y=tr()*6; rk2.castShadow=true; scene.add(rk2); cCirc(x4,z4,.3); } }
 }
 
 /* ---------- the player: the simulator's person, re-rigged so legs and arms can swing ---------- */
@@ -174,7 +241,7 @@ function collide(p){
       else{ var px=b.hx-Math.abs(lx),pz=b.hz-Math.abs(lz); if(px<pz) lx=(lx<0?-1:1)*(b.hx+PR); else lz=(lz<0?-1:1)*(b.hz+PR); }
       p.x=b.x+lx*ca+lz*sa; p.z=b.z-lx*sa+lz*ca; }
   }
-  var r=Math.hypot(p.x,p.z); if(r>WORLD_R){ p.x*=WORLD_R/r; p.z*=WORLD_R/r; }
+  p.x=Math.max(BOUND.x0,Math.min(creekX(p.z)-CREEK_W-.15-PR,p.x)); p.z=Math.max(BOUND.z0,Math.min(BOUND.z1,p.z));
 }
 
 /* ---------- input ---------- */
@@ -193,7 +260,7 @@ joyEl.addEventListener('pointerup',joyEnd); joyEl.addEventListener('pointercance
 
 /* ---------- camera ---------- */
 var FOLLOW={el:.3,r:LOW?6.4:5.6},OVER={el:.82,r:LOW?14:12,az:.55};
-var cam={az:0,el:FOLLOW.el,r:FOLLOW.r,tgt:new THREE.Vector3(0,1.25,8)},fixedView=false;
+var cam={az:0,el:FOLLOW.el,r:FOLLOW.r,tgt:new THREE.Vector3(-1.5,1.25,7.2)},fixedView=false;
 var ptrs=new Map(),last={x:0,y:0},pinch={d:1,r:1};
 function pdist(){ var a=Array.from(ptrs.values()); return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1; }
 canvas.addEventListener('pointerdown',function(e){ try{ canvas.setPointerCapture(e.pointerId); }catch(_){ } ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); last.x=e.clientX; last.y=e.clientY; if(ptrs.size===2){ pinch.d=pdist(); pinch.r=cam.r; } });
@@ -210,7 +277,7 @@ addEventListener('resize',resize);
 function angLerp(a,b,t){ var d=((b-a)%TAU+TAU*1.5)%TAU-Math.PI; return a+d*Math.min(1,t); }
 
 /* ---------- loop ---------- */
-var pl={x:0,z:8,yaw:Math.PI,spd:0,ph:0},clock=0,fpsN=0,fpsT=0,fpsEl=$('fps');
+var pl={x:-1.5,z:7.2,yaw:Math.PI,spd:0,ph:0},clock=0,fpsN=0,fpsT=0,fpsEl=$('fps');
 function step(dt){
   clock+=dt;
   var ix=(keys.r?1:0)-(keys.l?1:0)+joy.x,iy=(keys.f?1:0)-(keys.b?1:0)+joy.y,mag=Math.min(1,Math.hypot(ix,iy));
