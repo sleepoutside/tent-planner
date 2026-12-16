@@ -157,7 +157,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 ## 計數器
 
 - **GoatCounter**：`https://tent-planner.goatcounter.com`，每頁都有載入，供站主在後台看流量。
-- **畫面上的「瀏覽 N 次」**：用 Abacus（`abacus.jasoncameron.dev`，鍵 `sleepoutside-tent-planner/views`）。只在 `*.github.io` 網域下才累加，其他地方只讀取。站主要求畫面上只顯示瀏覽次數，不顯示人次。
+- **畫面上的「瀏覽 N 次」**：用 Abacus（`abacus.jasoncameron.dev`，鍵 `sleepoutside-tent-planner/views`）。只在 `*.github.io` 網域下才累加，其他地方只讀取。站主要求畫面上只顯示瀏覽次數，不顯示人次。**每一頁（含首頁、營地漫遊）都顯示並累加同一個總數**，不分頁計算（2026-12-16 站主要求；計數片段在 `tools/snip/views.js`，index.html 與 home.html 各自手寫一份同鍵的）。之前短暫用過的分頁鍵 `views-<頁名>` 已停用，那段期間各頁的次數沒有併進總數。
 
 ## 分享預覽
 

@@ -44,6 +44,10 @@ def nav(me):
     return ('<nav class="navcards" aria-label="其他頁面">'
             + ''.join(f'<a href="{k}.html">{t}<small>{s}</small></a>' for k, t, s in CARDS if k != me) + '</nav>')
 BOOT = rd(ROOT, 'tools', 'snip', 'boot.html'); BOOT_JS = rd(ROOT, 'tools', 'snip', 'boot.js')
+VIEWS = rd(ROOT, 'tools', 'snip', 'views.js')
+def views(name):
+    """View counter: every page adds to and shows one shared total (Abacus key 'views', same as index.html)."""
+    return VIEWS
 BGM_POS = {}  # page -> (desktop corner, phone corner) for the music button; default bottom-right
 def page(name, html):
     """Fill the nav placeholders, add the shared loading screen (tools/snip/boot.*) and the music button (bgm.js)."""
@@ -51,7 +55,7 @@ def page(name, html):
     assert html.count('<body>') == 1 and html.count('</body>') == 1, name
     html = html.replace('/*NAVCSS*/', NAVCSS).replace('/*NAV*/', nav(name))
     d, m = BGM_POS.get(name, ('br', 'br'))
-    html = html.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + f'<script src="bgm.js" data-pos="{d}" data-m-pos="{m}" defer></script>\n</body>', 1)
+    html = html.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + views(name) + f'<script src="bgm.js" data-pos="{d}" data-m-pos="{m}" defer></script>\n</body>', 1)
     wr(name + '.html', html)
 
 def funcs(names): return '\n'.join(block('function ' + n + '(') for n in names)
@@ -96,6 +100,6 @@ pet_size = re.search(r'var PET_SIZE=(\{.*?\}\}),', js).group(1)
 t = t.replace('/*BUILDERS*/', NOTE + funcs(BASE + ['buildPerson', 'car', 'tree', 'buildProp', 'swapS', 'buildTarp1', 'buildPet', 'b64u', 'unb64u', 'r2', 'nn', 'cl']) + '\n' + block('var CARS=') + ';\n'
      + '/* data copied from index.html */\n' + line('var CHAIR_SIZE=') + '\n' + line('var TABLE_SIZE=') + '\n' + block('var PROPS=') + ';\nvar FIRE_IN=3,FIRE_OUT=4.5;\n'
      + arr('var TENTS=[') + '\n' + arr('var TARPS=[') + '\n' + block('var CUSTOM2=') + ';\n' + arr('var COATS=[') + '\nvar PET_SIZE=' + pet_size + ';')
-t = t.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + '<script src="bgm.js" data-pos="bl" data-m-pos="tr" data-m-css="top:132px" defer></script>\n</body>', 1)
+t = t.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + views('wander') + '<script src="bgm.js" data-pos="bl" data-m-pos="tr" data-m-css="top:132px" defer></script>\n</body>', 1)
 wr('wander.html', t)
 print('generated types.html, fire.html, sleep.html, tarps.html, weather.html, wander.html')
