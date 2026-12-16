@@ -89,4 +89,11 @@ page('weather', t.replace('/*BUILDERS*/', NOTE + funcs(BASE + ['buildPerson', 'c
                                                               'b64u', 'unb64u', 'r2', 'nn', 'cl']) + '\n' + block('var CARS=') + ';\n'
      + '/* data copied from index.html */\n' + arr('var TENTS=[') + '\n' + arr('var TARPS=[') + '\n' + line('var CHAIR_SIZE=') + '\n'
      + line('var TABLE_SIZE=') + '\n' + block('var PROPS=') + ';\nvar FIRE_IN=3,FIRE_OUT=4.5;\n' + block('var CUSTOM2=') + ';'))
-print('generated types.html, fire.html, sleep.html, tarps.html, weather.html')
+
+# wander.html (營地漫遊, stage 0: not linked from the nav cards yet, so no /*NAV*/)
+t = rd(TPL, 'wander.html'); assert t.count('/*BUILDERS*/') == 1
+t = t.replace('/*BUILDERS*/', NOTE + funcs(BASE + ['buildPerson', 'car', 'tree', 'buildProp', 'swapS']) + '\n' + block('var CARS=') + ';\n'
+     + '/* data copied from index.html */\n' + line('var CHAIR_SIZE=') + '\n' + line('var TABLE_SIZE=') + '\n' + block('var PROPS=') + ';\nvar FIRE_IN=3,FIRE_OUT=4.5;')
+t = t.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + '<script src="bgm.js" data-pos="bl" data-m-pos="tr" data-m-css="top:132px" defer></script>\n</body>', 1)
+wr('wander.html', t)
+print('generated types.html, fire.html, sleep.html, tarps.html, weather.html, wander.html')

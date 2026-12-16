@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="author" content="Sleepoutside Camp">
+<meta name="robots" content="noindex">
+<meta name="description" content="在 3D 營地裡自由散步：帳篷、天幕、車子和營火都在，用第三人稱視角慢慢逛。">
+<title>營地漫遊（測試版）｜Sleepoutside Camp</title>
+<style>
+  :root{--paper:#efe6d3;--panel:#f8f1e3;--ink:#2d2a20;--muted:#736b5a;--line:#ddcfb3;--accent:#3e5b3a;--accent-soft:#e7e2c9;--fire:#c4672c;color-scheme:light}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.5;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+  .stage{position:fixed;inset:0;background:#d9dccf}
+  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  canvas:active{cursor:grabbing}
+  .pill{position:absolute;background:rgba(251,245,233,.92);border:1px solid var(--line);border-radius:999px;padding:4px 13px;font-size:13px;color:var(--ink)}
+  .top{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
+  .top>*{pointer-events:auto}
+  .top .pill{position:static}
+  .title{font-weight:700;color:var(--accent)}
+  .title small{font-weight:500;color:var(--muted);margin-left:6px;font-size:12px}
+  .sp{flex:1}
+  .btn{font:inherit;font-size:13px;color:var(--ink);background:rgba(251,245,233,.92);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer;text-decoration:none}
+  .btn:hover{background:#fff}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  #fps{font-variant-numeric:tabular-nums;min-width:68px;text-align:center}
+  .help{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .joy{position:absolute;left:calc(22px + env(safe-area-inset-left));bottom:calc(30px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;
+    background:rgba(251,245,233,.38);border:2px solid rgba(251,245,233,.75);display:none;touch-action:none}
+  .joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(251,245,233,.95);border:1px solid var(--line)}
+  body.touch .joy{display:block}
+  body.touch .help{bottom:auto;top:calc(54px + env(safe-area-inset-top))}
+  .foot{position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;color:var(--muted);text-align:right;line-height:1.4;background:rgba(251,245,233,.75);border-radius:8px;padding:3px 8px}
+  .foot a{color:inherit;text-decoration:underline;text-decoration-color:rgba(62,91,58,.45);text-underline-offset:3px}
+  body.touch .foot{right:12px;bottom:auto;top:calc(88px + env(safe-area-inset-top))}
+  .err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#7a1408;background:var(--paper)}
+  @media (max-width:600px){ .title small{display:none} .help{font-size:12px} }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="c" aria-label="3D 營地，可以操控人物走動"></canvas>
+  <div class="top">
+    <span class="pill title">營地漫遊<small>第 0 階段・手感測試</small></span>
+    <span class="sp"></span>
+    <button type="button" class="btn" id="bView" aria-pressed="false">視角：跟隨</button>
+    <span class="pill" id="fps" title="每秒畫面數，越高越順（60 最順，30 以下會覺得卡）">FPS --</span>
+    <a class="btn" href="home.html">回首頁</a>
+  </div>
+  <div class="pill help" id="help">WASD 或方向鍵走路・按住 Shift 跑步・拖曳畫面轉鏡頭・滾輪縮放</div>
+  <div class="joy" id="joy" aria-hidden="true"><i id="knob"></i></div>
+  <div class="foot"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> *非營利使用<br>資訊僅供參考，請依官方資訊為準</div>
+  <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script data-goatcounter="https://tent-planner.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+if(!window.THREE){ $('err').style.display='flex'; return; }
+var TOUCH=('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0;
+if(TOUCH){ document.body.classList.add('touch'); $('help').textContent='左下搖桿走路，推到底會跑・右邊滑動轉鏡頭・雙指縮放'; }
+document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
+/*BUILDERS*/
+
+/* ---------- scene ---------- */
+var canvas=$('c'),renderer;
+try{ renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true}); }
+catch(e){ $('err').textContent='這個瀏覽器無法啟用 3D 繪圖（WebGL）。'; $('err').style.display='flex'; return; }
+var LOW=Math.min(innerWidth,innerHeight)<700,TAU=Math.PI*2;
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,LOW?1.5:2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+var scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(50,1,0.1,300);
+scene.background=new THREE.Color(0xd7dccb); scene.fog=new THREE.Fog(0xdcdccb,28,85);
+scene.add(new THREE.HemisphereLight(0xfff1dc,0x6f7a55,.78));
+var sun=new THREE.DirectionalLight(0xffe4bd,.95); sun.castShadow=true; sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
+var sc=sun.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; sun.shadow.bias=-0.0006; scene.add(sun,sun.target);
+(function(){ var t=tex('grass'); t.repeat.set(50,50); var m=new THREE.Mesh(new THREE.CircleGeometry(100,48),std(0xb9c7a6,{map:t})); m.rotation.x=-Math.PI/2; m.receiveShadow=true; scene.add(m); })();
+function redraw(){}
+
+/* state the borrowed builders expect */
+var S={tent:null,rot:0,tx:0,tz:0,xray:false,margin:50,labels:false,ropes:true,wx:'sunny',mode:'single',pg:'m',ph:170,po:'casual',sL:8,sW:8,siteType:'grass',env:'grass',roofH:2.5,tarp:null,trot:0,ttx:0,ttz:0,car:'none',person:true,petKind:'none',mat:'none'};
+var WX={sunny:{}},siteY=0,areaNo=0;
+function updateFit(){}
+function placeProp(){}  /* the camp sets prop positions itself */
+var tentG=new THREE.Group(),personG=new THREE.Group(),propG=new THREE.Group(),tentMeshes=[],outlineMat=null,ropeMat=null,shellMat=null,zoneMat=null,ropeObjs=[];
+var slot2={tent:null,rot:0,tx:0,tz:0,g:new THREE.Group(),meshes:[],shellMat:null,outlineMat:null,ropeMat:null,zoneMat:null,ropeObjs:[]};
+scene.add(tentG,slot2.g,personG,propG);
+Object.keys(PROPS).forEach(function(k){ var p=PROPS[k]; p.g=new THREE.Group(); p.x=p.z=p.ry=null; propG.add(p.g); });
+function isArea(){ return false; }
+function placeTent(){ tentG.position.set(S.tx,0,S.tz); tentG.rotation.y=-S.rot; }
+
+/* ---------- colliders: circles {x,z,r} and rotated boxes {x,z,hx,hz,a} (a = the object's rotation.y) ---------- */
+var CIRC=[],BOX=[],WORLD_R=21,PR=.28;
+function cBox(x,z,hx,hz,a){ BOX.push({x:x,z:z,hx:hx,hz:hz,a:a||0}); }
+function cCirc(x,z,r){ CIRC.push({x:x,z:z,r:r}); }
+
+/* ---------- the camp ---------- */
+function hideHelpers(){ [outlineMat,zoneMat,ropeMat].forEach(function(m){ if(m) m.visible=false; }); tentG.traverse(function(o){ if(o.geometry&&o.geometry.type==='RingGeometry') o.visible=false; }); }
+function addTent(t,x,z,rot){ S.tent=t; S.tx=x; S.tz=z; S.rot=rot; buildTent1(); placeTent(); hideHelpers(); cBox(x,z,t.L/200+.05,t.W/200+.05,-rot); }
+var fire={g:new THREE.Group(),flames:[],light:null};
+function buildCamp(){
+  /* tent 1: dome; tent 2: tunnel (swapped into slot2 the same way the weather page does) */
+  addTent({id:'w1',brand:'',name:'',L:300,W:300,H:180,shape:'dome',color:0xa9ad84},-3.4,-2.6,.35);
+  slot2.tent={id:'w2',brand:'',name:'',L:480,W:260,H:170,shape:'tunnel',color:0xc98b5a}; slot2.tx=3.6; slot2.tz=-4.2; slot2.rot=-.2;
+  swapS(slot2); try{ addTent(S.tent,S.tx,S.tz,S.rot); } finally{ swapS(slot2); }
+  /* tarp 4 x 3 m, same as the weather page's generic camp */
+  var T={x:2.6,z:1.2,L:4,W:3,H:2.2,hc:1.6},hl=T.L/2,hw=T.W/2,tg=new THREE.Group(),pm=std(0x50544f,{metalness:.5,roughness:.45});
+  var cloth=gridMesh(function(u,v){ var x=(u-.5)*T.L,z=(v*2-1)*hw,rd=T.H-.1*(1-Math.pow(2*x/T.L,2)); return P(x,rd-(rd-T.hc)*Math.pow(Math.abs(z)/hw,1.15),z); },16,10,
+    new THREE.MeshStandardMaterial({color:0xc7a56c,roughness:.9,side:THREE.DoubleSide})); cloth.castShadow=true; tg.add(cloth);
+  var rm=new THREE.MeshStandardMaterial({color:0xffb300,emissive:0x7a5200,roughness:.6});
+  [hl,-hl].forEach(function(x){ tg.add(limb(P(x,0,0),P(x,T.H+.05,0),.017,.017,pm,8)); cCirc(T.x+x,T.z,.12);
+    tg.add(limb(P(x,T.H,0),P(x*1.6,.02,0),.007,.007,rm,5));
+    [hw,-hw].forEach(function(z){ tg.add(limb(P(x,0,z),P(x,T.hc+.04,z),.014,.014,pm,8)); cCirc(T.x+x,T.z+z,.1); }); });
+  tg.position.set(T.x,0,T.z); scene.add(tg);
+  /* table + two chairs under the tarp */
+  PROPS.table.on=true; PROPS.chair1.on=true; PROPS.chair2.on=true;
+  ['table','chair1','chair2'].forEach(function(k){ buildProp(k); });
+  PROPS.table.g.position.set(2.6,0,1.2); cBox(2.6,1.2,.44,.44,0);
+  PROPS.chair1.g.position.set(1.75,0,1.2); PROPS.chair1.g.rotation.y=Math.PI/2; cCirc(1.75,1.2,.3);
+  PROPS.chair2.g.position.set(3.45,0,1.2); PROPS.chair2.g.rotation.y=-Math.PI/2; cCirc(3.45,1.2,.3);
+  /* car */
+  var cr=car('suv'),C=CARS.suv; cr.position.set(-6.8,0,2.4); cr.rotation.y=Math.PI/2+.15; scene.add(cr); cBox(-6.8,2.4,C.len/2,C.w/2,cr.rotation.y);
+  /* campfire: stone ring, logs, flames */
+  var stone=std(0x9a988f,{flatShading:true}),wood=std(0x7a5236),i,r=rnd(5);
+  for(i=0;i<9;i++){ var a=i/9*TAU,s=new THREE.Mesh(new THREE.DodecahedronGeometry(.16+r()*.05,0),stone); s.position.set(Math.cos(a)*.55,.08,Math.sin(a)*.55); s.scale.y=.65; s.rotation.y=r()*6; s.castShadow=true; fire.g.add(s); }
+  for(i=0;i<4;i++){ var wa=i/4*TAU+.4; fire.g.add(limb(P(Math.cos(wa)*.36,.05,Math.sin(wa)*.36),P(Math.cos(wa+2.6)*.08,.34,Math.sin(wa+2.6)*.08),.045,.035,wood,7)); }
+  [[.2,.7,0xff8a2a,0,0],[.13,.5,0xffd060,.06,.04],[.12,.42,0xff7a22,-.07,-.04]].forEach(function(f){ var fl=new THREE.Mesh(new THREE.ConeGeometry(f[0],f[1],7),new THREE.MeshBasicMaterial({color:f[2],transparent:true,opacity:.85,depthWrite:false}));
+    fl.position.set(f[3],.18+f[1]/2,f[4]); fl.userData.h=f[1]; fire.g.add(fl); fire.flames.push(fl); });
+  fire.light=new THREE.PointLight(0xff9a40,1.2,9,1.6); fire.light.position.y=.7; fire.g.add(fire.light);
+  fire.g.position.set(-.6,0,3.6); scene.add(fire.g); cCirc(-.6,3.6,.72);
+  /* logs to sit on */
+  [[-2.2,3.9,.2],[.9,4.6,-.6]].forEach(function(q){ var lg=limb(P(-.5,.17,0),P(.5,.17,0),.17,.17,wood,9); var g=new THREE.Group(); g.add(lg); g.position.set(q[0],0,q[1]); g.rotation.y=q[2]; lg.castShadow=true; scene.add(g); cBox(q[0],q[1],.55,.2,q[2]); });
+  /* trees: a few inside the camp you can walk around, a ring outside */
+  [[-8.5,-6,1,1.1],[7.6,2.8,0,1],[-1.2,-8.4,0,1.15],[9.6,-7.2,1,1.2],[-9.8,6.8,0,1],[4.8,8.8,1,.95],[-4.8,10.4,0,1.1]].forEach(function(q){ var g=tree(q[2],q[3],rnd(Math.abs(q[0]*13+q[1]|0)+1)); g.position.set(q[0],0,q[1]); scene.add(g); cCirc(q[0],q[1],.35*q[3]); });
+  var tr=rnd(23); for(i=0;i<44;i++){ var a2=tr()*TAU,d=WORLD_R+1.5+tr()*16,g2=tree(tr()>.45?1:0,.9+tr()*.6,tr); g2.position.set(Math.cos(a2)*d,0,Math.sin(a2)*d); scene.add(g2); }
+  /* scattered rocks and bushes */
+  var bm=[std(0x4c7f4a,{flatShading:true}),std(0x5e9052,{flatShading:true})];
+  for(i=0;i<26;i++){ var a3=tr()*TAU,d3=6+tr()*14,x=Math.cos(a3)*d3,z=Math.sin(a3)*d3; if(Math.hypot(x,z-1)<6.5) continue;
+    if(tr()>.4){ var bu=new THREE.Mesh(new THREE.IcosahedronGeometry(.35+tr()*.35,1),bm[i%2]); bu.scale.y=.75; bu.position.set(x,.22,z); bu.castShadow=true; scene.add(bu); }
+    else{ var rk=new THREE.Mesh(new THREE.DodecahedronGeometry(.25+tr()*.3,0),stone); rk.scale.y=.6; rk.position.set(x,.12,z); rk.rotation.y=tr()*6; rk.castShadow=true; scene.add(rk); cCirc(x,z,.3); } }
+}
+
+/* ---------- the player: the simulator's person, re-rigged so legs and arms can swing ---------- */
+var rig={legs:[],arms:[],body:null};
+function buildPlayer(){
+  buildPerson(); personG.position.set(0,0,0); personG.rotation.set(0,0,0); personG.updateMatrixWorld(true);
+  var f=S.pg==='f',hipX=f?.095:.09,sw=f?.172:.2,body=new THREE.Group(),legs=[new THREE.Group(),new THREE.Group()],arms=[new THREE.Group(),new THREE.Group()];
+  legs[0].position.set(hipX,.93,0); legs[1].position.set(-hipX,.93,0); arms[0].position.set(sw,1.365,0); arms[1].position.set(-sw,1.365,0);
+  personG.children.slice().forEach(function(o){
+    var c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()),tgt=body;
+    if(c.y<.9&&Math.abs(c.x)>.03) tgt=legs[c.x>0?0:1];
+    else if(Math.abs(c.x)>.15&&c.y>.75&&c.y<1.42) tgt=arms[c.x>0?0:1];
+    personG.remove(o); if(tgt!==body) o.position.sub(tgt.position); tgt.add(o);
+  });
+  body.add(legs[0],legs[1],arms[0],arms[1]); personG.add(body);
+  rig={legs:legs,arms:arms,body:body};
+}
+
+/* ---------- collision ---------- */
+function collide(p){
+  var i,k;
+  for(k=0;k<2;k++){
+    for(i=0;i<CIRC.length;i++){ var c=CIRC[i],dx=p.x-c.x,dz=p.z-c.z,d=Math.hypot(dx,dz),m=c.r+PR; if(d<m){ if(d<1e-4){ dx=1; dz=0; d=1; } p.x=c.x+dx/d*m; p.z=c.z+dz/d*m; } }
+    for(i=0;i<BOX.length;i++){ var b=BOX[i],ca=Math.cos(b.a),sa=Math.sin(b.a),wx=p.x-b.x,wz=p.z-b.z,lx=wx*ca-wz*sa,lz=wx*sa+wz*ca;
+      var qx=Math.max(-b.hx,Math.min(b.hx,lx)),qz=Math.max(-b.hz,Math.min(b.hz,lz)),ex=lx-qx,ez=lz-qz,dd=Math.hypot(ex,ez);
+      if(dd>=PR) continue;
+      if(dd>1e-4){ lx=qx+ex/dd*PR; lz=qz+ez/dd*PR; }
+      else{ var px=b.hx-Math.abs(lx),pz=b.hz-Math.abs(lz); if(px<pz) lx=(lx<0?-1:1)*(b.hx+PR); else lz=(lz<0?-1:1)*(b.hz+PR); }
+      p.x=b.x+lx*ca+lz*sa; p.z=b.z-lx*sa+lz*ca; }
+  }
+  var r=Math.hypot(p.x,p.z); if(r>WORLD_R){ p.x*=WORLD_R/r; p.z*=WORLD_R/r; }
+}
+
+/* ---------- input ---------- */
+var keys={},joy={x:0,y:0,id:null},lastDrag=-9;
+var KM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',ShiftLeft:'run',ShiftRight:'run'};
+addEventListener('keydown',function(e){ var k=KM[e.code]; if(k){ keys[k]=true; if(e.code.indexOf('Arrow')===0) e.preventDefault(); } });
+addEventListener('keyup',function(e){ var k=KM[e.code]; if(k) keys[k]=false; });
+addEventListener('blur',function(){ keys={}; joy.x=joy.y=0; });
+var joyEl=$('joy'),knob=$('knob'),JR=46;
+function joyMove(e){ var r=joyEl.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy); if(d>JR){ dx*=JR/d; dy*=JR/d; }
+  joy.x=dx/JR; joy.y=-dy/JR; knob.style.transform='translate('+dx+'px,'+dy+'px)'; }
+function joyEnd(e){ if(e.pointerId!==joy.id) return; joy.id=null; joy.x=joy.y=0; knob.style.transform=''; }
+joyEl.addEventListener('pointerdown',function(e){ e.preventDefault(); joy.id=e.pointerId; try{ joyEl.setPointerCapture(e.pointerId); }catch(_){ } joyMove(e); });
+joyEl.addEventListener('pointermove',function(e){ if(e.pointerId===joy.id) joyMove(e); });
+joyEl.addEventListener('pointerup',joyEnd); joyEl.addEventListener('pointercancel',joyEnd);
+
+/* ---------- camera ---------- */
+var FOLLOW={el:.3,r:LOW?6.4:5.6},OVER={el:.82,r:LOW?14:12,az:.55};
+var cam={az:0,el:FOLLOW.el,r:FOLLOW.r,tgt:new THREE.Vector3(0,1.25,8)},fixedView=false;
+var ptrs=new Map(),last={x:0,y:0},pinch={d:1,r:1};
+function pdist(){ var a=Array.from(ptrs.values()); return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1; }
+canvas.addEventListener('pointerdown',function(e){ try{ canvas.setPointerCapture(e.pointerId); }catch(_){ } ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); last.x=e.clientX; last.y=e.clientY; if(ptrs.size===2){ pinch.d=pdist(); pinch.r=cam.r; } });
+canvas.addEventListener('pointermove',function(e){ if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptrs.size===1){ cam.az-=(e.clientX-last.x)*.0075; if(!fixedView) cam.el=Math.min(1.2,Math.max(.05,cam.el+(e.clientY-last.y)*.005)); last.x=e.clientX; last.y=e.clientY; lastDrag=clock; }
+  else if(ptrs.size===2){ cam.r=Math.min(18,Math.max(3,pinch.r*pinch.d/pdist())); } });
+function pend(e){ ptrs.delete(e.pointerId); if(ptrs.size===1){ var p=Array.from(ptrs.values())[0]; last.x=p.x; last.y=p.y; } }
+canvas.addEventListener('pointerup',pend); canvas.addEventListener('pointercancel',pend);
+canvas.addEventListener('wheel',function(e){ e.preventDefault(); cam.r=Math.min(18,Math.max(3,cam.r*Math.exp(e.deltaY*.0012))); },{passive:false});
+$('bView').addEventListener('click',function(){ fixedView=!fixedView; var v=fixedView?OVER:FOLLOW; cam.el=v.el; cam.r=v.r; if(fixedView) cam.az=OVER.az;
+  this.textContent='視角：'+(fixedView?'俯瞰':'跟隨'); this.setAttribute('aria-pressed',String(fixedView)); this.blur(); });
+function resize(){ var w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.fov=camera.aspect<.8?60:50; camera.updateProjectionMatrix(); }
+addEventListener('resize',resize);
+function angLerp(a,b,t){ var d=((b-a)%TAU+TAU*1.5)%TAU-Math.PI; return a+d*Math.min(1,t); }
+
+/* ---------- loop ---------- */
+var pl={x:0,z:8,yaw:Math.PI,spd:0,ph:0},clock=0,fpsN=0,fpsT=0,fpsEl=$('fps');
+function step(dt){
+  clock+=dt;
+  var ix=(keys.r?1:0)-(keys.l?1:0)+joy.x,iy=(keys.f?1:0)-(keys.b?1:0)+joy.y,mag=Math.min(1,Math.hypot(ix,iy));
+  if(mag>1e-3){ var n=Math.hypot(ix,iy); ix=ix/n*mag; iy=iy/n*mag; }
+  var run=keys.run||(joy.id!=null&&mag>.92),want=mag<.08?0:(run?4.4:2.3)*(joy.id!=null?Math.min(1,mag*1.15):1);
+  pl.spd+=(want-pl.spd)*Math.min(1,dt*(want>pl.spd?7:10));
+  if(mag>.08){ var sa=Math.sin(cam.az),ca=Math.cos(cam.az),mx=-sa*iy+ca*ix,mz=-ca*iy-sa*ix; pl.yaw=angLerp(pl.yaw,Math.atan2(mx,mz),dt*12); }
+  var p={x:pl.x+Math.sin(pl.yaw)*pl.spd*dt,z:pl.z+Math.cos(pl.yaw)*pl.spd*dt}; collide(p); pl.x=p.x; pl.z=p.z;
+  personG.position.set(pl.x,0,pl.z); personG.rotation.y=pl.yaw;
+  /* walk cycle */
+  var k=Math.min(1,pl.spd/2.3); pl.ph+=dt*(3.2+pl.spd*2.1);
+  var sw=Math.sin(pl.ph)*(.62*k),aw=Math.sin(pl.ph)*(.5*k);
+  rig.legs[0].rotation.x=sw; rig.legs[1].rotation.x=-sw; rig.arms[0].rotation.x=-aw; rig.arms[1].rotation.x=aw;
+  rig.body.position.y=Math.abs(Math.cos(pl.ph))*.045*k+(1-k)*Math.sin(clock*2)*.006; rig.body.rotation.x=pl.spd>3?.12:.03*k;
+  /* camera: follow; drift back behind the player when walking and not dragging */
+  if(!fixedView&&pl.spd>.4&&clock-lastDrag>1.2&&iy>-.3) cam.az=angLerp(cam.az,pl.yaw+Math.PI,dt*1.4);
+  cam.tgt.x+=(pl.x-cam.tgt.x)*Math.min(1,dt*8); cam.tgt.z+=(pl.z-cam.tgt.z)*Math.min(1,dt*8);
+  var ce=Math.cos(cam.el); camera.position.set(cam.tgt.x+cam.r*ce*Math.sin(cam.az),Math.max(.4,cam.tgt.y+cam.r*Math.sin(cam.el)),cam.tgt.z+cam.r*ce*Math.cos(cam.az)); camera.lookAt(cam.tgt);
+  sun.position.set(pl.x+9,16,pl.z+6); sun.target.position.set(pl.x,0,pl.z);
+  /* fire flicker */
+  fire.flames.forEach(function(fl,i){ var s=1+Math.sin(clock*(9+i*3.1)+i)*.12+Math.sin(clock*23+i*2)*.06; fl.scale.set(1,s,1); fl.position.y=.18+fl.userData.h*s/2; });
+  fire.light.intensity=1.1+Math.sin(clock*13)*.15+Math.sin(clock*29)*.08;
+}
+buildCamp(); buildPlayer(); resize();
+window.__wander={pl:pl,cam:cam,keys:keys,joy:joy,step:step,render:function(){ renderer.render(scene,camera); }};
+var lastT=0,paused=false;
+(function loop(t){ if(paused) return; var dt=Math.min(.05,((t||0)-lastT)/1000); lastT=t||0; step(dt); renderer.render(scene,camera);
+  fpsN++; fpsT+=dt; if(fpsT>=.5){ var f=Math.round(fpsN/fpsT); fpsEl.textContent='FPS '+f; fpsEl.style.color=f>=45?'#3e5b3a':f>=28?'#8a6a12':'#b8472a'; fpsN=0; fpsT=0; }
+  requestAnimationFrame(loop); })();
+window.__wander.stop=function(){ paused=true; };
+})();
+</script>
+</body>
+</html>
