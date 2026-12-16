@@ -232,16 +232,16 @@ function myTarp(tp,x,z,rot){
   TLAMP.push([x,Math.max(1.7,Math.min(tp.H,tp.H2||tp.H)/100-.35),z]);
 }
 function npc(pg,ph,po,x,z,ry){ var g=new THREE.Group(),k=personG,a=S.pg,b=S.ph,c=S.po; personG=g; S.pg=pg; S.ph=ph; S.po=po;
-  try{ buildPerson(); } finally{ personG=k; S.pg=a; S.ph=b; S.po=c; } g.position.set(x,0,z); g.rotation.y=ry; scene.add(g); cCirc(x,z,.3); }
+  try{ buildPerson(); } finally{ personG=k; S.pg=a; S.ph=b; S.po=c; } g.userData.noSnow=true; g.position.set(x,0,z); g.rotation.y=ry; scene.add(g); cCirc(x,z,.3); }
 function pet(kind,coat,size,x,z,ry){ var g=new THREE.Group(),k=petG,a=S.petKind,b=S.petCoat,c=S.petSize; petG=g; S.petKind=kind; S.petCoat=coat; S.petSize=size;
-  try{ buildPet(); } finally{ petG=k; S.petKind=a; S.petCoat=b; S.petSize=c; } g.position.set(x,0,z); g.rotation.y=ry; scene.add(g); cCirc(x,z,kind==='dog'?.4:.25); }
+  try{ buildPet(); } finally{ petG=k; S.petKind=a; S.petCoat=b; S.petSize=c; } g.userData.noSnow=true; g.position.set(x,0,z); g.rotation.y=ry; scene.add(g); cCirc(x,z,kind==='dog'?.4:.25); }
 var TABLES=[],LAMPPTS=[];
 function prop(kind,size,color,x,z,ry){
   var p={name:'',kind:kind,on:true,size:size||'m',color:color,g:new THREE.Group(),x:x,z:z,ry:ry,dx:0,dry:0};
   if(kind==='chair'&&!CHAIR_SIZE[p.size]) p.size='m'; if(kind==='table'&&!TABLE_SIZE[p.size]) p.size='m';
   PROPS.__a=p; try{ buildProp('__a'); } finally{ delete PROPS.__a; }
   var y=0; if(kind==='lamp') TABLES.forEach(function(t){ if(Math.hypot(x-t.x,z-t.z)<t.r) y=t.h; });
-  p.g.position.set(x,y,z); p.g.rotation.y=ry; scene.add(p.g);
+  p.g.position.set(x,y,z); p.g.rotation.y=ry; p.g.userData.noSnow=true; scene.add(p.g);
   if(kind==='chair'){ CHAIRS.push(p.g); cCirc(x,z,.3); }
   else if(kind==='table'){ var T=TABLE_SIZE[p.size]; TABLES.push({x:x,z:z,h:T.h,r:Math.min(T.w,T.d)/2}); cBox(x,z,T.w/2,T.d/2,ry); }
   else if(kind==='lamp') LAMPPTS.push([x,y+.17,z]);
@@ -728,7 +728,9 @@ function buildPrecip(){
   scene.add(PREC,SNOWP);
 }
 var LEAFM=null,SNOWM=[];
-function collectLeaves(){ LEAFM=[]; var seen={}; scene.traverse(function(o){ var m=o.material; if(!m||Array.isArray(m)||seen[m.uuid]) return; seen[m.uuid]=1; if(m.userData&&m.userData.leaf) LEAFM.push(m); }); }
+function noSnow(o){ while(o){ if(o.userData&&o.userData.noSnow) return true; o=o.parent; } return false; }
+/* only scenery gets snow: people (a green dino suit!), pets, chairs and tables keep their colours */
+function collectLeaves(){ LEAFM=[]; var seen={}; scene.traverse(function(o){ var m=o.material; if(!m||Array.isArray(m)||seen[m.uuid]||noSnow(o)) return; seen[m.uuid]=1; if(m.userData&&m.userData.leaf) LEAFM.push(m); }); }
 var WHITE=new THREE.Color(0xf3f5f6);
 function weatherStep(dt){
   var tw=WXP[WXM],k=Math.min(1,dt*1.2); for(var q in WC) WC[q]+=(tw[q]-WC[q])*k;
@@ -833,7 +835,7 @@ function step(dt){
   fxStep(dt); updBtn();
 }
 (function(){ var d=LAYOUT&&!LAYOUT.bad?LAYOUT.d:{},w=d.w; buildEnv(d.e); setWeather(w==='dusk'||w==='night'?'sunny':w,true); if(w==='dusk') hour=17.4; else if(w==='night') hour=20.5; })();
-buildCamp(); buildPlayer(); buildHeadlamp(); buildInteractions(); buildAmbience(); buildPrecip(); resize();
+personG.userData.noSnow=true; buildCamp(); buildPlayer(); buildHeadlamp(); buildInteractions(); buildAmbience(); buildPrecip(); resize();
 pl.x=SPAWN.x; pl.z=SPAWN.z; pl.yaw=SPAWN.yaw; cam.az=pl.yaw+Math.PI; cam.tgt.set(pl.x,1.25,pl.z);
 if(LAYOUT&&LAYOUT.bad) setTimeout(function(){ toast('配置連結讀不到，先顯示預設營地',3.5); },900); else if(GREET) setTimeout(function(){ toast(GREET,3); },900);
 window.__wander={lamp:function(v){ setLamp(v); },setHour:function(h){ hour=h; },cat:CAT,pl:pl,cam:cam,keys:keys,joy:joy,step:step,press:press,spots:SPOTS,act:function(){ return act; },cook:cookAct,render:function(){ renderer.render(scene,camera); }};
