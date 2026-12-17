@@ -47,6 +47,13 @@
   }
   .tent:hover{border-color:#b9b29d}
   .tent[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+  .tent.tcustom{background:#fbeee0;border:1.5px dashed var(--fire)}
+  .tent.tcustom:hover{border-color:#a8531f}
+  .tent.tcustom[aria-pressed=true]{background:#f7e0cb;border-style:solid;border-color:var(--fire)}
+  .tent.tcustom .dot{border:0;background:var(--fire)!important;width:20px;height:20px;display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700;line-height:1}
+  .tent.tcustom .nm{color:#a8531f}
+  .tent.tcustom .nm small{color:#fff;background:var(--fire);border-radius:999px;padding:1px 7px;font-size:11px}
+  .tent.tcustom .dm{color:#8a5a34}
   .tent .dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.18);grid-row:1 / span 2}
   .tent .nm{font-weight:600}
   .tent .nm small{font-weight:400;color:var(--muted);margin-right:5px}
@@ -2042,8 +2049,8 @@ function renderTents(){
   var q=$('q').value.trim().toLowerCase(),box=$('tentList'); box.textContent='';
   TENTS.forEach(function(t){
     if(q&&t.id!=='custom'&&(t.brand+' '+t.name+' '+t.sku).toLowerCase().indexOf(q)<0) return;
-    var b=document.createElement('button'); b.type='button'; b.className='tent'; b.setAttribute('aria-pressed',String(S.tent===t));
-    var d=document.createElement('span'); d.className='dot'; d.style.background=hex(t.color);
+    var b=document.createElement('button'); b.type='button'; b.className='tent'+(t.id==='custom'?' tcustom':''); b.setAttribute('aria-pressed',String(S.tent===t));
+    var d=document.createElement('span'); d.className='dot'; d.style.background=hex(t.color); if(t.id==='custom'){ d.textContent='✎'; d.setAttribute('aria-hidden','true'); }
     var n=document.createElement('span'); n.className='nm'; var sm=document.createElement('small'); sm.textContent=t.brand; n.appendChild(sm); n.appendChild(document.createTextNode(t.name));
     var m=document.createElement('span'); m.className='dm';
     m.textContent=t.id==='custom'?'輸入任意長寬高':(t.L+' × '+t.W+' × '+t.H+' cm'+(t.cap?' · '+t.cap:'')+(t.note?' · '+t.note:''));
