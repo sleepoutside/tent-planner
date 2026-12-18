@@ -1401,11 +1401,19 @@ function step(dt){
   personG.position.set(pl.x,0,pl.z); personG.rotation.y=pl.yaw;
   /* pose blend + walk cycle */
   var tp=POSE[poseName]||{},bl=Math.min(1,dt*7); var SCL=personG.scale.x; for(var kk in pz){ var tv=tp[kk]||0; if(kk==='y'){ if(poseName.indexOf('sit')===0) tv=(.93+tv)/SCL-.93; else if(poseName==='lie'&&act&&act.by) tv+=act.by/SCL; } pz[kk]+=(tv-pz[kk])*bl; }
-  var k=act?0:Math.min(1,pl.spd/2.3); pl.ph+=dt*(3.2+pl.spd*2.1);
-  var sw=Math.sin(pl.ph)*(.62*k),aw=Math.sin(pl.ph)*(.5*k);
-  rig.th[0].rotation.x=pz.h+sw; rig.th[1].rotation.x=pz.h-sw; rig.sh[0].rotation.x=pz.k+Math.max(0,Math.sin(pl.ph))*.7*k; rig.sh[1].rotation.x=pz.k+Math.max(0,-Math.sin(pl.ph))*.7*k;
-  rig.arms[0].rotation.x=pz.a-aw; rig.arms[1].rotation.x=pz.a2+aw;
-  rig.body.position.set(0,pz.y+Math.abs(Math.cos(pl.ph))*.045*k+(act?0:(1-k)*Math.sin(clock*2)*.006),pz.bz); rig.body.rotation.x=pz.rx+(pl.spd>3?.12:.03*k);
+  /* walk cycle: cadence follows speed so the feet don't slide; knee bends while the leg swings forward,
+     the body bobs twice a cycle and rolls a little over the standing leg; running swings wider and leans in */
+  var k=act?0:Math.min(1,pl.spd/1.6),rn=act?0:Math.max(0,Math.min(1,(pl.spd-2.4)/1.8)),A=.42+.36*rn,stepL=2*.9*Math.sin(A);
+  pl.ph+=dt*Math.max(2.5,Math.PI*pl.spd/stepL);
+  var sP=Math.sin(pl.ph),cP=Math.cos(pl.ph),sw=sP*A*k,aw=sP*(.32+.45*rn)*k;
+  var yr=act?0:((pl.yaw-(pl.yPrev==null?pl.yaw:pl.yPrev))%TAU+TAU*1.5)%TAU-Math.PI; pl.yPrev=pl.yaw; pl.turn=(pl.turn||0)+((dt>0?yr/dt:0)-(pl.turn||0))*Math.min(1,dt*6);
+  function knee(c){ return Math.max(0,-c)*(.75+.6*rn)*k+(.08+.12*rn)*k*Math.max(0,c); }  /* big bend in swing (leg coming forward), slight give in stance */
+  rig.th[0].rotation.x=pz.h+sw; rig.th[1].rotation.x=pz.h-sw; rig.sh[0].rotation.x=pz.k+knee(cP); rig.sh[1].rotation.x=pz.k+knee(-cP);
+  rig.th[0].rotation.z=rig.th[1].rotation.z=0;
+  rig.arms[0].rotation.x=pz.a-aw; rig.arms[1].rotation.x=pz.a2+aw; rig.arms[0].rotation.z=.05*k; rig.arms[1].rotation.z=-.05*k;
+  var bob=(Math.abs(cP)-.5)*(.05+.04*rn)*k;
+  rig.body.position.set(0,pz.y+bob+(act?0:(1-k)*Math.sin(clock*2)*.006),pz.bz);
+  rig.body.rotation.x=pz.rx+(.04+.16*rn)*k; rig.body.rotation.y=-sP*.07*k; rig.body.rotation.z=sP*.035*k*(1-rn*.5)+Math.max(-.12,Math.min(.12,-pl.turn*.05*pl.spd/2.3));
   if(act&&act.arm) act.arm(act);
   /* camera: follow; drift back behind the player when walking and not dragging */
   /* gentle: only while walking mostly forward (not sideways, not toward the camera), 2.5 s after a drag, at most ~30 degrees a second */
