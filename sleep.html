@@ -270,7 +270,7 @@ function sections(shape,L,W,H){
   add(0,.001,.001);add(0,1,.97);add(.5,1,1);add(1,1,.97);add(1,.001,.001);
   return {secs:a,p:5,ribs:[]};
 }
-function shade(c,f){ var col=new THREE.Color(c); col.r=Math.min(1,col.r*f); col.g=Math.min(1,col.g*f); col.b=Math.min(1,col.b*f); return col; }
+function shade(col,k){ var c=new THREE.Color(col); c.multiplyScalar(k); return c.getHex(); }
 function surf(sd,x,t,pad){
   var s=sd.secs,i,a=s[0],b=s[s.length-1],k=x<=s[0].x?0:1;
   for(i=0;i<s.length-1;i++){ if(s[i+1].x>s[i].x&&x>=s[i].x-1e-6&&x<=s[i+1].x+1e-6){ a=s[i]; b=s[i+1]; k=(x-a.x)/(b.x-a.x); break; } }
