@@ -25,6 +25,8 @@
     +'.cr-btn{min-height:40px;padding:0 18px;border-radius:10px;border:1px solid #d6cca8;background:#fff;font:inherit;font-weight:600;color:inherit;cursor:pointer}'
     +'.cr-btn.ok{background:#3e5b3a;border-color:#3e5b3a;color:#f8f1e3}'
     +'.cr-x{border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:#736b5a;padding:4px 6px}'
+    +'.cr-sub{font-size:12px;color:#736b5a;margin:6px 0 4px}'
+    +'.cr-zoom{position:absolute;top:10px;right:10px;border:1px solid #d6cca8;background:rgba(255,255,255,.9);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:600;color:#3e5b3a;cursor:pointer;min-height:32px}'
     +'.cr-note{font-size:12px;color:#8a5a34;margin:4px 0 0}'
     +'.cr-ov button:focus-visible,.cr-ov input:focus-visible{outline:3px solid #c4672c;outline-offset:2px}'
     +'@media (max-width:760px){.cr-ov{padding:0}.cr-card{border-radius:0;width:100%;height:100%;grid-template-columns:1fr;grid-template-rows:auto 34vh minmax(0,1fr) auto}.cr-hd p{display:none}}';
@@ -44,6 +46,8 @@
     var hd=el('div','cr-hd'),ht=el('div'); ht.appendChild(el('h2',null,'換裝間')); ht.appendChild(el('p',null,'挑套裝、換髮型和衣服，顏色都能自己調。'));
     var x=el('button','cr-x','×'); x.type='button'; x.setAttribute('aria-label','關閉'); hd.appendChild(ht); hd.appendChild(x); card.appendChild(hd);
     var pv=el('div','cr-pv'),cv=el('canvas'); pv.appendChild(cv); pv.appendChild(el('div','cr-tip','拖曳可以轉圈看')); card.appendChild(pv);
+    var zoom=false,zb=el('button','cr-zoom','🔍 看臉'); zb.type='button'; pv.appendChild(zb);
+    zb.addEventListener('click',function(){ zoom=!zoom; zb.textContent=zoom?'↩ 看全身':'🔍 看臉'; if(zoom){ auto=false; yaw=0; } });
     var ctl=el('div','cr-ctl'); card.appendChild(ctl);
     var ft=el('div','cr-ft'),bc=el('button','cr-btn','取消'),bo=el('button','cr-btn ok','完成'); bc.type=bo.type='button'; ft.appendChild(bc); ft.appendChild(bo); card.appendChild(ft);
     document.body.appendChild(ov); ov._yaw=function(v){ yaw=v; auto=false; };  /* test hook */
@@ -55,7 +59,7 @@
     var flo=new T.Mesh(new T.CircleGeometry(.75,40),new T.MeshStandardMaterial({color:0x9c8d68,roughness:1})); flo.rotation.x=-Math.PI/2; scene.add(flo); scene.add(grp);
     function size(){ if(!R) return; var w=pv.clientWidth||300,h=pv.clientHeight||300; R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
     function frame(){ raf=requestAnimationFrame(frame); if(!R) return; if(auto) yaw+=.006; grp.rotation.y=yaw;
-      var s=ph/170,ty=.9*s,d=(4.3*s+.7)/Math.min(1,cam.aspect*1.25); cam.position.set(0,ty+.3*s,d); cam.lookAt(0,ty,0); R.render(scene,cam); }
+      var s=ph/170,ty=zoom?1.6*s:.9*s,d=zoom?.85*s/Math.min(1,cam.aspect*1.1):(4.3*s+.7)/Math.min(1,cam.aspect*1.25); cam.position.set(0,ty+(zoom?.03:.3)*s,d); cam.lookAt(0,ty,0); R.render(scene,cam); }
     cv.addEventListener('pointerdown',function(e){ drag={x:e.clientX,y:yaw}; auto=false; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
     cv.addEventListener('pointermove',function(e){ if(drag) yaw=drag.y+(e.clientX-drag.x)*.012; });
     function up(){ drag=null; }
@@ -89,6 +93,13 @@
     SC.CHAR.skins.forEach(function(c){ var b=el('button','cr-sw'); b.type='button'; b.style.background=hex(c); b.setAttribute('aria-label','膚色');
       b.addEventListener('click',function(){ C.sk=c; rebuild(); sync(); }); refresh.push(function(){ b.setAttribute('aria-pressed',String(C.sk===c)); }); sk.appendChild(b); });
     var sh=el('span'); sk.appendChild(sh); colorIn(sk,'sk','自訂'); b0.s.appendChild(sk);
+    var sf=sec('臉部'); colorIn(sf.h,'ec','眼睛顏色');
+    var fe=el('div','cr-sub','眼睛'); sf.s.appendChild(fe); chips(sf.s,SC.CHAR.ey,'ey');
+    var fm=el('div','cr-sub','嘴巴'); sf.s.appendChild(fm); chips(sf.s,SC.CHAR.mo,'mo');
+    var fb=el('div','cr-chips'); fb.style.marginTop='8px';
+    [['bw','眉毛'],['bl','腮紅'],['fr','雀斑']].forEach(function(a){ var b=el('button','cr-chip',a[1]); b.type='button';
+      b.addEventListener('click',function(){ C[a[0]]=C[a[0]]?0:1; rebuild(); sync(); }); refresh.push(function(){ b.setAttribute('aria-pressed',String(!!C[a[0]])); }); fb.appendChild(b); });
+    sf.s.appendChild(fb); var fn=el('p','cr-note','有鬍子時嘴巴會被鬍子蓋住。'); sf.s.appendChild(fn); refresh.push(function(){ fn.hidden=!C.bd; });
     var s1=sec('髮型'); colorIn(s1.h,'hc','髮色'); chips(s1.s,SC.CHAR.hr,'hr');
     var s2=sec('帽子'); colorIn(s2.h,'tc'); chips(s2.s,SC.CHAR.ht,'ht',true);
     var s3=sec('上衣'); colorIn(s3.h,'c1'); chips(s3.s,SC.CHAR.tp,'tp',true);
@@ -105,7 +116,7 @@
       var su=Math.random()<.22?pick(SC.CHAR.su.slice(1))[0]:'';
       C={sk:pick(SC.CHAR.skins),hr:pick(SC.CHAR.hr)[0],hc:pick([0x2b2320,0x3a2a22,0x6b4a2e,0xb08850,0x8a8a8a,0xe8e0d0,0x7a3b2a,0x2d3a6b]),ht:Math.random()<.4?'none':pick(SC.CHAR.ht)[0],tc:pick(PAL),
         tp:pick(SC.CHAR.tp)[0],c1:pick(PAL),bt:pick(SC.CHAR.bt)[0],c2:pick(PAL),c3:pick([0x393939,0x5a3d26,0x6b4a2e,0xf2efe6,0x2a6b8a,0xa83a32]),
-        gl:Math.random()<.3?1:0,bd:pg==='m'&&Math.random()<.25?1:0,bp:Math.random()<.3?1:0,sc:Math.random()<.25?1:0,ac:pick(PAL),su:su};
+        gl:Math.random()<.3?1:0,bd:pg==='m'&&Math.random()<.25?1:0,bp:Math.random()<.3?1:0,sc:Math.random()<.25?1:0,ac:pick(PAL),su:su,ey:pick(SC.CHAR.ey.slice(0,5))[0],mo:pick(SC.CHAR.mo.slice(0,5))[0],ec:pick([0x2a2018,0x3b2a1a,0x2d4a6b,0x3e5b3a]),bw:Math.random()<.5?1:0,bl:Math.random()<.35?1:0,fr:Math.random()<.2?1:0};
       if(su==='bee'){ C.c1=0xf2c230; C.c2=0x2a2520; } else if(su==='snowman') C.c1=0xf6f6f2;
       rebuild(); sync(); }
 
