@@ -1393,9 +1393,9 @@ function step(dt){
   if(mag>1e-3){ var n=Math.hypot(ix,iy); ix=ix/n*mag; iy=iy/n*mag; }
   if(act){ actStep(dt,mag); pl.spd=0; }
   else{
-  var run=keys.run||(joy.id!=null&&mag>.92),want=mag<.08?0:(run?4.4:2.3)*(joy.id!=null?Math.min(1,mag*1.15):1);
+  var run=keys.run||(joy.id!=null&&mag>.92),want=mag<.08?0:(run?4.0:1.5)*(joy.id!=null?Math.min(1,mag*1.15):1);
   pl.spd+=(want-pl.spd)*Math.min(1,dt*(want>pl.spd?7:10));
-  if(mag>.08){ var sa=Math.sin(cam.az),ca=Math.cos(cam.az),mx=-sa*iy+ca*ix,mz=-ca*iy-sa*ix; pl.yaw=angLerp(pl.yaw,Math.atan2(mx,mz),dt*8); }
+  if(mag>.08){ var sa=Math.sin(cam.az),ca=Math.cos(cam.az),mx=-sa*iy+ca*ix,mz=-ca*iy-sa*ix; pl.yaw=angLerp(pl.yaw,Math.atan2(mx,mz),dt*6); }
   var p={x:pl.x+Math.sin(pl.yaw)*pl.spd*dt,z:pl.z+Math.cos(pl.yaw)*pl.spd*dt}; collide(p); pl.x=p.x; pl.z=p.z;
   }
   personG.position.set(pl.x,0,pl.z); personG.rotation.y=pl.yaw;
@@ -1403,17 +1403,17 @@ function step(dt){
   var tp=POSE[poseName]||{},bl=Math.min(1,dt*7); var SCL=personG.scale.x; for(var kk in pz){ var tv=tp[kk]||0; if(kk==='y'){ if(poseName.indexOf('sit')===0) tv=(.93+tv)/SCL-.93; else if(poseName==='lie'&&act&&act.by) tv+=act.by/SCL; } pz[kk]+=(tv-pz[kk])*bl; }
   /* walk cycle: cadence follows speed so the feet don't slide; knee bends while the leg swings forward,
      the body bobs twice a cycle and rolls a little over the standing leg; running swings wider and leans in */
-  var k=act?0:Math.min(1,pl.spd/1.6),rn=act?0:Math.max(0,Math.min(1,(pl.spd-2.4)/1.8)),A=.42+.36*rn,stepL=2*.9*Math.sin(A);
+  var k=act?0:Math.min(1,pl.spd/1.2),rn=act?0:Math.max(0,Math.min(1,(pl.spd-1.8)/1.9)),A=.32+.44*rn,stepL=2*.9*Math.sin(A);
   pl.ph+=dt*Math.max(2.5,Math.PI*pl.spd/stepL);
-  var sP=Math.sin(pl.ph),cP=Math.cos(pl.ph),sw=sP*A*k,aw=sP*(.32+.45*rn)*k;
+  var sP=Math.sin(pl.ph),cP=Math.cos(pl.ph),sw=sP*A*k,aw=sP*(.24+.5*rn)*k;
   var yr=act?0:((pl.yaw-(pl.yPrev==null?pl.yaw:pl.yPrev))%TAU+TAU*1.5)%TAU-Math.PI; pl.yPrev=pl.yaw; pl.turn=(pl.turn||0)+((dt>0?yr/dt:0)-(pl.turn||0))*Math.min(1,dt*6);
-  function knee(c){ return Math.max(0,-c)*(.75+.6*rn)*k+(.08+.12*rn)*k*Math.max(0,c); }  /* big bend in swing (leg coming forward), slight give in stance */
+  function knee(c){ return Math.max(0,-c)*(.55+.8*rn)*k+(.05+.12*rn)*k*Math.max(0,c); }  /* big bend in swing (leg coming forward), slight give in stance */
   rig.th[0].rotation.x=pz.h+sw; rig.th[1].rotation.x=pz.h-sw; rig.sh[0].rotation.x=pz.k+knee(cP); rig.sh[1].rotation.x=pz.k+knee(-cP);
   rig.th[0].rotation.z=rig.th[1].rotation.z=0;
-  rig.arms[0].rotation.x=pz.a-aw; rig.arms[1].rotation.x=pz.a2+aw; rig.arms[0].rotation.z=.05*k; rig.arms[1].rotation.z=-.05*k;
-  var bob=(Math.abs(cP)-.5)*(.05+.04*rn)*k;
+  rig.arms[0].rotation.x=pz.a-aw-.06*k; rig.arms[1].rotation.x=pz.a2+aw-.06*k; rig.arms[0].rotation.z=.05*k; rig.arms[1].rotation.z=-.05*k;
+  var bob=(Math.abs(cP)-.5)*(.032+.05*rn)*k;
   rig.body.position.set(0,pz.y+bob+(act?0:(1-k)*Math.sin(clock*2)*.006),pz.bz);
-  rig.body.rotation.x=pz.rx+(.04+.16*rn)*k; rig.body.rotation.y=-sP*.07*k; rig.body.rotation.z=sP*.035*k*(1-rn*.5)+Math.max(-.12,Math.min(.12,-pl.turn*.05*pl.spd/2.3));
+  rig.body.rotation.x=pz.rx+(.02+.17*rn)*k; rig.body.rotation.y=-sP*.045*k; rig.body.rotation.z=sP*.022*k*(1-rn*.5)+Math.max(-.1,Math.min(.1,-pl.turn*.04*pl.spd/2));
   if(act&&act.arm) act.arm(act);
   /* camera: follow; drift back behind the player when walking and not dragging */
   /* gentle: only while walking mostly forward (not sideways, not toward the camera), 2.5 s after a drag, at most ~30 degrees a second */
