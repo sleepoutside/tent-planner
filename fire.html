@@ -578,6 +578,8 @@ function buildPerson(){
   else if(ht==='tophat'){ var tb=add(new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.012,22),hm)); tb.position.set(0,1.665,-.01);
     var tt=add(new THREE.Mesh(new THREE.CylinderGeometry(.088,.088,.2,18),hm)); tt.position.set(0,1.77,-.01);
     var tbd=add(new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.03,18),M(C.ac))); tbd.position.set(0,1.69,-.01); }
+  else if(ht==='towel'){ var tw=add(new THREE.Mesh(new THREE.BoxGeometry(.2,.045,.13),hm)); tw.position.set(0,1.716,-.005); tw.rotation.z=.1;
+    var tw2=add(new THREE.Mesh(new THREE.BoxGeometry(.17,.035,.11),hm)); tw2.position.set(.01,1.752,-.005); tw2.rotation.z=.05; }
   else if(ht==='astro'){ var gl=new THREE.Mesh(new THREE.SphereGeometry(.17,20,16),new THREE.MeshStandardMaterial({color:0xcfe6f2,transparent:true,opacity:.22,roughness:.05,metalness:.3,depthWrite:false})); gl.position.set(0,1.6,.005); personG.add(gl);
     var nr=add(new THREE.Mesh(new THREE.TorusGeometry(.105,.03,8,22),hm)); nr.rotation.x=Math.PI/2; nr.position.y=1.47; }
   /* accessories */
@@ -625,7 +627,7 @@ function buildPerson(){
 var CHAR={
   skins:[0xf3d3b8,0xe0b08c,0xc68f66,0x9b6a47,0x6b4630],
   hr:[['short','短髮'],['long','長髮'],['pony','馬尾'],['bun','包頭'],['curly','捲髮'],['bald','光頭']],
-  ht:[['none','不戴'],['beanie','毛帽'],['bucket','漁夫帽'],['cap','棒球帽'],['straw','草帽'],['chef','廚師帽'],['santa','聖誕帽'],['mush','香菇帽'],['tophat','紳士帽'],['astro','太空頭盔']],
+  ht:[['none','不戴'],['beanie','毛帽'],['bucket','漁夫帽'],['cap','棒球帽'],['straw','草帽'],['chef','廚師帽'],['santa','聖誕帽'],['mush','香菇帽'],['tophat','紳士帽'],['astro','太空頭盔'],['towel','毛巾']],
   tp:[['long','長袖上衣'],['tee','T 恤'],['fleece','刷毛外套'],['down','羽絨衣'],['rain','雨衣'],['hoodie','帽 T'],['flannel','格子襯衫'],['work','工作外套'],['santa','聖誕外套'],['astro','太空衣']],
   bt:[['pants','長褲'],['shorts','短褲'],['skirt','裙子'],['cargo','工作褲']],
   su:[['','不穿'],['dino','恐龍'],['leopard','石虎'],['bear','熊熊'],['bee','蜜蜂'],['snowman','雪人']],
