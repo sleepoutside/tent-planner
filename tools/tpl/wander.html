@@ -643,7 +643,7 @@ function npcStep(dt){
 }
 /* showers: like the toilets, two stalls with doors facing the road */
 function showers(x,z){
-  var g=new THREE.Group(),wallM=std(0xcfd8d6),roof=std(0x5b4a3a,{flatShading:true}),doorM=std(0x5d7a86),metal=std(0xc9cdd0,{metalness:.7,roughness:.3});
+  var g=new THREE.Group(),wallM=std(0xcfd8d6,{transparent:true}),roof=std(0x5b4a3a,{flatShading:true}),doorM=std(0x5d7a86,{transparent:true}),metal=std(0xc9cdd0,{metalness:.7,roughness:.3});
   function bx(sx,sy,sz,m,px,py,pz){ var o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m); o.position.set(px,py,pz); o.castShadow=true; o.receiveShadow=true; g.add(o); return o; }
   [bx(.1,2.6,3,wallM,-1.95,1.3,0),bx(4,2.6,.1,wallM,0,1.3,-1.45),bx(4,2.6,.1,wallM,0,1.3,1.45),bx(3.9,2.2,.06,wallM,0,1.1,0),
    bx(.1,2.6,.3,wallM,1.95,1.3,-1.33),bx(.1,2.6,.65,wallM,1.95,1.3,0),bx(.1,2.6,.3,wallM,1.95,1.3,1.33),bx(.1,.7,3,wallM,1.95,2.25,0)];
@@ -661,26 +661,35 @@ function showers(x,z){
     var hinge=new THREE.Group(); hinge.position.set(1.97,0,zz+s*.425); g.add(hinge);
     var door=new THREE.Mesh(new THREE.BoxGeometry(.05,1.9,.85),doorM); door.position.set(0,.95,-s*.425); door.castShadow=true; hinge.add(door);
     var sg=new THREE.Mesh(new THREE.PlaneGeometry(.3,.15),new THREE.MeshBasicMaterial({map:free})); sg.rotation.y=Math.PI/2; sg.position.set(.03,1.55,-s*.425); hinge.add(sg);
-    stalls.push({s:s,z:z+zz,door:hinge,sign:sg,steam:steamPuffs(6,x-1.2,z+zz,.8,.6,2.4)}); });
+    var wg=new THREE.BufferGeometry(),wp=new Float32Array(60*3); for(var k=0;k<60;k++){ wp[k*3]=(Math.random()-.5)*.14; wp[k*3+1]=Math.random()*1.9; wp[k*3+2]=(Math.random()-.5)*.14; }
+    wg.setAttribute('position',new THREE.BufferAttribute(wp,3)); var wpm=new THREE.Points(wg,new THREE.PointsMaterial({color:0xcfe8f4,size:.035,transparent:true,opacity:.85,depthWrite:false})); wpm.position.set(-1.45,0,zz); wpm.visible=false; g.add(wpm);
+    stalls.push({s:s,z:z+zz,door:hinge,sign:sg,water:wpm,steam:steamPuffs(6,x-1.2,z+zz,.8,.6,2.4)}); });
   g.position.set(x,0,z); scene.add(g); cBox(x,z,2,1.5,0);
   var sn=sign('淋浴間'); sn.position.set(x+2.6,0,z-1.9); sn.rotation.y=Math.PI/2; scene.add(sn); cCirc(sn.position.x,sn.position.z,.1);
   lamp(x+2.25,2.3,z,{});
-  SHW={x:x,z:z,stalls:stalls,free:free,busy:busy};
+  SHW={x:x,z:z,stalls:stalls,free:free,busy:busy,see:function(on){ [wallM,doorM].forEach(function(m){ m.opacity=on?.2:1; m.depthWrite=!on; m.needsUpdate=true; }); }};
 }
+/* what you wear in the shower: a bath towel (wrapped from the chest for women, round the waist for men) */
+function showerCfg(){ var c=JSON.parse(JSON.stringify(charCfg())),f=S.pg==='f'; c.su=''; c.ht='none'; c.bp=0; c.sc=0; c.gl=0; c.tp='tee'; c.bt='skirt'; c.c2=0xf4f2ec; c.c1=f?0xf4f2ec:c.sk; return c; }
 function showerAct(st){
-  var x=SHW.x,z=st.z,inX=x+1.45,midX=x-1.1,outX=x+2.7,ph=0,on=0;
-  startAct({kind:'timed',dur:9.4,pose:'stand',camT:{x:x-.2,z:z},
+  var x=SHW.x,z=st.z,inX=x+1.45,midX=x-1.05,outX=x+2.7,ph=0,on=0,scrub=false,pc0=S.pc,dressed=true;
+  function dress(shower){ if(shower===!dressed) return; dressed=!shower; S.pc=shower?showerCfg():pc0; hold(null); buildPlayer(); buildHeadlamp(); }
+  startAct({kind:'timed',dur:10,pose:'stand',camT:{x:x-.4,z:z},
     tick:function(dt,a){ var t=a.t;
-      st.door.rotation.y+=(((t<1.9||(t>6.6&&t<8.6))?-st.s*1.55:0)-st.door.rotation.y)*Math.min(1,dt*6);
-      on+=((ph>=3&&ph<5?1:0)-on)*Math.min(1,dt*2); steamStep(st.steam,t,on,1.4);
+      st.door.rotation.y+=(((t<1.9||(t>7.2&&t<9.2))?-st.s*1.55:0)-st.door.rotation.y)*Math.min(1,dt*6);
+      on+=((ph>=3&&ph<5?1:0)-on)*Math.min(1,dt*2.5); steamStep(st.steam,t,on,1.4);
+      st.water.visible=on>.3; if(st.water.visible){ var pa=st.water.geometry.attributes.position; for(var k=0;k<pa.count;k++){ var y=pa.getY(k)-dt*3.2; if(y<0) y+=1.95; pa.setY(k,y); } pa.needsUpdate=true; st.water.material.opacity=.85*on; }
       if(ph===0&&t>.5){ ph=1; tween(inX,z,-Math.PI/2,.7); }
       else if(ph===1&&t>1.25){ ph=2; tween(midX,z,-Math.PI/2,.6); }
-      else if(ph===2&&t>2.0){ ph=3; personG.visible=false; st.sign.material.map=SHW.busy; camGoal={el:.42,r:6.2,az:Math.PI/2+.6}; toast('（嘩啦嘩啦～熱水好舒服）',3.4); }
-      else if(ph===3&&t>5.6){ ph=4; toast('（哼歌中♪）',1.4); }
-      else if(ph===4&&t>6.7){ ph=5; personG.visible=true; tween(inX,z,Math.PI/2,.6); camGoal=camSave; }
-      else if(ph===5&&t>7.4){ ph=6; tween(outX,z,Math.PI/2,.7); }
-      else if(ph===6&&t>8.6){ ph=7; st.sign.material.map=SHW.free; } },
-    end:function(){ personG.visible=true; st.door.rotation.y=0; st.sign.material.map=SHW.free; steamStep(st.steam,0,0); toast('洗好了，神清氣爽！'); }});
+      else if(ph===2&&t>2.0){ ph=3; dress(true); SHW.see(true); scrub=true; st.sign.material.map=SHW.busy; camGoal={el:.32,r:4.2,az:Math.PI/2+.5}; toast('（嘩啦嘩啦～熱水好舒服）',3.4); }
+      else if(ph===3&&t>5.6){ ph=4; toast('（哼歌中♪）',1.6); }
+      else if(ph===4&&t>6.9){ ph=5; scrub=false; dress(false); SHW.see(false); camGoal=camSave; }
+      else if(ph===5&&t>7.3){ ph=6; tween(inX,z,Math.PI/2,.6); }
+      else if(ph===6&&t>8.0){ ph=7; tween(outX,z,Math.PI/2,.7); }
+      else if(ph===7&&t>9.2){ ph=8; st.sign.material.map=SHW.free; } },
+    arm:function(a){ if(!scrub) return; var w=Math.sin(a.t*6);  /* washing hair */
+      rig.arms[0].rotation.set(-2.5+w*.15,0,-.35); rig.arms[1].rotation.set(-2.5-w*.15,0,.35); },
+    end:function(){ dress(false); SHW.see(false); st.water.visible=false; st.door.rotation.y=0; st.sign.material.map=SHW.free; steamStep(st.steam,0,0); toast('洗好了，神清氣爽！'); }});
 }
 /* open-air hot springs: a bamboo-fenced yard split in two, men's bath (north) and women's bath (south), entrances face the road */
 function spa(cx,cz){
