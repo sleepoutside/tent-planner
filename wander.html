@@ -33,6 +33,10 @@
   .joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(251,245,233,.95);border:1px solid var(--line)}
   body.touch .joy{display:block}
   body.touch .help{bottom:auto;top:calc(54px + env(safe-area-inset-top))}
+  .uiback{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));display:none;z-index:6}
+  body.ui-off .top,body.ui-off .help,body.ui-off .foot,body.ui-off .lampb,body.ui-off .actw,body.ui-off .bgm-btn{display:none!important}
+  body.ui-off .joy{opacity:.22}
+  body.ui-off .uiback{display:inline-flex}
   .foot{position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;color:var(--muted);text-align:right;line-height:1.4;background:rgba(251,245,233,.75);border-radius:8px;padding:3px 8px}
   .foot a{color:inherit;text-decoration:underline;text-decoration-color:rgba(62,91,58,.45);text-underline-offset:3px}
   body.touch .foot{right:12px;bottom:auto;top:calc(88px + env(safe-area-inset-top))}
@@ -90,9 +94,11 @@
     <button type="button" class="btn" id="bView" aria-pressed="false">視角：跟隨</button>
     <span class="pill" id="fps" hidden title="每秒畫面數，越高越順（60 最順，30 以下會覺得卡）">FPS --</span>
     <button type="button" class="btn" id="bChar" title="換裝間：自己配角色外型">👕 換裝</button>
+    <button type="button" class="btn" id="bHide" title="把畫面上的按鈕都藏起來（H 鍵）">隱藏</button>
     <a class="btn" href="home.html">回首頁</a>
   </div>
-  <div class="pill help" id="help">WASD 或方向鍵走路・按住 Shift 跑步・拖曳畫面轉鏡頭・滾輪縮放・靠近東西按 E 互動・L 鍵頭燈</div>
+  <button type="button" class="btn uiback" id="uiBack">顯示按鈕</button>
+  <div class="pill help" id="help">WASD 或方向鍵走路・按住 Shift 跑步・拖曳畫面轉鏡頭・滾輪縮放・靠近東西按 E 互動・L 鍵頭燈・H 鍵隱藏按鈕</div>
   <div class="joy" id="joy" aria-hidden="true"><i id="knob"></i></div>
   <div class="actw" id="actw"><div class="menu" id="menu" role="group" aria-label="料理"><button type="button" data-k="noodle">煮泡麵</button><button type="button" data-k="coffee">煮咖啡</button><button type="button" data-k="wash">洗碗</button></div>
   <button type="button" class="act" id="act"><span id="actLab"></span><small>E 鍵</small></button></div>
@@ -1607,6 +1613,11 @@ function buildHeadlamp(){
 function setLamp(on){ HL.on=on; lampBtn.setAttribute('aria-pressed',String(on)); lampBtn.textContent='頭燈：'+(on?'開':'關'); }
 lampBtn.addEventListener('click',function(){ setLamp(!HL.on); this.blur(); });
 addEventListener('keydown',function(e){ if(e.code==='KeyL'&&lampBtn.classList.contains('on')) setLamp(!HL.on); });
+/* hide every button for a clean view (H key or the 隱藏 button); 顯示按鈕, H or Esc brings them back. Walking and E still work. */
+function setUI(off){ document.body.classList.toggle('ui-off',off); if(off) $('uiBack').focus(); else $('bHide').focus(); }
+$('bHide').addEventListener('click',function(){ setUI(true); }); $('uiBack').addEventListener('click',function(){ setUI(false); });
+addEventListener('keydown',function(e){ if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if(document.querySelector('.cr-ov')) return;
+  if(e.code==='KeyH') setUI(!document.body.classList.contains('ui-off')); else if(e.code==='Escape'&&document.body.classList.contains('ui-off')) setUI(false); });
 function lampStep(dt){
   var show=NIGHT>.3||HL.on; lampBtn.classList.toggle('on',show);
   if(NIGHT>.6&&!HL.hinted){ HL.hinted=true; if(!HL.on) toast('天黑了，左下可以打開頭燈',3); }
