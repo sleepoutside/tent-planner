@@ -47,6 +47,7 @@
   }
   .tent:hover{border-color:#b9b29d}
   .tent[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+  body.xmas .panel.left::before{content:'';display:block;height:6px;margin:-2px 0 10px;border-radius:3px;background:repeating-linear-gradient(90deg,#b8322b 0 14px,#f4efe2 14px 18px,#3e5b3a 18px 32px,#f4efe2 32px 36px)}
   .charbtn{flex-basis:100%;grid-column:1/-1;margin-top:6px;min-height:38px;border-radius:10px;border:1.5px solid var(--fire);background:#fbeee0;color:#a8531f;font:inherit;font-weight:700;cursor:pointer}
   .charbtn:hover{background:#f7e0cb}
   .tent.tcustom{background:#fbeee0;border:1.5px dashed var(--fire)}
@@ -455,6 +456,7 @@
     <label class="check"><input type="checkbox" id="xray"> 透視外帳（看內帳位置）</label>
     <label class="check"><input type="checkbox" id="ropes" checked> 營繩與營釘</label>
     <div class="single-only">
+    <label class="check"><input type="checkbox" id="xmas"> 🎄 聖誕主題</label>
     <label class="check"><input type="checkbox" id="person" checked> 人物比例尺</label>
     <div class="row" id="personBox" style="margin:0 0 8px 24px">
       <label class="f"><span>性別</span><select id="pg"><option value="m">男性</option><option value="f">女性</option></select></label>
@@ -1053,6 +1055,36 @@ function water(wd,dp,col,vx,vy,rep){
   var m=new THREE.Mesh(new THREE.PlaneGeometry(wd,dp),new THREE.MeshStandardMaterial({color:col,map:t,roughness:.12,metalness:.35,transparent:true,opacity:.93})); m.rotation.x=-Math.PI/2; m.receiveShadow=true; return m;
 }
 function placeCar(){ if(!carG) return; var x=S.cx==null?S.cdx:S.cx,z=S.cz==null?S.cdz:S.cz,ins=Math.abs(x)<S.sL/2&&Math.abs(z)<S.sW/2; carG.position.set(x,ins?siteY-.02:0,z); carG.rotation.y=-S.crot; }
+/* ---------- Christmas theme (on by default in December, Taiwan time; the 🎄 checkbox turns it off and is remembered) ---------- */
+var XKEY='tentPlannerXmas';
+S.xmas=(function(){ try{ var v=localStorage.getItem(XKEY); if(v==='1') return true; if(v==='0') return false; }catch(e){} return new Date(Date.now()+8*3600e3).getUTCMonth()===11; })();
+function xmasDecor(add,hl,hw,night){
+  var r=rnd(25),g=new THREE.Group(),gr=std(0x2f5d3a,{flatShading:true}),glow=night?1.6:.55;
+  /* a decorated tree outside the back-left corner of the pitch */
+  var tk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.4,8),std(0x6b4e37)); tk.position.y=.2; tk.castShadow=true; g.add(tk);
+  [[.95,.9,.35],[.78,.8,.95],[.58,.7,1.5],[.36,.55,2.0]].forEach(function(q){ var c=new THREE.Mesh(new THREE.ConeGeometry(q[0],q[1],9),gr); c.position.y=q[2]+q[1]/2; c.castShadow=true; g.add(c); });
+  var star=new THREE.Mesh(new THREE.OctahedronGeometry(.14,0),new THREE.MeshStandardMaterial({color:0xf2c94c,emissive:0xf2b13a,emissiveIntensity:night?2:.8,metalness:.4,roughness:.3})); star.position.y=2.68; star.scale.set(1,1.2,.5); g.add(star);
+  var cols=[0xc0282d,0xe6b84a,0x3f7fc4,0xf4efe2,0xb84aa0];
+  for(var i=0;i<26;i++){ var t=r(),y=.45+t*1.95,rad=(.95-t*.75)*(1-((y-.45)%.55)/.9)+.03,a=r()*Math.PI*2;
+    var b=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshStandardMaterial({color:cols[i%5],metalness:.5,roughness:.25})); b.position.set(Math.cos(a)*rad,y,Math.sin(a)*rad); g.add(b); }
+  for(var k=0;k<44;k++){ var u=k/44,yy=.5+u*1.9,rr=(.98-u*.78),aa=u*Math.PI*9;  /* a spiral string of fairy lights */
+    var l=new THREE.Mesh(new THREE.SphereGeometry(.025,6,5),new THREE.MeshStandardMaterial({color:0xfff2c0,emissive:[0xffd36a,0xff6a5a,0x7ad0ff][k%3],emissiveIntensity:glow})); l.position.set(Math.cos(aa)*rr,yy,Math.sin(aa)*rr); g.add(l); }
+  [[.75,.1,0xc0282d,0xe6b84a,.32],[.45,.6,0x3e7a4a,0xf4efe2,.26],[-.2,.75,0xe6b84a,0xc0282d,.22]].forEach(function(q){
+    var bx=new THREE.Mesh(new THREE.BoxGeometry(q[4],q[4]*.8,q[4]),std(q[2])); bx.position.set(q[0],q[4]*.4,q[1]); bx.rotation.y=r(); bx.castShadow=true; g.add(bx);
+    var rb=new THREE.Mesh(new THREE.BoxGeometry(q[4]+.01,q[4]*.8+.01,.04),std(q[3])); rb.position.copy(bx.position); rb.rotation.y=bx.rotation.y; g.add(rb);
+    var rb2=rb.clone(); rb2.rotation.y+=Math.PI/2; g.add(rb2); });
+  g.position.set(-hl-1.7,0,-hw-.9); add(g);
+  /* a wreath on the lamp post by the road */
+  var wr=new THREE.Mesh(new THREE.TorusGeometry(.2,.06,8,20),gr); wr.position.set(-hl-.9,1.75,hw+.96); add(wr);
+  var bow=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),std(0xc0282d)); bow.scale.set(1.6,.8,.6); bow.position.set(-hl-.9,1.56,hw+1.0); add(bow);
+  for(var j=0;j<8;j++){ var aj=j/8*Math.PI*2,be=new THREE.Mesh(new THREE.SphereGeometry(.025,6,5),std(0xc0282d,{emissive:0x400000})); be.position.set(-hl-.9+Math.cos(aj)*.2,1.75+Math.sin(aj)*.2,hw+1.03); add(be); }
+  /* fairy lights strung along the back of the pitch */
+  var n=Math.max(8,Math.round(hl*2/.45)),pts=[];
+  for(var m=0;m<=n;m++){ var x=-hl+m*(hl*2/n),sag=Math.sin(m/n*Math.PI*Math.max(1,Math.round(hl/1.5)))*.12; pts.push(P(x,1.05-Math.abs(sag),-hw-.55));
+    var lb=new THREE.Mesh(new THREE.SphereGeometry(.03,6,5),new THREE.MeshStandardMaterial({color:0xfff2c0,emissive:[0xff6a5a,0xffd36a,0x7ad0ff,0x8fe08a][m%4],emissiveIntensity:glow})); lb.position.copy(pts[m]); lb.position.y-=.04; add(lb); }
+  add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x2a3a2a})));
+  [-hl,hl].forEach(function(x){ var po=add(new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.1,6),std(0x6b4e37))); po.position.set(x,.55,-hw-.55); po.castShadow=true; });
+}
 function buildEnv(){
   while(envG.children.length){ var o=envG.children[0]; envG.remove(o); dispose(o); }
   buildWorld();
@@ -1113,6 +1145,7 @@ function buildEnv(){
   var lamp=add(new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),std(0xfff3cf,{emissive:0xffe2a0,emissiveIntensity:night?1.6:.7}))); lamp.position.set(lx,2.62,lz);
   var cap=add(new THREE.Mesh(new THREE.ConeGeometry(.24,.14,12),std(0x3d4441))); cap.position.set(lx,2.82,lz);
   if(night){ var pl=add(new THREE.PointLight(0xffd9a0,1.3,16,1.6)); pl.position.set(lx,2.55,lz); }
+  if(S.xmas) xmasDecor(add,hl,hw,night);
   carG=null; S.cdx=Math.min(-hl+2.3,0); S.cdz=roadZ+.1; if(S.car!=='none'&&S.mode!=='area'){ carG=add(car(S.car)); placeCar(); }
   setActive(S.active);
   placePerson(); placePet();
@@ -2279,12 +2312,14 @@ function siteChanged(){ renderSiteUI(); buildSite(); placeTent(); placeTent2(); 
 $('roofH').addEventListener('input',function(){ S.roofH=parseFloat(this.value); $('roofHv').textContent=fmt(S.roofH)+' m'; buildSite(); buildLabels(); updateFit(); });
 $('margin').addEventListener('input',function(){ S.margin=parseInt(this.value,10); $('marginV').textContent='每邊 '+S.margin+' cm'; buildTent(); updateFit(); });
 $('xray').addEventListener('change',function(){ S.xray=this.checked; buildTent(); updateFit(); });
+$('xmas').checked=S.xmas; document.body.classList.toggle('xmas',S.xmas);
+$('xmas').addEventListener('change',function(){ S.xmas=this.checked; try{ localStorage.setItem(XKEY,S.xmas?'1':'0'); }catch(e){} document.body.classList.toggle('xmas',S.xmas); buildEnv(); redraw(); });
 $('person').addEventListener('change',function(){ S.person=this.checked; $('personBox').style.display=S.person?'grid':'none'; buildLabels(); setActive(S.active); redraw(); });
 $('pg').addEventListener('change',function(){ S.pg=this.value; saveChar(); buildPerson(); redraw(); });
 /* ---------- your character (換裝間): a custom look lives in S.pc and is kept in this browser ---------- */
 var CKEY='sleepoutsideChar_v1';
 function saveChar(){ try{ localStorage.setItem(CKEY,JSON.stringify({c:S.pc?pcEnc(S.pc):'',po:S.po||'casual',pg:S.pg,ph:S.ph})); }catch(e){} }
-function loadChar(){ try{ var d=JSON.parse(localStorage.getItem(CKEY)||'null'); if(!d) return; S.pg=d.pg==='f'?'f':'m'; S.ph=Math.round(cl(d.ph,90,210,170));
+function loadChar(){ try{ var d=JSON.parse(localStorage.getItem(CKEY)||'null'); if(!d){ if(S.xmas&&!location.hash) S.po='santa'; return; } S.pg=d.pg==='f'?'f':'m'; S.ph=Math.round(cl(d.ph,90,210,170));
   S.po=OUTFITS.some(function(o){ return o[0]===d.po; })?d.po:'casual'; S.pc=d.c?pcDec(d.c,S.pg):null; $('pg').value=S.pg; $('ph').value=S.ph; }catch(e){} }
 function syncPo(){ var sel=$('po'); sel.textContent=''; if(S.pc){ var c=document.createElement('option'); c.value='custom'; c.textContent='自訂角色（換裝間）'; sel.appendChild(c); }
   OUTFITS.forEach(function(o){ var e=document.createElement('option'); e.value=o[0]; e.textContent=o[1]; sel.appendChild(e); }); sel.value=S.pc?'custom':(S.po||'casual'); }
