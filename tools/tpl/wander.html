@@ -34,7 +34,7 @@
   body.touch .joy{display:block}
   body.touch .help{bottom:auto;top:calc(54px + env(safe-area-inset-top))}
   .uiback{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top));display:none;z-index:6}
-  body.ui-off .top,body.ui-off .help,body.ui-off .foot,body.ui-off .lampb,body.ui-off .actw,body.ui-off .bgm-btn{display:none!important}
+  body.ui-off .top,body.ui-off .help,body.ui-off .foot,body.ui-off .bgm-btn{display:none!important}  /* interaction and headlamp buttons stay */
   body.ui-off .joy{opacity:.22}
   body.ui-off .uiback{display:inline-flex}
   .foot{position:absolute;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));font-size:11px;color:var(--muted);text-align:right;line-height:1.4;background:rgba(251,245,233,.75);border-radius:8px;padding:3px 8px}
@@ -861,7 +861,7 @@ function buildHeadlamp(){
 function setLamp(on){ HL.on=on; lampBtn.setAttribute('aria-pressed',String(on)); lampBtn.textContent='頭燈：'+(on?'開':'關'); }
 lampBtn.addEventListener('click',function(){ setLamp(!HL.on); this.blur(); });
 addEventListener('keydown',function(e){ if(e.code==='KeyL'&&lampBtn.classList.contains('on')) setLamp(!HL.on); });
-/* hide every button for a clean view (H key or the 隱藏 button); 顯示按鈕, H or Esc brings them back. Walking and E still work. */
+/* hide the menus for a clean view (H key or the 隱藏 button); interaction and headlamp buttons stay; 顯示按鈕, H or Esc brings them back */
 function setUI(off){ document.body.classList.toggle('ui-off',off); if(off) $('uiBack').focus(); else $('bHide').focus(); }
 $('bHide').addEventListener('click',function(){ setUI(true); }); $('uiBack').addEventListener('click',function(){ setUI(false); });
 addEventListener('keydown',function(e){ if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; if(document.querySelector('.cr-ov')) return;
