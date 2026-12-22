@@ -30,7 +30,7 @@
     +'.cr-note{font-size:12px;color:#8a5a34;margin:4px 0 0}'
     +'.cr-ov button:focus-visible,.cr-ov input:focus-visible{outline:3px solid #c4672c;outline-offset:2px}'
     +'@media (max-width:760px){.cr-ov{padding:0}.cr-card{border-radius:0;width:100%;height:100%;grid-template-columns:1fr;grid-template-rows:auto 34vh minmax(0,1fr) auto}.cr-hd p{display:none}}';
-  var FUN=/^(dino|leopard|bear|bee|snowman|santa|mush|astro)$/;
+  var FUN=/^(dino|leopard|bear|bee|pangolin|snowman|santa|mush|astro)$/;
   var PAL=[0xc4672c,0x3e5b3a,0x2f3b4c,0x6fa8c7,0xf2c230,0xa83a32,0x8a6a42,0xe9dcc0,0x5e5a46,0x7a5236,0x2f8f8a,0xd98aa0,0x6b5b9a,0xf2efe6,0x2d2a20,0x4a7a9a];
   function hex(n){ return '#'+('000000'+(n>>>0).toString(16)).slice(-6); }
   function pick(a){ return a[Math.floor(Math.random()*a.length)]; }

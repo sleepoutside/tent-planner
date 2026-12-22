@@ -382,7 +382,7 @@ function buildTent1(){
 }
 function buildPerson(){
   while(personG.children.length){ var o=personG.children[0]; personG.remove(o); dispose(o); }
-  var f=S.pg==='f',C=charCfg(),su=C.su||'',hood=/^(dino|leopard|bear|bee)$/.test(su);
+  var f=S.pg==='f',C=charCfg(),su=C.su||'',hood=/^(dino|leopard|bear|bee|pangolin)$/.test(su);
   /* clothes keep the exact colour chosen in the dressing room (no earth-tone shift) */
   function M(col,o){ var p={color:col,roughness:.88}; if(o) for(var k in o) p[k]=o[k]; return new THREE.MeshStandardMaterial(p); }
   function shade(col,k){ var c=new THREE.Color(col); c.multiplyScalar(k); return c.getHex(); }
@@ -532,6 +532,19 @@ function buildPerson(){
     [1,-1].forEach(function(s){ add(limb(P(s*.04,1.72,.02),P(s*.085,1.86,.05),.007,.007,bm,5)); ball(.022,bm,s*.085,1.865,.05);
       var wg=new THREE.Mesh(new THREE.SphereGeometry(.13,12,8),new THREE.MeshStandardMaterial({color:0xeaf4ff,transparent:true,opacity:.55,roughness:.2,depthWrite:false})); wg.position.set(s*.1,1.3,-.16); wg.scale.set(.9,1.3,.12); wg.rotation.z=s*.5; personG.add(wg); });
     var stg=add(new THREE.Mesh(new THREE.ConeGeometry(.03,.09,8),bm)); stg.position.set(0,.86,-.15); stg.rotation.x=-2.1;
+  }else if(su==='pangolin'){
+    /* overlapping keratin scales: plates laid on the hood, down the back and along a long thick tail */
+    var scM=M(shade(c1,.78),{flatShading:true,roughness:.7}),bl3=M(0x161616),UP=new THREE.Vector3(0,1,0);
+    function plate(p,n,sc,par){ var m=new THREE.Mesh(new THREE.SphereGeometry(.05*(sc||1),8,6,0,Math.PI*2,0,Math.PI/2),scM); m.castShadow=true; (par||personG).add(m); m.position.copy(p); m.scale.set(1,.4,1.2); m.quaternion.setFromUnitVectors(UP,n.normalize()); return m; }
+    var hc=new THREE.Vector3(0,1.6,-.01);
+    [.5,.9,1.3,1.7].forEach(function(t,r){ [-.42,0,.42].forEach(function(x){ var n=new THREE.Vector3(x+(r%2?.21:0),Math.cos(t),-Math.sin(t)).normalize(); plate(hc.clone().add(n.clone().multiplyScalar(.145)),n,.95); }); });
+    for(var ry=0;ry<6;ry++){ var yy=1.4-ry*.09; [-.1,-.035,.035,.1].forEach(function(x,j){ if(ry%2&&j===3) return; plate(new THREE.Vector3(x+(ry%2?.033:0),yy,-(fz+.01)),new THREE.Vector3(x*2,.35,-1),1.05); }); }
+    [1,-1].forEach(function(s){ ball(.014,bl3,s*.045,1.72,.085); });
+    ball(1,M(shade(c1,1.35)),0,1.12,fz-.03,.11,.18,.04);
+    var ta=new THREE.Vector3(0,.98,-.13),tb=new THREE.Vector3(0,.12,-.62); var tg=new THREE.Group(); personG.add(tg); var tl2=limb(ta,tb,.1,.035,jk,12); tl2.castShadow=true; tg.add(tl2);  /* one group, so the walk rig keeps the whole tail on the body */
+    var td=tb.clone().sub(ta).normalize(),tn=new THREE.Vector3(0,-td.z,td.y); if(tn.y<0) tn.negate();  /* the tail top faces up and back */
+    for(var t2=0;t2<7;t2++){ var u=.06+t2*.135,rr=.1-.065*u,c0=ta.clone().lerp(tb,u);
+      [-1,0,1].forEach(function(k){ var n=tn.clone().multiplyScalar(Math.abs(k)?.7:1).add(new THREE.Vector3(k*.75,0,0)).normalize(); plate(c0.clone().add(n.clone().multiplyScalar(rr*.95)),n,(rr/.1)*1.05,tg); }); }
   }else if(su==='snowman'){
     var coal=M(0x1c1c1c); [1.28,1.16,1.04].forEach(function(y){ ball(.02,coal,0,y,fz+.005); });
     var nose=add(new THREE.Mesh(new THREE.ConeGeometry(.018,.09,10),M(0xe8792b))); nose.position.set(0,1.585,.135); nose.rotation.x=Math.PI/2;
@@ -735,7 +748,7 @@ var CHAR={
   ht:[['none','不戴'],['beanie','毛帽'],['bucket','漁夫帽'],['cap','棒球帽'],['straw','草帽'],['chef','廚師帽'],['santa','聖誕帽'],['mush','香菇帽'],['tophat','紳士帽'],['astro','太空頭盔'],['towel','毛巾']],
   tp:[['long','長袖上衣'],['tee','T 恤'],['fleece','刷毛外套'],['down','羽絨衣'],['rain','雨衣'],['hoodie','帽 T'],['flannel','格子襯衫'],['work','工作外套'],['santa','聖誕外套'],['astro','太空衣']],
   bt:[['pants','長褲'],['shorts','短褲'],['skirt','裙子'],['cargo','工作褲']],
-  su:[['','不穿'],['dino','恐龍'],['leopard','石虎'],['bear','熊熊'],['bee','蜜蜂'],['snowman','雪人']],
+  su:[['','不穿'],['dino','恐龍'],['leopard','石虎'],['bear','熊熊'],['bee','蜜蜂'],['pangolin','穿山甲'],['snowman','雪人']],
   ey:[['dot','圓眼'],['big','大眼'],['smile','笑瞇瞇'],['sleepy','睏睏眼'],['wink','眨眼'],['none','不畫']],
   mo:[['smile','微笑'],['grin','開口笑'],['o','喔'],['flat','一字嘴'],['cat','貓咪嘴'],['none','不畫']],
   presets:[
@@ -750,6 +763,7 @@ var CHAR={
     ['leopard','石虎裝',{su:'leopard',c1:0xb58b5c,c3:0x5a4632}],
     ['bear','熊熊裝',{su:'bear',c1:0x7a5236,c3:0x4a3020}],
     ['bee','蜜蜂裝',{su:'bee',c1:0xf2c230,c2:0x2a2520,c3:0x2a2520}],
+    ['pangolin','穿山甲裝',{su:'pangolin',c1:0x9a7450,c3:0x5a4430}],
     ['snowman','雪人裝',{su:'snowman',c1:0xf6f6f2,ht:'tophat',tc:0x222222,sc:1,ac:0xc0282d,c3:0x333333}],
     ['santa','聖誕老人裝',{ht:'santa',tc:0xc0282d,tp:'santa',c1:0xc0282d,bt:'pants',c2:0xc0282d,c3:0x1e1e1e,bd:'m'}],
     ['mush','香菇人',{ht:'mush',tc:0xc0392b,tp:'tee',c1:0xf2efe6,bt:'shorts',c2:0xd8c9a8}],
