@@ -25,7 +25,7 @@
 | 檔案 | 說明 |
 |---|---|
 | `index.html` | 搭設模擬（網址根目錄打開的就是這頁，約 2,100 行）。手寫，直接編輯 |
-| `home.html` | 首頁／露營 3D 工具箱：六個工具的介紹卡片（圖用 `og-*.jpg`）。手寫，沒有 3D。新增工具時要手動加一張卡 |
+| `home.html` | 首頁／露營 3D 工具箱：七個工具的介紹卡片（圖用 `og-*.jpg`）。手寫，沒有 3D。新增工具時要手動加一張卡 |
 | `types.html` | 帳型 3D 介紹與優缺點（11 種帳型＋2 種天幕）。**產生檔** |
 | `tarps.html` | 天幕搭法 3D 介紹（8 種）。**產生檔** |
 | `fire.html` | 焚火安全模擬。**產生檔** |
@@ -196,7 +196,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 ## 營地漫遊（wander.html，2026-12-16 第 0–4 階段）
 - 舒壓用的第三人稱漫遊：一塊營地（圓頂帳、隧道帳、天幕、桌椅、休旅車、營火、原木、樹、石頭），人物可以走、跑，鏡頭跟在背後。教育內容不放這頁，留給其他頁面。
-- **產生檔**：範本 `tools/tpl/wander.html`，`tools/build.py` 複製 `buildPerson`、`car`、`tree`、`buildProp`、`swapS` 等造型函式。目前刻意**不在導覽卡片、首頁**，並加了 `noindex`；正式上線時再加進 `CARDS`、`index.html` 的 `.navcards`／`.mp-links`、`home.html`。
+- **產生檔**：範本 `tools/tpl/wander.html`，`tools/build.py` 複製 `buildPerson`、`car`、`tree`、`buildProp`、`swapS` 等造型函式。2026-12-22 站主要求加到首頁（第七張卡「營地漫遊 測試版」，分享預覽圖 `og-wander.jpg` 由 `tools/make_og.py wander` 產生：黃昏、營火旁）。**還沒加進其他頁的導覽卡片**（`CARDS`、`index.html` 的 `.navcards`／`.mp-links`），頁面仍有 `noindex`；正式上線時再處理。
 - 人物：先用 `buildPerson()` 建好，再依每個網格的中心位置分到左右腿（髖部 y .93）、左右手臂（肩膀 y 1.365）的樞紐群組（`buildPlayer()`），走路時擺動。`buildPerson()` 若改了比例或部位位置，要檢查這裡的分類條件。
 - 碰撞：`CIRC`（圓）與 `BOX`（可旋轉矩形，`a` 等於物件的 `rotation.y`），活動範圍半徑 `WORLD_R`。天幕只擋營柱，底下可走。
 - 操作：WASD／方向鍵、Shift 跑；手機左下搖桿（推到底跑）、其他地方滑動轉鏡頭、雙指縮放。走動時鏡頭自動轉回背後（拖曳後 1.2 秒內、或往鏡頭方向走時不轉）。右上「視角」切換跟隨／俯瞰；FPS 顯示是第 0 階段的測試用。

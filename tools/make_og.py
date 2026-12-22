@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the 1200x630 share-preview images (og-index.jpg, og-types.jpg, og-tarps.jpg, og-fire.jpg, og-sleep.jpg, og-weather.jpg).
+"""Render the 1200x630 share-preview images (og-index.jpg, og-types.jpg, og-tarps.jpg, og-fire.jpg, og-sleep.jpg, og-weather.jpg, og-wander.jpg).
 
 Needs: playwright (python) + Google Chrome, and a local copy of three.js r128:
     THREE_JS=/path/to/three.min.js python3 tools/make_og.py
@@ -16,7 +16,8 @@ PAGES = {'index': ('帳篷 × 營位', '3D 搭設模擬', '選帳、選營位，
          'tarps': ('天幕搭法', '3D 介紹', '同一張天幕的八種搭法'),
          'fire': ('焚火安全模擬', '', '焚火台、燃料、風向與安全距離'),
          'sleep': ('帳內睡鋪模擬', '', '這頂帳到底睡得下幾個人'),
-         'weather': ('你的露營天氣online', '', '拖曳時間軸，用 3D 看週末每小時的雨、風和日夜')}
+         'weather': ('你的露營天氣online', '', '拖曳時間軸，用 3D 看週末每小時的雨、風和日夜'),
+         'wander': ('營地漫遊', '', '穿上自己配的角色，在 3D 營地慢慢逛')}
 WIDE = '.stage > *:not(canvas){display:none!important} .stage{height:820px!important}'
 BOX = ('.stage > *:not(canvas){display:none!important} .stage{position:fixed!important;left:0;top:0;'
        'width:860px!important;height:630px!important;z-index:999;border-radius:0!important;border:0!important}')
@@ -36,7 +37,14 @@ async def main():
             await pg.route('**/gc.zgo.at/**', lambda r: r.abort())
             await pg.route('**/abacus.jasoncameron.dev/**', lambda r: r.abort())
             await pg.goto('file://' + os.path.join(ROOT, n + '.html'))
-            await pg.add_style_tag(content=WIDE if n == 'index' else BOX)
+            if n == 'wander':  # stop the game loop, go to dusk, frame the campfire and campers
+                await pg.set_viewport_size({'width': 860, 'height': 630})
+                await pg.wait_for_timeout(2500)
+                await pg.add_style_tag(content='.top,.help,.foot,.joy,.bgm-btn,.uiback,.actw,.toast,.lampb,.bub{display:none!important}')
+                await pg.evaluate("document.getElementById('clk').click()")
+                await pg.evaluate("(()=>{const W=window.__wander; W.stop(); W.pl.x=-1.2; W.pl.z=4.2; W.pl.yaw=Math.PI*.85; for(let i=0;i<90;i++) W.step(1/30); const c=W.cam; c.az=-.55; c.el=.38; c.r=8.5; W.step(0); W.render();})()")
+            else:
+                await pg.add_style_tag(content=WIDE if n == 'index' else BOX)
             await pg.wait_for_timeout(1500)
             if n == 'index': await pg.evaluate("document.querySelector('#labels').click()")
             await pg.wait_for_timeout(600)
