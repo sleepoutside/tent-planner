@@ -94,6 +94,8 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
   - `#a=<base64url JSON>`：包區分享連結（`areaData`／`areaReplace`）。
   - 讀取分享資料時所有數值都經過範圍限制；格式壞掉會跳提示而不是讓頁面出錯。**改動 `S` 的欄位時，記得同步更新 `singleData` 與 `singleApply`，並保持舊連結可讀。**
 - **手機版（寬度 ≤ 900px）**：場景全螢幕；`.panel` 是底部選單，用 `display` 切換。不要改成 `transform` 動畫，iOS 會出現選單空白的繪製問題。選單打開時場景縮到上方（`body.sheet-open`）。
+- **L 型包區**：`S.cut={l,w,c}`（缺角長、寬，`c` 為 `tl/tr/bl/br`；左上＝x、z 皆負）。只在包區模式生效（`cutOn()`）。`buildSite()` 遇到缺角改走 `buildSiteL()`（地面用 `ExtrudeGeometry`、邊界與 1 m 刻度沿 `sitePoly()` 每條邊、缺角鋪場外草地加幾叢灌木、雨棚柱立在每個頂點）。判斷：`tentFit()` 用 `boxCut()` 檢查帳篷含營繩預留的外框是否壓到缺角，營釘與天幕用 `inCut()`；`areaSpot()` 自動擺放會避開缺角。存檔、分享連結的鍵是 `k`（`cutSet()` 讀回）。營地漫遊與天氣頁讀包區時仍當長方形。
+- **帳篷主人標籤**：包區每頂帳篷可填「這頂是誰的」（`it.owner`，最多 16 字），存成 `areaCfg` 的 `o`；`ownerTag()` 在帳篷上方放紅色標籤（跟著「顯示標示」開關），清單名稱也會帶上。「複製一個」不複製主人。
 - **包區模式上限**：帳篷 10、天幕 3、車 10；每頂帳篷配 2 人、2 椅、1 桌、1 寵物、1 燈。焚火台與帳內睡鋪目前只支援單一營位模式。
 
 ## 其他頁面
