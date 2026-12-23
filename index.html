@@ -501,6 +501,15 @@ var PRESETS=[[3,3],[4,4],[4,6],[5,5],[6,5],[8,5],[8,6],[8,8]];
 
 var S={mat:'none',matN:2,inL:null,inW:null,tent:TENTS[1],rot:0,tx:0,tz:0,siteType:'grass',sL:8,sW:6,roofH:2.8,margin:50,xray:false,person:true,labels:true,ropes:true,car:'suv',px:null,pz:null,pry:null,petKind:'none',petCoat:'orange',petSize:'m',petx:null,petz:null,petry:null,cx:null,cz:null,crot:0,cdx:0,cdz:0,mode:'single',aL:20,aW:15,sL0:8,sW0:6,pg:'m',ph:170,env:'meadow',wx:'sunny',tarp:null,trot:0,ttx:0,ttz:0,active:'tent'};
 
+/* ---------- colour look (2026-12-23, the 折衷版): colours are written as sRGB hex everywhere in this page; convert them to linear
+   on the way in (with a little extra saturation) and back on the way out, so the renderer can work in linear light with filmic tone mapping ---------- */
+var LOOK={sat:.28,exp:1.08,hemi:.55,sun:1.85};
+(function(){ var C=THREE.Color.prototype,sh=C.setHex,ss=C.setStyle,gh=C.getHex,inStyle=0,HS={};
+  function grade(c){ c.getHSL(HS); if(HS.s>.08) c.setHSL(HS.h,Math.min(1,HS.s*(1+LOOK.sat)),HS.l); return c.convertSRGBToLinear(); }
+  C.setHex=function(h){ sh.call(this,h); return inStyle?this:grade(this); };
+  C.setStyle=function(st){ inStyle++; try{ ss.call(this,st); } finally{ inStyle--; } return inStyle?this:grade(this); };
+  C.getHex=function(){ var c=this.clone().convertLinearToSRGB(); return gh.call(c); };
+})();
 /* ---------- three setup ---------- */
 var canvas=$('c');
 var renderer;
@@ -509,6 +518,9 @@ catch(e){ $('err').textContent='這個瀏覽器無法啟用 3D 繪圖（WebGL）
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,Math.min(innerWidth,innerHeight)<700?1.5:2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=LOOK.exp;
+/* textures (ground, signs, sky) are sRGB images: tag them once before they are drawn */
+function tagTex(root){ root.traverse(function(o){ var ms=o.material?(o.material.length?o.material:[o.material]):[]; ms.forEach(function(m){ ['map','emissiveMap'].forEach(function(k){ var t=m[k]; if(t&&t.encoding!==THREE.sRGBEncoding){ t.encoding=THREE.sRGBEncoding; t.needsUpdate=true; m.needsUpdate=true; } }); }); }); }
 var scene=new THREE.Scene();
 var camera=new THREE.PerspectiveCamera(40,1,0.1,600);
 var hemi=new THREE.HemisphereLight(0xffffff,0x7c8a70,0.85); scene.add(hemi);
@@ -697,9 +709,9 @@ function applyWeather(){
   var cv=document.createElement('canvas'); cv.width=4; cv.height=256; var g=cv.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
   gr.addColorStop(0,w.sky[0]); gr.addColorStop(.55,w.sky[1]); gr.addColorStop(1,w.sky[2]); g.fillStyle=gr; g.fillRect(0,0,4,256);
   if(scene.background&&scene.background.dispose) scene.background.dispose();
-  scene.background=new THREE.CanvasTexture(cv);
+  scene.background=new THREE.CanvasTexture(cv); scene.background.encoding=THREE.sRGBEncoding;
   scene.fog=new THREE.Fog(w.fog[0],w.fog[1],w.fog[2]);
-  hemi.intensity=w.hemi; hemi.color.setHex(w.hemiCol); sun.intensity=w.sun; sun.color.setHex(w.sunCol); sun.position.set(w.pos[0],w.pos[1],w.pos[2]); sun.castShadow=w.shadow;
+  hemi.intensity=w.hemi*LOOK.hemi; hemi.color.setHex(w.hemiCol); sun.intensity=w.sun*LOOK.sun; sun.color.setHex(w.sunCol); sun.position.set(w.pos[0],w.pos[1],w.pos[2]); sun.castShadow=w.shadow;
   groundMats.forEach(function(m){
     if(w.snow){ if(!('map0' in m.userData)) m.userData.map0=m.map; m.map=null; m.color.setHex(m.userData.snow); }
     else{ if('map0' in m.userData){ m.map=m.userData.map0; delete m.userData.map0; } m.color.copy(m.userData.base).multiply(new THREE.Color(w.ground)); }
@@ -1957,7 +1969,7 @@ function copyShare(){
   else manual();
 }
 function saveShot(){
-  applyCam(); renderer.render(scene,camera);
+  applyCam(); tagTex(scene); renderer.render(scene,camera);
   var gl=renderer.domElement,c2=document.createElement('canvas'),k=gl.width/900,bar=Math.round(64*k); c2.width=gl.width; c2.height=gl.height;
   var g=c2.getContext('2d'); g.drawImage(gl,0,0);
   g.fillStyle='rgba(248,241,227,.93)'; g.fillRect(0,c2.height-bar,c2.width,bar);
@@ -2426,7 +2438,7 @@ $('areaShare').addEventListener('click',copyShare); $('areaWalk').addEventListen
 loadChar(); syncPo(); buildPerson(); initMatUI(); initTent2UI(); initPropsUI(); initAreaUI(); initTarpUI(); renderTents(); syncCustom(); renderSiteUI(); renderEnvUI(); buildSite(); buildTent(); buildLabels(); resize(); fitCam(); updateFit(); applyTypeHash(); checkShareHash();
 (function(){ var seen=false; try{ seen=!!localStorage.getItem(GKEY); }catch(e){} if(!seen&&!location.hash) setTimeout(function(){ guide(0); },600); })();
 var lastT=0;
-(function loop(t){ if(anim){ tick(Math.min(.05,((t||0)-lastT)/1000)); dirty=true; } lastT=t||0; if(dirty){ dirty=false; applyCam(); renderer.render(scene,camera); } requestAnimationFrame(loop); })();
+(function loop(t){ if(anim){ tick(Math.min(.05,((t||0)-lastT)/1000)); dirty=true; } lastT=t||0; if(dirty){ dirty=false; applyCam(); tagTex(scene); renderer.render(scene,camera); } requestAnimationFrame(loop); })();
 })();
 </script>
 <script>
