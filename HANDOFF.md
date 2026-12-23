@@ -38,6 +38,7 @@
 | `tools/smoke.py` | 冒煙測試：全部頁面 × 電腦／手機尺寸，檢查 JS 錯誤、水平溢出、載入畫面有沒有消失 |
 | `charroom.js` | 換裝間（自創角色）的介面，搭設模擬與營地漫遊共用 |
 | `bgm.js` | 背景音樂（所有頁面共用） |
+| `look.js` | 色調與光影（所有 3D 頁共用，見「色調與光影」一節） |
 | `tools/snip/boot.html`、`boot.js` | 共用的「搭營中…」載入畫面。`build.py` 自動加進產生的頁面；`index.html` 是手動貼上的同一份，改了要兩邊一起改 |
 | `tools/make_og.py` | 重新產生分享預覽圖 |
 | `README.md` | 功能清單（對外） |
@@ -152,12 +153,12 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 - 分享連結：`p` 陣列第 7 項是 `pcEnc()` 字串（`c1.` 開頭，欄位以 `.` 分隔、顏色是 6 位十六進位），`pcDec()` 會檢查每一欄。天氣頁與營地漫遊都會還原。舊連結只有第 6 項套裝名稱，仍可讀。
 - 站主要求的「瑪利兄弟裝」沒有做：那是有版權的遊戲角色，換顏色或拆成紅帽加吊帶褲仍然認得出來，所以不做；套裝也不做其他有版權的角色。
 
-## 色調與光影（搭設模擬，2026-12-23，「折衷版」）
-- 只套用在 `index.html`，其他頁還是舊的算法；站主要在手機看過再決定要不要推到全站。
-- 做法：renderer 用 `outputEncoding=sRGBEncoding` + `ACESFilmicToneMapping`（曝光 `LOOK.exp`）。頁面裡的顏色都寫成 sRGB 十六進位，所以在 index.html 開頭改寫 `THREE.Color` 的 `setHex`／`setStyle`（進來時加一點飽和度 `LOOK.sat` 再轉成線性）與 `getHex`（轉回 sRGB），其他程式不用改。貼圖每次重畫前由 `tagTex()` 標成 sRGB；天空背景也是。
-- 光線：`buildEnv()` 套天氣時，天空光乘 `LOOK.hemi`（0.55）、太陽乘 `LOOK.sun`（1.85），所以背光面比較暗、比較立體。
-- 這段改寫**不會被 build.py 複製**到其他頁；推到全站時，每頁的 renderer 設定、`buildEnv` 類函式都要各自加，並逐一校白天、黃昏、夜晚、雨天、雪天與發光物。
-- 示範圖與參數比較見對話中的「3D光影調整_折衷版對照.png」。
+## 色調與光影（全站，2026-12-23，「折衷版」）
+- 共用檔 `look.js`，每個 3D 頁在 `three.min.js` 後面、頁面程式前面載入（index.html 手寫、範本裡也各有一行）。新增 3D 頁時記得加。
+- 做法：改寫 `THREE.Color` 的 `setHex`（加飽和度 `LOOK.sat` 再轉線性）、`setStyle`（轉線性，不加飽和度）、`getHex`／`getStyle`（轉回 sRGB），所以頁面程式照舊寫 sRGB 十六進位即可。`Texture.prototype.encoding` 改成存取器：圖片或 canvas 貼圖自動當 sRGB，陰影貼圖等 render target 維持線性。`WebGLRenderer` 包一層：`outputEncoding=sRGBEncoding`、`ACESFilmicToneMapping`、曝光 `LOOK.exp`；每次 `render()` 時暫時把天空光乘 `LOOK.hemi`（0.55）、太陽光乘 `LOOK.sun`（1.85），畫完還原，頁面程式讀到的光線強度不變。
+- 換裝間預覽也會套用（同一個 THREE）。
+- 想整體調亮、調鮮豔：只改 `look.js` 的 `LOOK` 數值。
+- 驗證：七頁在電腦上看過（天氣頁只看了讀不到資料時的預設畫面，沒有用真實預報看各時段）；搭設模擬與站主核可的版本像素完全相同。
 
 ## 聖誕主題（搭設模擬，2026-12-22）
 - `S.xmas`：12 月（台灣時間）預設開啟，顯示區有「🎄 聖誕主題」勾選框，關掉或打開都記在 localStorage `tentPlannerXmas`（記了就以記的為準，不再看月份）。
