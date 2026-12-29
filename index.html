@@ -189,7 +189,7 @@
     body.dr .credit{left:428px}
     body.dr.xs .modebar{left:428px;transform:none}
   }
-  @media (min-width: 901px) and (max-width: 1360px){ .credit{bottom:58px} }
+  @media (min-width: 901px) and (max-width: 1500px){ .credit{bottom:58px} }
   .ui-back{display:none;position:absolute;top:10px;right:10px;z-index:9;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:rgba(248,241,227,.72);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;backdrop-filter:blur(4px)}
   .ui-back:hover{background:rgba(248,241,227,.95)}
   body.ui-off .rail,body.ui-off .panel,body.ui-off .modebar,body.ui-off .status,body.ui-off .guide,body.ui-off .tools,body.ui-off .menu-b,body.ui-off .ctx,body.ui-off .more-pop{display:none!important}
@@ -243,7 +243,7 @@
     .tools{left:auto;right:8px;bottom:8px;padding:0}
     .tools button{padding:9px 14px}
     .ctx button{padding:10px 11px} .ctx .actsel{max-width:112px;font-size:14px}
-    .credit{left:8px;bottom:8px;max-width:calc(100% - 84px);font-size:10px;line-height:1.35;letter-spacing:0;padding:3px 8px;border-color:transparent;background:rgba(248,241,227,.78)}
+    .credit{left:8px;bottom:8px;max-width:calc(100% - 186px);font-size:10px;line-height:1.35;letter-spacing:0;padding:3px 8px;border-color:transparent;background:rgba(248,241,227,.78)}
     .credit .copyr{font-size:10px;margin:0} .credit .views{margin-left:5px;padding-left:5px}
     body.ui-off .stage{bottom:0}
     body.ui-off .credit{left:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
@@ -252,6 +252,7 @@
     .guide h2{font-size:16px} .guide p{font-size:13px;margin-bottom:8px}
   }
   .fb-link{color:inherit;text-decoration:underline;text-decoration-color:rgba(62,91,58,.45);text-underline-offset:3px}.fb-link:hover{color:#3e5b3a;text-decoration-color:currentColor}
+  .tools #bWalk{background:var(--fire);border-color:var(--fire);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -376,7 +377,7 @@
       <div id="areaList"></div>
       <button type="button" id="areaClear" class="linkbtn" style="margin-top:12px">全部清除</button>
       <h2>分享</h2>
-      <div class="mrow"><button type="button" id="areaShare" class="pbtn">複製分享連結</button><button type="button" id="areaShot" class="pbtn ghost">存成圖片</button><button type="button" id="areaWalk" class="pbtn ghost">🚶 走進包區逛逛</button></div>
+      <div class="mrow"><button type="button" id="areaShare" class="pbtn">複製分享連結</button><button type="button" id="areaShot" class="pbtn ghost">存成圖片</button></div>
       <input type="text" id="areaShareUrl" readonly hidden aria-label="分享連結" style="margin-top:8px">
       <p class="note" id="areaShareMsg" role="status"></p>
       <p class="note">連結是把目前的配置傳一份給對方，不是多人同步；對方改了之後要再傳新連結回來。</p>
@@ -453,8 +454,10 @@
         <button type="button" id="ab_table">＋桌子 <b id="ac_table" class="cnt"></b></button>
         <button type="button" id="ab_pet">＋寵物 <b id="ac_pet" class="cnt"></b></button>
         <button type="button" id="ab_lamp">＋汽化燈 <b id="ac_lamp" class="cnt"></b></button>
+        <button type="button" id="ab_fire">＋焚火台 <b id="ac_fire" class="cnt"></b></button>
       </div>
-      <p class="note">上限：帳篷 10 頂、天幕 3 張、車 10 輛；每頂帳篷可配 2 人、2 椅、1 桌、1 寵物、1 燈。</p>
+      <p class="note">上限：帳篷 10 頂、天幕 3 張、車 10 輛；每頂帳篷可配 2 人、2 椅、1 桌、1 寵物、1 燈、1 焚火台。</p>
+      <p class="note">焚火台會盡量放在離所有帳篷 3 公尺以外的空位；選取它時會顯示 3 m／4.5 m 安全圈，太近會提醒。</p>
       <p class="note">加入後的物件，在「帳篷」的「已放置」清單裡修改或刪除。</p>
     </div>
     </section>
@@ -492,6 +495,7 @@
       <button type="button" id="bCenter">置中</button>
     </div>
     <div class="tools">
+      <button type="button" id="bWalk" title="走進你排好的營地（營地漫遊）">🚶 漫遊</button>
       <button type="button" id="bView">俯視</button>
       <button type="button" id="bShot" class="d-only">存圖</button>
       <button type="button" id="bShare" class="d-only">分享</button>
@@ -1244,7 +1248,7 @@ function buildEnv(){
 /* ---------- ready-made campsite zones (包區). Redrawn by hand from public info: x runs along the road, z points to the road, metres.
    out/hole are control points of a smoothed outline (hill: H high, flat on the rectangle top = [x0,z0,x1,z1], w = how far the sides run out to the left, right, front, back), p = spots where added tents land, never drawn (pl x pw = room per tent), wc = wash house centre (wcS size, wcR turn), tr = trees standing on the lawn [x,z,size], lane = where the drive ends (or roads = real lanes as polylines), lab = name tag, park = rows of cars [x,z,dx,dz,count], sh = rain shelter you can pitch under {c,s,r}, e = power, w = water, gate = where the road meets the lawn ---------- */
 var ZONES=[
- {id:'yishi-a',rev:4,camp:'逸視界',name:'A 區',L:68,W:68,pl:7,pw:5.4,cap:12,cnt:'12 帳',gate:-2,lane:[-2,30],wc:[-23.5,-22.5],wcS:[7,11],wcR:.22,
+ {id:'yishi-a',rev:4,walk:1,south:1,camp:'逸視界',name:'A 區',L:68,W:68,pl:7,pw:5.4,cap:12,cnt:'12 帳',gate:-2,lane:[-2,30],wc:[-23.5,-22.5],wcS:[7,11],wcR:.22,
   note:'苗栗泰安，海拔約 940 公尺，草地 12 帳，山丘頂可搭一帳，有兩條通道上去。外形依衛星圖描繪，再把樹蔭下的範圍往外補到每帳約 10 × 7 公尺，尺寸依地圖量測（入口到衛浴約 49 公尺、入口到另一端約 30 公尺）；山丘高度、樹、插座和水槽的位置是估計，不是營區公告。',
   out:[[-31.9,-6.9],[-30.2,-3.0],[-28.5,0.9],[-26.8,4.8],[-25.1,8.7],[-23.4,12.6],[-21.8,16.5],[-20.2,20.4],[-17.3,23.3],[-13.8,25.8],[-10.3,28.2],[-6.8,30.7],[-3.3,32.8],[1.0,32.6],[5.2,32.8],[9.5,33.0],[13.7,33.2],[18.0,33.4],[22.2,33.6],[25.7,31.8],[29.1,29.3],[31.6,25.8],[32.2,21.7],[30.2,18.0],[26.9,15.3],[23.2,13.6],[19.0,14.2],[14.7,14.2],[10.5,14.2],[6.2,14.2],[2.1,13.3],[-1.8,11.6],[-4.7,8.5],[-5.8,4.4],[-6.2,0.2],[-6.2,-4.1],[-5.5,-8.2],[-4.5,-12.4],[-5.9,-16.4],[-6.6,-20.5],[-8.8,-24.1],[-12.5,-26.1],[-16.8,-26.3],[-20.9,-25.5],[-24.9,-24.1],[-28.6,-22.1],[-31.7,-19.1],[-32.9,-15.2],[-32.5,-10.9]],
   hill:{H:4,top:[7,-5.5,19,3.5],w:[13,8,10.5,8],tr:[[2.4,7.6,1.29],[-1.4,4,1.44],[11,9,1.44],[17,8.4,1.52],[22.6,5,1.52],[23,-1,1.37],[15.4,12.8,1.29],[-5.4,-3.6,0.99],[22,-7,1.29]],path:[[[-7,-10.4],[-2,-8.4],[3,-6],[8,-3.9]],[[24.6,17],[22.6,12.6],[20.4,8],[18,3]]],fence:[[-5.5,-11.5],[3,-11.4],[11,-10],[18.4,-7.6],[21,-2]]},
@@ -1362,10 +1366,10 @@ function buildSiteZone(type,t,sub){
     if(i%3){ var tr=add(tree(rn()>.55,(fr?.8:1.15)+rn()*.5,rn)); tr.position.set(tx,0,tz); } else bush(tx,tz,.4+rn()*.4); }
   z.tr.forEach(function(q){ var lt2=add(tree(false,q[2],rn)); lt2.position.set(q[0],0,q[1]); });
   loop(g.out,.9); if(z.hill){ var ht0=z.hill.top; loop([[ht0[0],ht0[1]],[ht0[2],ht0[1]],[ht0[2],ht0[3]],[ht0[0],ht0[3]]],.55); }
-  /* wash house */
-  var w=z.wc,wg=new THREE.Group(),bx2=function(a,h,b,c,x,y,q){ var m=new THREE.Mesh(new THREE.BoxGeometry(a,h,b),new THREE.MeshStandardMaterial({color:c,roughness:.85})); m.position.set(x,y,q); m.castShadow=true; m.receiveShadow=true; wg.add(m); },wa=z.wcS[0],wb=z.wcS[1];
+  /* wash house (the wander page builds its own, with rooms you can enter) */
+  if(!S.ownWc){ var w=z.wc,wg=new THREE.Group(),bx2=function(a,h,b,c,x,y,q){ var m=new THREE.Mesh(new THREE.BoxGeometry(a,h,b),new THREE.MeshStandardMaterial({color:c,roughness:.85})); m.position.set(x,y,q); m.castShadow=true; m.receiveShadow=true; wg.add(m); },wa=z.wcS[0],wb=z.wcS[1];
   bx2(wa-.8,2.6,wb-2.6,0xe3dccb,0,1.3,-.9); bx2(wa,.16,wb,0xb9b7ac,0,2.75,0); bx2(wa+.1,.12,1.9,0x55606a,0,2.86,wb/2-1); [-1,1].forEach(function(q){ bx2(.12,2.7,.12,0x6b6f6d,q*(wa/2-.2),1.35,wb/2-.2); });
-  bx2(1,1.95,.06,0x4f7896,-1.5,1,wb/2-2.17); bx2(1,1.95,.06,0xb8565a,1.5,1,wb/2-2.17); wg.position.set(w[0],.01,w[1]); wg.rotation.y=z.wcR; add(wg);
+  bx2(1,1.95,.06,0x4f7896,-1.5,1,wb/2-2.17); bx2(1,1.95,.06,0xb8565a,1.5,1,wb/2-2.17); wg.position.set(w[0],.01,w[1]); wg.rotation.y=z.wcR; add(wg); }
   /* power boxes and taps */
   z.e.forEach(function(q){ var y=hillY(q[0],q[1]); box(.12,.9,.12,0x7d8683,q[0],y+.45,q[1]); box(.34,.4,.24,0xe0a526,q[0],y+.95,q[1]); });
   z.w.forEach(function(q){ var y=hillY(q[0],q[1]); box(.12,1,.12,0x7d8683,q[0],y+.5,q[1]); box(.7,.16,.5,0x5f9dbf,q[0],y+.72,q[1]+.2); });
@@ -1383,7 +1387,7 @@ var LBV=new THREE.Vector3();
 function areaKey(z){ z=z===undefined?S.zone:z; return 'tentPlannerArea_v1'+(z?'_'+z.id+z.rev:''); }
 function areaCap(t){ return t==='tent'?S.zone?S.zone.cap:10:t==='car'?Math.max(10,S.zone?S.zone.cap:0):t==='tarp'&&S.zone&&S.zone.parts?12:AREA.LIM[t]; }
 function areaSize(){ S.sL=S.zone?S.zone.L:S.aL; S.sW=S.zone?S.zone.W:S.aW; if(S.zone) S.siteType='grass'; }
-function zoneUI(){ var z=S.zone; $('aZone').value=z?z.id:''; $('aFree').style.display=z?'none':''; $('aZoneNote').textContent=z?z.note:'選一個營區區域，會直接換成那一區的形狀。'; $('siteTypeBox').classList.toggle('zoned',!!z); $('areaWalk').hidden=!!z; }
+function zoneUI(){ var z=S.zone; $('aZone').value=z?z.id:''; $('aFree').style.display=z?'none':''; $('aZoneNote').textContent=z?z.note:'選一個營區區域，會直接換成那一區的形狀。'; $('siteTypeBox').classList.toggle('zoned',!!z); }
 /* switch place: each place remembers its own layout; a new one takes the current tents along */
 function zonePick(id){
   areaStore(); var keep=AREA.items.map(function(it){ return {t:it.type,x:it.x,z:it.z,r:it.rot,c:areaCfg(it)}; });
@@ -1922,7 +1926,7 @@ function setActive(a){
   var sel=$('actSel'),n=0; sel.textContent='';
   Object.keys(MOVERS).forEach(function(k){ if(!avail(k)) return; n++; var m=MOVERS[k],o=document.createElement('option'); o.value=k; o.textContent=(k==='tent'&&slot2.tent?'帳篷 1':typeof m.name==='function'?m.name():m.name); sel.appendChild(o); });
   if(a) sel.value=a; else ctxShow(false); sel.hidden=n<2;
-  if(isArea()) renderAreaList();
+  if(isArea()){ AREA.items.forEach(function(it){ if(it.type==='fire') fireRing(it); }); renderAreaList(); redraw(); }
 }
 function pick(){
   var best=null,bd=1e9;
@@ -1971,13 +1975,14 @@ function buildProp(k){
     var cg=new THREE.ConeGeometry(.3,.26,4,1,true); cg.rotateY(Math.PI/4); var cone=add(new THREE.Mesh(cg,steel)); cone.rotation.x=Math.PI; cone.position.y=.25;
     for(i=0;i<4;i++){ var la=i/4*TAU+Math.PI/4; add(limb(P(Math.cos(la)*.26,0,Math.sin(la)*.26),P(Math.cos(la)*.2,.16,Math.sin(la)*.2),.012,.012,dk,6)); }
     for(i=0;i<5;i++){ var wa=i/5*TAU; add(limb(P(Math.cos(wa)*.13,.29,Math.sin(wa)*.13),P(Math.cos(wa+2.4)*.07,.5,Math.sin(wa+2.4)*.07),.03,.026,wd,7)); }
-    [[.1,.55,0xff8a2a],[.07,.42,0xffd060],[.06,.34,0xff8a2a]].forEach(function(f,n){ var fl=new THREE.Mesh(new THREE.ConeGeometry(f[0],f[1],7),new THREE.MeshBasicMaterial({color:f[2],transparent:true,opacity:.8,depthWrite:false})); fl.position.set(n===1?.05:n===2?-.06:0,.34+f[1]/2,n===2?.05:0); fl.raycast=function(){}; g.add(fl); });
+    [[.1,.55,0xff8a2a],[.07,.42,0xffd060],[.06,.34,0xff8a2a]].forEach(function(f,n){ var fl=new THREE.Mesh(new THREE.ConeGeometry(f[0],f[1],7),new THREE.MeshBasicMaterial({color:f[2],transparent:true,opacity:.8,depthWrite:false})); fl.position.set(n===1?.05:n===2?-.06:0,.34+f[1]/2,n===2?.05:0); fl.userData.h=f[1]; fl.raycast=function(){}; g.add(fl); });
     var pm=new THREE.Mesh(new THREE.BoxGeometry(.9,.012,.9),std(0x4a4d50,{roughness:.9})); pm.position.y=.007; pm.receiveShadow=true; g.add(pm);
+    var rg=new THREE.Group(); rg.userData.ring=true; g.add(rg);
     [[FIRE_OUT,0xf2b233,.12],[FIRE_IN,0xe5391f,.18]].forEach(function(q,n){
-      var fm=new THREE.Mesh(new THREE.CircleGeometry(q[0],64),new THREE.MeshBasicMaterial({color:q[1],transparent:true,opacity:q[2],depthWrite:false})); fm.rotation.x=-Math.PI/2; fm.position.y=.03+n*.004; fm.raycast=function(){}; fm.renderOrder=2; g.add(fm);
-      var pts=[]; for(var a=0;a<=64;a++) pts.push(P(Math.cos(a/64*TAU)*q[0],.04,Math.sin(a/64*TAU)*q[0])); var ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:q[1]})); ln.raycast=function(){}; g.add(ln);
-      var lb=label(q[0]+' m',1.2,n?'rgba(184,71,42,.92)':'rgba(168,106,18,.92)'); lb.position.set(q[0],.3,0); lb.raycast=function(){}; g.add(lb); });
-    var fp=new THREE.PointLight(0xff9a40,1.6*dim,10,1.5); fp.position.y=.6; g.add(fp);
+      var fm=new THREE.Mesh(new THREE.CircleGeometry(q[0],64),new THREE.MeshBasicMaterial({color:q[1],transparent:true,opacity:q[2],depthWrite:false})); fm.rotation.x=-Math.PI/2; fm.position.y=.03+n*.004; fm.raycast=function(){}; fm.renderOrder=2; rg.add(fm);
+      var pts=[]; for(var a=0;a<=64;a++) pts.push(P(Math.cos(a/64*TAU)*q[0],.04,Math.sin(a/64*TAU)*q[0])); var ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:q[1]})); ln.raycast=function(){}; rg.add(ln);
+      var lb=label(q[0]+' m',1.2,n?'rgba(184,71,42,.92)':'rgba(168,106,18,.92)'); lb.position.set(q[0],.3,0); lb.raycast=function(){}; rg.add(lb); });
+    var fp=new THREE.PointLight(0xff9a40,1.6*dim,10,1.5); fp.position.y=.6; if(!p.nl) g.add(fp);
     g.scale.setScalar(1);
   }else{
     var lit=S.wx==='night'?1:S.wx==='dusk'?.45:0,en=std(p.color,{roughness:.3,metalness:.45}),chrome=std(0xc9cdd0,{metalness:.85,roughness:.25});
@@ -2024,7 +2029,7 @@ function initPropsUI(){
 
 /* ================= 包區包場 mode: a free list of objects on one big area ================= */
 var AREA={items:[],seq:1,loaded:false,g:new THREE.Group(),LIM:{tent:10,tarp:3,car:10}}; scene.add(AREA.g); AREA.g.visible=false;
-var ATYPE={tent:'帳篷',tarp:'天幕',car:'車輛',person:'人物',chair:'椅子',table:'桌子',pet:'寵物',lamp:'汽化燈'};
+var ATYPE={tent:'帳篷',tarp:'天幕',car:'車輛',person:'人物',chair:'椅子',table:'桌子',pet:'寵物',lamp:'汽化燈',fire:'焚火台'};
 function isArea(){ return S.mode==='area'; }
 function avail(k){ var m=MOVERS[k]; return !!m&&!!m.area===isArea()&&m.has(); }
 function swapT(sl){
@@ -2036,7 +2041,7 @@ function swapT(sl){
 function withT(sl,fn){ swapT(sl); try{ return fn(); } finally{ swapT(sl); } }
 function withS(sl,fn){ swapS(sl); try{ return fn(); } finally{ swapS(sl); } }
 function areaCount(t){ return AREA.items.filter(function(i){return i.type===t}).length; }
-function areaLimit(t){ var n=areaCount('tent'); return areaCap(t)||({person:2,chair:2,table:1,pet:1,lamp:1}[t]*n); }
+function areaLimit(t){ var n=areaCount('tent'); return areaCap(t)||({person:2,chair:2,table:1,pet:1,lamp:1,fire:1}[t]*n); }
 function areaName(it){
   var n=AREA.items.filter(function(i){return i.type===it.type}).indexOf(it)+1,d='';
   if(it.type==='tent') d=(it.owner?it.owner+'・':'')+tname(it.slot.tent); else if(it.type==='tarp') d=it.slot.tarp.name; else if(it.type==='car') d=CARS[it.car].name;
@@ -2080,7 +2085,7 @@ function areaBuild(it){
   else if(it.type==='person'){ var po0=S.po,pc0=S.pc; a=personG; b=S.pg; c=S.ph; personG=it.g; S.pg=it.pg; S.ph=it.ph; S.po=it.po; S.pc=it.pc?pcDec(it.pc,it.pg):null; try{ buildPerson(); } finally{ personG=a; S.pg=b; S.ph=c; S.po=po0; S.pc=pc0; } }
   else if(it.type==='pet'){ a=petG; b=S.petKind; c=S.petCoat; d=S.petSize; e=S.petx; f=S.petz; petG=it.g; S.petKind=it.kind; S.petCoat=it.coat; S.petSize=it.size; S.petx=it.x; S.petz=it.z;
     try{ buildPet(); } finally{ petG=a; S.petKind=b; S.petCoat=c; S.petSize=d; S.petx=e; S.petz=f; } }
-  else{ it.p.x=it.x; it.p.z=it.z; it.p.ry=-it.rot; PROPS.__a=it.p; try{ buildProp('__a'); } finally{ delete PROPS.__a; } }
+  else{ it.p.x=it.x; it.p.z=it.z; it.p.ry=-it.rot; if(it.type==='fire') it.p.nl=AREA.items.filter(function(i){ return i.type==='fire'; }).indexOf(it)>3; PROPS.__a=it.p; try{ buildProp('__a'); } finally{ delete PROPS.__a; } if(it.type==='fire') fireRing(it); }
   areaPlace(it);
 }
 function areaPlace(it){
@@ -2095,6 +2100,9 @@ function ownerTag(it){
   if(!it.owner||!S.labels) return;
   var lb=label(it.owner,1.9,'rgba(184,71,42,.94)'); lb.userData.own=true; lb.position.set(0,it.slot.tent.H/100+.75,0); it.g.add(lb); redraw();
 }
+/* safety rings show only for the fire pit you are moving: many of them at once would cover the lawn */
+function fireRing(it){ it.g.children.forEach(function(o){ if(o.userData.ring) o.visible=S.active==='a'+it.id; }); }
+function fireGap(x,z,R){ if(inPoly(x,z,R)) return 0; var m=1e9; R.forEach(function(a,i){ var b=R[(i+1)%R.length],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz))); m=Math.min(m,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)); }); return m; }
 function areaBuildAll(type){ AREA.items.forEach(function(it){ if(!type||it.type===type) areaBuild(it); }); }
 function areaRemove(it){
   var i=AREA.items.indexOf(it); if(i<0) return; AREA.items.splice(i,1); delete MOVERS['a'+it.id]; AREA.g.remove(it.g); dispose(it.g);
@@ -2115,12 +2123,19 @@ function areaSpot(type,c){
     }
     return {x:0,z:0,rot:0};
   }
-  var tents=AREA.items.filter(function(i){return i.type==='tent'}),n=areaCount(type),per={person:2,chair:2,table:1,pet:1,lamp:1}[type];
+  var tents=AREA.items.filter(function(i){return i.type==='tent'}),n=areaCount(type),per={person:2,chair:2,table:1,pet:1,lamp:1,fire:1}[type];
   if(type==='car') return {x:Math.round((-hl+1.6+(n%Math.max(1,Math.floor((S.sL-2)/2.5)))*2.5)*20)/20,z:Math.round((hw-2.8)*20)/20,rot:Math.PI/2};
   var tn=tents[type==='tarp'?n:Math.floor(n/per)]||tents[tents.length-1];
   if(!tn) return {x:0,z:0,rot:0};
   var c0=Math.cos(tn.rot),s0=Math.sin(tn.rot),tl=tn.slot.tent.L/200,fx=c0,fz=s0,lx=-s0,lz=c0;
   function at(f,l){ return {x:Math.round((tn.x+fx*f+lx*l)*20)/20,z:Math.round((tn.z+fz*f+lz*l)*20)/20,rot:tn.rot}; }
+  if(type==='fire'){ /* the closest free spot that keeps 3 m from every tent and tarp; if there is none, the one farthest from them */
+    var best=null,bs=-1e9,o0=at(tl+3.2,0),rr,k0,RS=tents.map(function(o){ return bodyRect(o.slot.tent,o.rot,o.x,o.z); }),oth=AREA.items.filter(function(i){ return i.type!=='tent'; });
+    for(rr=0;rr<=9;rr+=.75) for(k0=0;k0<(rr?16:1);k0++){ var px=o0.x+Math.cos(tn.rot+k0/16*TAU)*rr,pz=o0.z+Math.sin(tn.rot+k0/16*TAU)*rr;
+      if(S.zone?zoneOut(px,pz)||hillY(px,pz)>.05&&hillT(px,pz)>.05:Math.abs(px)>hl-.5||Math.abs(pz)>hw-.5||inCut(px,pz)) continue; if(S.zone&&zoneHit(bodyRect({L:180,W:180},0,px,pz))) continue;
+      var gp=9; RS.forEach(function(R){ gp=Math.min(gp,fireGap(px,pz,R)); }); if(oth.some(function(q){ return Math.hypot(q.x-px,q.z-pz)<(q.type==='tarp'?q.slot.tarp.L/200+.5:q.type==='car'?2.9:1.1); })) continue;
+      var sc0=Math.min(gp,3.05)*10-rr; if(sc0>bs){ bs=sc0; best=[px,pz]; } }
+    return best?{x:Math.round(best[0]*20)/20,z:Math.round(best[1]*20)/20,rot:0}:o0; }
   if(type==='tarp'){ var tp=null; TARPS.forEach(function(q){ if(q.id===c.id) tp=q; }); return at(tl+(tp?tp.L:450)/200-.6,0); }
   var f0=tl+1.3,k=n%per,p;
   if(type==='table'||type==='lamp') return at(f0,0);
@@ -2153,9 +2168,10 @@ function areaFit(){
     r.msgs.forEach(function(m){ probs.push('天幕 '+(k+1)+'：'+m.replace('天幕','').replace('營位','場地')); });
   });
   AREA.items.forEach(function(it){ if(it.type==='lamp') areaPlace(it); });
+  var ok0=!probs.length; AREA.items.filter(function(i){return i.type==='fire'}).forEach(function(it,k){ var m=9,w=0; tents.forEach(function(o,n){ var d=fireGap(it.x,it.z,bodyRect(o.slot.tent,o.rot,o.x,o.z)); if(d<m){ m=d; w=n+1; } }); if(m<FIRE_IN) probs.push('焚火台 '+(k+1)+' 離帳篷 '+w+(m<.05?' 太近':' 只有 '+fmt(Math.floor(m*10)/10)+' m')+'，建議 '+FIRE_IN+' m 以上'); });
   var st=$('status'),ok=!probs.length,cnt=['tent','tarp','car'].map(function(t){ return ATYPE[t]+' '+areaCount(t)+'/'+areaCap(t); }).join('、');
   st.className='status'+(ok?'':' bad')+(st.classList.contains('open')?' open':'');
-  st.querySelector('.t').textContent=!tents.length?'請先加入帳篷':ok?'配置可行':'需要調整';
+  st.querySelector('.t').textContent=!tents.length?'請先加入帳篷':ok?'配置可行':ok0?'放得下，但離火太近':'需要調整';
   var shown=probs.slice(0,4).join('；')+(probs.length>4?'；另有 '+(probs.length-4)+' 項':'');
   st.querySelector('.d').textContent=(probs.length?shown+' · ':tents.length?'帳篷都在場地內且互不重疊 · ':'')+(S.zone?S.zone.camp+' '+S.zone.name+' · ':'包區 '+fmt(S.sL)+' × '+fmt(S.sW)+' m · ')+cnt+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
   areaCounts(); redraw();
@@ -2240,7 +2256,7 @@ function shareModal(){
     var h3=document.createElement('h3'),p=document.createElement('p'),inp=document.createElement('input'),row=document.createElement('div');
     h3.textContent=ok?'已複製分享連結':'分享連結'; p.textContent=ok?'貼給朋友即可，對方打開會看到同一份配置。':'無法自動複製，請長按或全選下面這串網址手動複製。';
     inp.type='text'; inp.readOnly=true; inp.value=url; inp.setAttribute('aria-label','分享連結'); inp.style.cssText='width:100%;margin:4px 0 12px'; inp.addEventListener('focus',function(){ inp.select(); });
-    row.className='mrow'; if(!zoneOn()) row.appendChild(mbtn('🚶 走進營地逛逛',false,function(){ close(); var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); })); if(!isArea()) row.appendChild(mbtn('☔ 看這個配置的週末天氣',false,function(){ close(); window.open('weather.html#s='+b64u(JSON.stringify(singleData())),'_blank','noopener'); })); row.appendChild(mbtn('關閉',true,close));
+    row.className='mrow'; if(!isArea()) row.appendChild(mbtn('☔ 看這個配置的週末天氣',false,function(){ close(); window.open('weather.html#s='+b64u(JSON.stringify(singleData())),'_blank','noopener'); })); row.appendChild(mbtn('關閉',true,close));
     c.appendChild(h3); c.appendChild(p); c.appendChild(inp); c.appendChild(row); if(!ok){ inp.focus(); inp.select(); } }); }
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ show(true); },function(){ show(false); }); else show(false);
 }
@@ -2309,7 +2325,7 @@ function saveShot(){
 }
 /* ---- UI ---- */
 function areaCounts(){
-  ['tent','tarp','car','person','chair','table','pet','lamp'].forEach(function(t){
+  ['tent','tarp','car','person','chair','table','pet','lamp','fire'].forEach(function(t){
     var el=$('ac_'+t),n=areaCount(t),m=areaLimit(t); if(el){ el.textContent=n+'/'+m; } var b=$('ab_'+t); if(b) b.disabled=n>=m;
   });
 }
@@ -2335,7 +2351,7 @@ function areaEditor(it,box){
   else if(it.type==='person'){ row(areaField('性別',areaSel([['m','男性'],['f','女性']],it.pg,function(v){it.pg=v;done()})),areaField('身高 cm',areaNum(it.ph,90,210,1,function(v){it.ph=Math.round(v);done()})),areaField('外型',areaSel(OUTFITS,it.po||'casual',function(v){it.po=v;done()}))); }
   else if(it.type==='pet'){ row(areaField('種類',areaSel([['cat','貓'],['dog','狗']],it.kind,function(v){it.kind=v;done()})),areaField('花色',areaSel(COATS.map(function(c){return [c.id,c.name]}),it.coat,function(v){it.coat=v;done()})),areaField('體型',areaSel(SZ,it.size,function(v){it.size=v;done()}))); }
   else{ var szs=it.type==='chair'?CHAIR_SIZE:it.type==='table'?TABLE_SIZE:null;
-    if(szs) box.appendChild(areaField('尺寸',areaSel(Object.keys(szs).map(function(k){return [k,szs[k].name]}),it.p.size,function(v){it.p.size=v;done()}))); color(it.p); }
+    if(szs) box.appendChild(areaField('尺寸',areaSel(Object.keys(szs).map(function(k){return [k,szs[k].name]}),it.p.size,function(v){it.p.size=v;done()}))); if(it.type!=='fire') color(it.p); }
 }
 function renderAreaList(){
   var root=$('areaList'); if(!root) return; root.textContent='';
@@ -2374,7 +2390,7 @@ function initAreaUI(){
   $('ab_tent').addEventListener('click',function(){ areaAdd('tent',{id:ts.value}); });
   $('ab_tarp').addEventListener('click',function(){ areaAdd('tarp',{id:ps.value}); });
   $('ab_car').addEventListener('click',function(){ areaAdd('car',{car:cs.value}); });
-  ['person','chair','table','pet','lamp'].forEach(function(t){ $('ab_'+t).addEventListener('click',function(){ areaAdd(t,{}); }); });
+  ['person','chair','table','pet','lamp','fire'].forEach(function(t){ $('ab_'+t).addEventListener('click',function(){ areaAdd(t,{}); }); });
   ['aL','aW'].forEach(function(id){ $(id).addEventListener('change',function(){
     S.aL=num($('aL'),5,50,S.aL); S.aW=num($('aW'),5,40,S.aW); $('aL').value=S.aL; $('aW').value=S.aW; cutClamp(); cutUI();
     if(isArea()){ S.sL=S.aL; S.sW=S.aW; buildSite(); AREA.items.forEach(areaPlace); buildLabels(); fitCam(); areaFit(); areaSave(); }
@@ -2708,7 +2724,7 @@ function renderEnvUI(){
   ENVS.forEach(function(e){ var x=document.createElement('button'); x.type='button'; x.textContent=e.name; x.setAttribute('aria-pressed',String(S.env===e.id));
     x.addEventListener('click',function(){ S.env=e.id; renderEnvUI(); buildEnv(); updateFit(); }); a.appendChild(x); });
   Object.keys(WX).forEach(function(k){ var x=document.createElement('button'); x.type='button'; x.textContent=WX[k].name; x.setAttribute('aria-pressed',String(S.wx===k));
-    x.addEventListener('click',function(){ S.wx=k; renderEnvUI(); buildEnv(); buildTent(); buildProp('lamp'); buildProp('fire'); if(isArea()) areaBuildAll('lamp'); updateFit(); }); b.appendChild(x); });
+    x.addEventListener('click',function(){ S.wx=k; renderEnvUI(); buildEnv(); buildTent(); buildProp('lamp'); buildProp('fire'); if(isArea()){ areaBuildAll('lamp'); areaBuildAll('fire'); } updateFit(); }); b.appendChild(x); });
 }
 function siteChanged(){ renderSiteUI(); buildSite(); placeTent(); placeTent2(); placeTarp(); placePerson(); placePet(); placeProps(); buildLabels(); updateFit(); }
 ['sL','sW'].forEach(function(id){ $(id).addEventListener('change',function(){ S.sL=num($('sL'),2,15,S.sL); S.sW=num($('sW'),2,15,S.sW); $('sL').value=S.sL; $('sW').value=S.sW; fitCam(); siteChanged(); }); });
@@ -2826,7 +2842,7 @@ function applyTypeHash(){
   var on=document.querySelector('#tentList [aria-pressed=true]'); if(on&&SEC==='tent') setTimeout(function(){ on.scrollIntoView({block:'center'}); },60);
 }
 window.addEventListener('hashchange',function(){ applyTypeHash(); checkShareHash(); });
-$('areaShare').addEventListener('click',copyShare); $('areaWalk').addEventListener('click',function(){ var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); }); $('areaShot').addEventListener('click',saveShot); $('bShot').addEventListener('click',saveShot); $('bShare').addEventListener('click',shareModal);
+$('areaShare').addEventListener('click',copyShare); $('bWalk').addEventListener('click',function(){ if(zoneOn()&&!S.zone.walk){ modal(function(c,close){ var h=document.createElement('h3'),p=document.createElement('p'); h.textContent='這一區還不能漫遊'; p.textContent='營區區域的漫遊目前先開放逸視界 A 區，其他區會再陸續加入。'; c.appendChild(h); c.appendChild(p); c.appendChild(mbtn('知道了',true,close)); }); return; } var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); }); $('areaShot').addEventListener('click',saveShot); $('bShot').addEventListener('click',saveShot); $('bShare').addEventListener('click',shareModal);
 
 /* ---------- go ---------- */
 loadChar(); syncPo(); buildPerson(); initMatUI(); initTent2UI(); initPropsUI(); initAreaUI(); initTarpUI(); initFilt(); renderTents(); syncCustom(); renderSiteUI(); renderEnvUI(); buildSite(); buildTent(); buildLabels();
