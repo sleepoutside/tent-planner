@@ -57,6 +57,7 @@
   .mp-links a:hover{background:var(--accent);color:#fff} .mp-links a:hover small{color:#e7e2c9}
   .mp-tools{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
   .mp-tools button{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px;cursor:pointer}
+  body.area .zoned{display:none}
   .ctx{position:absolute;left:0;top:0;z-index:4;display:flex;gap:4px;padding:5px;background:rgba(248,241,227,.97);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(50,40,22,.24)}
   .ctx button{font:inherit;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:8px;padding:8px 10px;cursor:pointer;white-space:nowrap}
   .ctx .actsel{width:auto;max-width:130px;font-weight:600;padding:6px}
@@ -384,8 +385,13 @@
     </div>
     </section>
     <section class="sec" data-s="site" hidden>
-    <h2>營位地面</h2>
-    <div class="seg" id="siteTypes"></div>
+    <div class="area-only">
+      <h2 style="margin-top:0">營區／區域</h2>
+      <select id="aZone" aria-label="營區／區域"><option value="">自訂場地</option></select>
+      <p class="note" id="aZoneNote"></p>
+    </div>
+    <div id="siteTypeBox"><h2>營位地面</h2>
+    <div class="seg" id="siteTypes"></div></div>
     <div class="single-only">
     <h2>大小（公尺）</h2>
     <div class="chips" id="sitePresets"></div>
@@ -394,7 +400,7 @@
       <label class="f"><span>寬 m</span><input type="number" id="sW" min="2" max="15" step="0.1" value="6"></label>
     </div>
     </div>
-    <div class="area-only">
+    <div class="area-only"><div id="aFree">
       <h2>場地大小（公尺）</h2>
       <div class="row">
         <label class="f"><span>長 m（5–50）</span><input type="number" id="aL" min="5" max="50" step="0.5" value="20"></label>
@@ -406,7 +412,7 @@
         <label class="f"><span>缺角寬 m</span><input type="number" id="aCutW" min="1" max="39" step="0.5" value="5"></label>
         <label class="f"><span>缺在</span><select id="aCutC"><option value="tl">左上</option><option value="tr">右上</option><option value="bl">左下</option><option value="br">右下</option></select></label>
       </div>
-    </div>
+    </div></div>
     <div id="roofBox" style="display:none">
       <h2>雨棚淨高</h2>
       <input type="range" id="roofH" min="2" max="4" step="0.1" value="2.8" aria-label="雨棚淨高">
@@ -754,18 +760,18 @@ function gmat(col,map,snow){ var m=std(col,{map:map}); m.userData.base=new THREE
 function buildWorld(){
   while(worldG.children.length){ var o=worldG.children[0]; worldG.remove(o); dispose(o); }
   groundMats=[]; waterTex=[];
-  var env=S.env,r=rnd(5),i,t=env==='beach'?tex2('sand'):env==='forest'?tex2('forest'):tex('land'); t.repeat.set(220,220);
-  var m=new THREE.Mesh(new THREE.CircleGeometry(230,64),gmat(env==='mountain'?0xd3dccb:env==='beach'?0xe9e2d2:0xffffff,t)); m.rotation.x=-Math.PI/2; m.receiveShadow=true; worldG.add(m);
+  var env=S.env,r=rnd(5),i,far=S.mode==='area'?Math.max(0,Math.max(S.sL,S.sW)*1.7-34):0,t=env==='beach'?tex2('sand'):env==='forest'?tex2('forest'):tex('land'); t.repeat.set(220+far,220+far);
+  var m=new THREE.Mesh(new THREE.CircleGeometry(230+far,64),gmat(env==='mountain'?0xd3dccb:env==='beach'?0xe9e2d2:0xffffff,t)); m.rotation.x=-Math.PI/2; m.receiveShadow=true; worldG.add(m);
   var seaSide=function(a){ return env==='beach'&&Math.sin(a)<.15; };
   for(i=0;i<14;i++){
-    var a=i/14*Math.PI*2+r()*.3,d=75+r()*30,rad=18+r()*16; if(seaSide(a)) continue;
+    var a=i/14*Math.PI*2+r()*.3,d=75+far+r()*30,rad=18+r()*16; if(seaSide(a)) continue;
     var h=new THREE.Mesh(new THREE.SphereGeometry(rad,18,10,0,Math.PI*2,0,Math.PI/2),std(env==='beach'?(i%2?0x9fae7a:0xb5b98a):(i%2?0x5f8a55:0x6b9660)));
     h.scale.y=(env==='mountain'?.5:.28)+r()*.2; h.position.set(Math.cos(a)*d,0,Math.sin(a)*d); worldG.add(h);
   }
   var nm=env==='mountain'?13:9;
   for(i=0;i<nm;i++){
     var a2=i/nm*Math.PI*2+r()*.4; if(seaSide(a2)) continue;
-    var big=env==='mountain',d2=(big?120:165)+r()*30,rr=(big?40:45)+r()*30,hh=(big?55:30)+r()*28;
+    var big=env==='mountain',d2=(big?120:165)+far+r()*30,rr=(big?40:45)+r()*30,hh=(big?55:30)+r()*28;
     var mt=new THREE.Mesh(new THREE.ConeGeometry(rr,hh,7),std(i%2?0x7f9aa8:0x8aa3ad,{flatShading:true})); mt.position.set(Math.cos(a2)*d2,hh/2-4,Math.sin(a2)*d2); mt.rotation.y=r()*3; worldG.add(mt);
     if(big){ var cap=new THREE.Mesh(new THREE.ConeGeometry(rr*.36,hh*.36,7),std(0xf4f7f8,{flatShading:true})); cap.position.set(mt.position.x,hh-4-hh*.18+.3,mt.position.z); cap.rotation.y=mt.rotation.y; worldG.add(cap); }
   }
@@ -781,7 +787,7 @@ function applyWeather(){
   gr.addColorStop(0,w.sky[0]); gr.addColorStop(.55,w.sky[1]); gr.addColorStop(1,w.sky[2]); g.fillStyle=gr; g.fillRect(0,0,4,256);
   if(scene.background&&scene.background.dispose) scene.background.dispose();
   scene.background=new THREE.CanvasTexture(cv);
-  scene.fog=new THREE.Fog(w.fog[0],w.fog[1],w.fog[2]);
+  var fx=S.mode==='area'?Math.max(0,Math.max(S.sL,S.sW)*1.6-32):0; scene.fog=new THREE.Fog(w.fog[0],w.fog[1]+fx,w.fog[2]+fx*1.6);
   hemi.intensity=w.hemi; hemi.color.setHex(w.hemiCol); sun.intensity=w.sun; sun.color.setHex(w.sunCol); sun.position.set(w.pos[0],w.pos[1],w.pos[2]); sun.castShadow=w.shadow;
   groundMats.forEach(function(m){
     if(w.snow){ if(!('map0' in m.userData)) m.userData.map0=m.map; m.map=null; m.color.setHex(m.userData.snow); }
@@ -789,7 +795,7 @@ function applyWeather(){
     m.needsUpdate=true; });
   snowScene(!!w.snow);
   while(skyG.children.length){ var o=skyG.children[0]; skyG.remove(o); dispose(o); }
-  for(i=0;i<w.clouds;i++){ var c=cloud(r,w.cloudCol),a=r()*Math.PI*2,d=35+r()*70; c.position.set(Math.cos(a)*d,24+r()*14,Math.sin(a)*d); c.rotation.y=r()*3; c.scale.setScalar(.8+r()*.9); skyG.add(c); }
+  for(i=0;i<w.clouds;i++){ var c=cloud(r,w.cloudCol),a=r()*Math.PI*2,d=(S.mode==='area'?35+Math.max(S.sL,S.sW)*2.2:35)+r()*70; c.position.set(Math.cos(a)*d,24+r()*14,Math.sin(a)*d); c.rotation.y=r()*3; c.scale.setScalar(.8+r()*.9); skyG.add(c); }
   if(w.stars){
     var sp=[]; for(i=0;i<420;i++){ var th=r()*Math.PI*2,ph=r()*1.35; sp.push(Math.sin(ph)*Math.cos(th)*190,Math.cos(ph)*190+2,Math.sin(ph)*Math.sin(th)*190); }
     var sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
@@ -1235,15 +1241,96 @@ function buildEnv(){
   applyWeather();
 }
 
+/* ---------- ready-made campsite zones (包區). Redrawn by hand from public info: x runs along the road, z points to the road, metres.
+   out/hole are control points of a smoothed outline, p = pitch centres (pl x pw), wc = wash house, e = power, w = water, gate = where the road meets the lawn ---------- */
+var ZONES=[
+ {id:'yishi-a',camp:'逸視界',name:'A 區',L:82,W:40,pl:10,pw:7,gate:5.4,wc:[-32.9,-12.2],
+  note:'苗栗泰安，海拔約 950 公尺，草地 12 帳。外形與設施位置依公開營區圖重繪，每帳以 10 × 7 公尺計；整區大小和 12 個營位的排法、編號是推估，不是營區公告。',
+  out:[[-40.8,-13],[-36.7,-18.9],[-27.5,-18.6],[-19.4,-15.4],[-7,-15.4],[5.4,-14],[14.6,-10.8],[24.8,-6.5],[38.3,-5.7],[40.5,-3],[37.3,-.6],[24.3,-2.4],[19.4,-3.7],[15.4,-2.7],[24.8,-1.1],[35.6,.5],[38.3,3.8],[35.1,7.6],[24.8,13],[10.3,17.6],[1.1,18.9],[-11.3,18.9],[-20.2,13.5],[-30.2,1.6],[-38.3,-8.1]],
+  hole:[[-14.6,-11.2],[-11.9,-4.3],[-5.4,1.1],[1.6,2.3],[9.7,-.5],[14.1,-5.7],[8.6,-5.9],[1.1,-3.7],[-7.6,-5.4],[-11.6,-10.5]],
+  p:[[-22.5,-12],[-22.5,-4.5],[-12,3.5],[-12,11],[-1.5,5.75],[-1.5,13.25],[9,5],[9,12.5],[19.5,2.25],[19.5,9.75],[30,3.75],[-1.5,-11]],
+  e:[[-26.7,5.2],[-18.5,14.3],[-8.6,18.7],[7,17.4],[17.3,15.7],[31.1,9.4],[-15,-6.6],[-9,.4],[-2.6,-4.2],[4.9,2.4],[11.1,-7.1],[36.2,-2.8]],
+  w:[[-28.4,2.6],[-20.4,12.4],[-12.2,18.3],[.7,-3.8],[14.5,16.1],[28.2,11]]}
+];
+function zoneBy(id){ return ZONES.filter(function(z){ return z.id===id; })[0]||null; }
+function zoneOn(){ return isArea()&&!!S.zone; }
+function smoothLoop(P){ var out=[],n=P.length,i,j; for(i=0;i<n;i++){ var a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n],d=P[(i+2)%n]; for(j=0;j<6;j++){ var t=j/6,q=[0,1].map(function(k){ return .5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t); }); out.push(q); } } return out; }
+function zoneGeo(){ var z=S.zone; if(!z.g){ var w=z.wc; z.g={out:smoothLoop(z.out),hole:smoothLoop(z.hole),wc:[[w[0]-3,w[1]-2],[w[0]+3,w[1]-2],[w[0]+3,w[1]+2],[w[0]-3,w[1]+2]]}; } return z.g; }
+function inPoly(x,z,P){ var ins=false,i,j; for(i=0,j=P.length-1;i<P.length;j=i++){ var a=P[j],b=P[i]; if((a[1]>z)!==(b[1]>z)&&x<a[0]+(z-a[1])/(b[1]-a[1])*(b[0]-a[0])) ins=!ins; } return ins; }
+function zoneOut(x,z){ var g=zoneGeo(); return !inPoly(x,z,g.out)||inPoly(x,z,g.hole)||inPoly(x,z,g.wc); }
+function zoneRectBad(R){ /* any edge point off the lawn, or a slope / wash-house corner inside the rectangle */
+  var i,k; for(i=0;i<4;i++){ var a=R[i],b=R[(i+1)%4],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.25)); for(k=0;k<n;k++) if(zoneOut(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n)) return true; }
+  var g=zoneGeo(); return g.hole.concat(g.wc).some(function(q){ return inPoly(q[0],q[1],R); });
+}
+function pitchAt(x,z){ if(!S.zone) return -1; var q=S.zone,i; for(i=0;i<q.p.length;i++) if(Math.abs(x-q.p[i][0])<=q.pl/2&&Math.abs(z-q.p[i][1])<=q.pw/2) return i; return -1; }
+function freePitch(){ var i,used={}; AREA.items.forEach(function(it){ if(it.type==='tent') used[pitchAt(it.x,it.z)]=1; }); for(i=0;i<S.zone.p.length;i++) if(!used[i]) return i; return -1; }
+function zoneMark(txt){ var cv=document.createElement('canvas'); cv.width=cv.height=96; var g=cv.getContext('2d'); g.fillStyle='rgba(255,255,255,.92)'; g.font='700 64px -apple-system,"PingFang TC",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,48,52);
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false})); m.rotation.x=-Math.PI/2; return m; }
+function buildSiteZone(type,t){
+  var z=S.zone,g=zoneGeo(),i,rn=rnd(23);
+  function add(o){ siteG.add(o); return o; }
+  function sh(P){ var q=new THREE.Shape(); P.forEach(function(v,k){ if(k) q.lineTo(v[0],-v[1]); else q.moveTo(v[0],-v[1]); }); q.closePath(); return q; }
+  function box(w,h,d,c,x,y,zz){ var m=add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.85}))); m.position.set(x,y,zz); m.castShadow=true; m.receiveShadow=true; return m; }
+  function loop(P,op){ var y=siteY+.014; add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P.map(function(v){ return new THREE.Vector3(v[0],y,v[1]); })),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:op}))); }
+  function bush(x,zz,k,y){ var b=add(new THREE.Mesh(new THREE.IcosahedronGeometry(k,1),new THREE.MeshStandardMaterial({color:rn()>.4?0x4c7f4a:0x5e9052,flatShading:true}))); b.scale.y=.75; b.position.set(x,(y||0)+k*.55,zz); b.castShadow=true; }
+  siteY=.02; t.repeat.set(1/1.5,1/1.5);
+  /* lane from the road, under the lawn */
+  var lt=tex('gravel'); lt.repeat.set(2,4); var ln=add(new THREE.Mesh(new THREE.PlaneGeometry(4,8),new THREE.MeshStandardMaterial({map:lt,roughness:1}))); ln.rotation.x=-Math.PI/2; ln.position.set(z.gate,.013,z.W/2-1.4); ln.receiveShadow=true;
+  var sp=sh(g.out); sp.holes.push(sh(g.hole));
+  var lawn=add(new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:.02,bevelEnabled:false}),[new THREE.MeshStandardMaterial({map:t,roughness:1}),new THREE.MeshStandardMaterial({color:0x6f6a5c,roughness:1})])); lawn.rotation.x=-Math.PI/2; lawn.receiveShadow=true;
+  /* the slope between the two lawns */
+  var bk=add(new THREE.Mesh(new THREE.ExtrudeGeometry(sh(g.hole),{depth:.12,bevelEnabled:true,bevelThickness:.5,bevelSize:-1.1,bevelOffset:0,bevelSegments:2}),new THREE.MeshStandardMaterial({color:0x55743c,roughness:1,flatShading:true}))); bk.rotation.x=-Math.PI/2; bk.receiveShadow=true;
+  for(i=0;i<60;i++){ var bx=-15+rn()*30,bz=-12+rn()*15; if(inPoly(bx,bz,g.hole)) bush(bx,bz,.35+rn()*.35,.35); }
+  /* trees and bushes around the lawn */
+  for(i=0;i<70;i++){ var tx=(rn()*2-1)*(z.L/2+1),tz=(rn()*2-1)*(z.W/2-1); if(Math.abs(tx-z.gate)<4&&tz>0) continue; if(inPoly(tx,tz,g.hole)) continue;
+    if([[0,0],[2.2,0],[-2.2,0],[0,2.2],[0,-2.2]].some(function(o){ return inPoly(tx+o[0],tz+o[1],g.out); })) continue;
+    if(i%3===0){ var tr=add(tree(rn()>.6,.9+rn()*.5,rn)); tr.position.set(tx,0,tz); } else bush(tx,tz,.35+rn()*.4); }
+  loop(g.out,.9); loop(g.hole,.45);
+  z.p.forEach(function(q,k){ var a=z.pl/2,b=z.pw/2; loop([[q[0]-a,q[1]-b],[q[0]+a,q[1]-b],[q[0]+a,q[1]+b],[q[0]-a,q[1]+b]],.75); var m=add(zoneMark(String(k+1))); m.position.set(q[0]-a+1.2,siteY+.016,q[1]+b-1.2); });
+  /* wash house */
+  var w=z.wc; box(6,2.5,4,0xe9dfca,w[0],1.27,w[1]);
+  var rc=new THREE.ConeGeometry(1,1.3,4,1); rc.rotateY(Math.PI/4); rc.scale(4.9,1,3.4); var rf=add(new THREE.Mesh(rc,new THREE.MeshStandardMaterial({color:0x8a5a44,roughness:.8,flatShading:true}))); rf.position.set(w[0],3.15,w[1]); rf.castShadow=true;
+  box(.9,1.9,.06,0x4f7896,w[0]-1.4,.97,w[1]+2.02); box(.9,1.9,.06,0xb8565a,w[0]+1.4,.97,w[1]+2.02);
+  /* power boxes and taps */
+  z.e.forEach(function(q){ box(.12,.9,.12,0x7d8683,q[0],.45,q[1]); box(.34,.4,.24,0xe0a526,q[0],.95,q[1]); });
+  z.w.forEach(function(q){ box(.12,1,.12,0x7d8683,q[0],.5,q[1]); box(.7,.16,.5,0x5f9dbf,q[0],.72,q[1]+.2); });
+  setTimeout(snowSite,0); buildEnv();
+  var shd=Math.max(z.L,z.W)/2+6; sc.left=-shd; sc.right=shd; sc.top=shd; sc.bottom=-shd; sc.updateProjectionMatrix();
+}
+/* labels keep a readable size when a big area is viewed from far away */
+function fitLabels(){
+  if(!isArea()) return;
+  [labelG,AREA.g].forEach(function(G){ G.traverse(function(o){ if(!o.isSprite) return; var b=o.userData.b||(o.userData.b=[o.scale.x,o.scale.y]),k=Math.min(4.5,Math.max(1,camera.position.distanceTo(o.getWorldPosition(LBV))/26)); o.scale.set(b[0]*k,b[1]*k,1);
+    if(G===AREA.g&&!o.userData.own){ var own=o.parent.children.some(function(c){ return c.userData.own; }); o.visible=k<1.7||(!own&&!phone()); } }); });
+}
+var LBV=new THREE.Vector3();
+function areaKey(){ return 'tentPlannerArea_v1'+(S.zone?'_'+S.zone.id:''); }
+function areaCap(t){ return t==='tent'||t==='car'?Math.max(10,S.zone?S.zone.p.length:0):AREA.LIM[t]; }
+function areaSize(){ S.sL=S.zone?S.zone.L:S.aL; S.sW=S.zone?S.zone.W:S.aW; if(S.zone) S.siteType='grass'; }
+function zoneUI(){ var z=S.zone; $('aZone').value=z?z.id:''; $('aFree').style.display=z?'none':''; $('aZoneNote').textContent=z?z.note:'選一個營區區域，會直接換成那一區的形狀和營位。'; $('siteTypeBox').classList.toggle('zoned',!!z); $('areaWalk').hidden=!!z; }
+/* switch place: each place remembers its own layout; a new one takes the current tents along */
+function zonePick(id){
+  areaStore(); var keep=AREA.items.map(function(it){ return {t:it.type,x:it.x,z:it.z,r:it.rot,c:areaCfg(it)}; });
+  AREA.items.slice().forEach(areaRemove); S.zone=zoneBy(id); try{ localStorage.setItem('tentPlannerZone',id||''); }catch(e){}
+  areaSize(); var d=null; try{ d=JSON.parse(localStorage.getItem(areaKey())||'null'); }catch(e){}
+  if(d&&d.items&&d.items.length) areaPut(d.items);
+  else{ var tents=keep.filter(function(q){ return q.t==='tent'; }),to=[];
+    tents.forEach(function(q){ if(areaCount('tent')>=areaCap('tent')) return; var sp=areaSpot('tent',q.c); to.push([q,sp]); areaMake('tent',q.c,sp.x,sp.z,q.r); });
+    keep.forEach(function(q){ if(q.t==='tent') return; if(q.t==='car'){ var cs=areaSpot('car',q.c); areaMake('car',q.c,cs.x,cs.z,cs.rot); return; }
+      var best=null,bd=1e9; to.forEach(function(p){ var dd=Math.hypot(p[0].x-q.x,p[0].z-q.z); if(dd<bd){ bd=dd; best=p; } }); if(best) areaMake(q.t,q.c,q.x+best[1].x-best[0].x,q.z+best[1].z-best[0].z,q.r); }); }
+  zoneUI(); renderSiteUI(); buildSite(); AREA.items.forEach(areaPlace); buildLabels(); setActive(null); fitCam(); areaFit(); areaSave();
+}
+function areaPut(items){ (items||[]).slice(0,120).forEach(function(q){ if(q&&ATYPE[q.t]&&areaCount(q.t)<(areaCap(q.t)||24)) areaMake(q.t,q.c,+q.x||0,+q.z||0,+q.r||0); }); }
+
 /* ---------- L-shaped area (包區) ---------- */
 function cutSet(k){ S.cut=k&&typeof k==='object'?{l:+k.l,w:+k.w,c:String(k.c)}:null; cutClamp(); cutUI(); }
 function cutUI(){ var e=document.getElementById('aShape'); if(!e) return; e.value=S.cut?'L':'rect'; $('aCutBox').style.display=S.cut?'':'none';
   if(S.cut){ $('aCutL').value=S.cut.l; $('aCutW').value=S.cut.w; $('aCutC').value=S.cut.c; } }
-function cutOn(){ return isArea()&&!!S.cut; }
+function cutOn(){ return isArea()&&!S.zone&&!!S.cut; }
 function cutClamp(){ var c=S.cut; if(!c) return; c.l=Math.min(S.aL-1,Math.max(1,+c.l||1)); c.w=Math.min(S.aW-1,Math.max(1,+c.w||1)); if(['tl','tr','bl','br'].indexOf(c.c)<0) c.c='tr'; }
 function cutRect(){ var c=S.cut,hl=S.sL/2,hw=S.sW/2,sx=c.c.charAt(1)==='r'?1:-1,sz=c.c.charAt(0)==='b'?1:-1;
   return {x0:sx>0?hl-c.l:-hl,x1:sx>0?hl:-hl+c.l,z0:sz>0?hw-c.w:-hw,z1:sz>0?hw:-hw+c.w,sx:sx,sz:sz}; }
-function inCut(x,z){ if(!cutOn()) return false; var r=cutRect(); return x>r.x0+.001&&x<r.x1-.001&&z>r.z0+.001&&z<r.z1-.001; }
+function inCut(x,z){ if(zoneOn()) return zoneOut(x,z); if(!cutOn()) return false; var r=cutRect(); return x>r.x0+.001&&x<r.x1-.001&&z>r.z0+.001&&z<r.z1-.001; }
 function boxCut(x0,x1,z0,z1){ if(!cutOn()) return 0; var r=cutRect(),ox=Math.min(x1,r.x1)-Math.max(x0,r.x0),oz=Math.min(z1,r.z1)-Math.max(z0,r.z0); return ox>.001&&oz>.001?Math.min(ox,oz):0; }
 function sitePoly(){
   var hl=S.sL/2,hw=S.sW/2,C=[['tl',-hl,-hw,1],['tr',hl,-hw,0],['br',hl,hw,1],['bl',-hl,hw,0]],out=[];
@@ -1294,6 +1381,7 @@ function buildSite(){
   while(siteG.children.length){ var o=siteG.children[0]; siteG.remove(o); dispose(o); }
   var L=S.sL,W=S.sW,type=S.siteType,mesh,t;
   var kind=type==='roof'?'concrete':type; t=tex(kind);
+  if(zoneOn()){ buildSiteZone(type,t); return; }
   if(cutOn()){ buildSiteL(type,t); return; }
   if(type==='deck'){
     siteY=0.25; t.repeat.set(L/1.2,W/0.96);
@@ -1591,6 +1679,7 @@ function buildLabels(){
   while(labelG.children.length){ var o=labelG.children[0]; labelG.remove(o); dispose(o); }
   personG.visible=S.person&&!isArea();
   if(!S.labels) return;
+  if(zoneOn()){ var zl=label(S.zone.camp+' '+S.zone.name+'（重繪示意）',1,'rgba(62,91,58,.92)'); zl.position.set(S.zone.gate,.6,S.sW/2+1.2); labelG.add(zl); var wl=label('衛浴',.9,'rgba(92,102,96,.92)'); wl.position.set(S.zone.wc[0],4.4,S.zone.wc[1]); labelG.add(wl); return; }
   var a=label('長 '+fmt(S.sL)+' m',1,'rgba(62,91,58,.92)'); a.position.set(0,siteY+.25,S.sW/2+.45); labelG.add(a);
   var b=label('寬 '+fmt(S.sW)+' m',1,'rgba(62,91,58,.92)'); b.position.set(S.sL/2+.45,siteY+.25,0); labelG.add(b);
   if(S.siteType==='roof'){ var c=label('淨高 '+fmt(S.roofH)+' m',.85,'rgba(92,102,96,.92)'); c.position.set(-S.sL/2,S.roofH+.4,-S.sW/2); labelG.add(c); }
@@ -1868,10 +1957,10 @@ function swapT(sl){
 function withT(sl,fn){ swapT(sl); try{ return fn(); } finally{ swapT(sl); } }
 function withS(sl,fn){ swapS(sl); try{ return fn(); } finally{ swapS(sl); } }
 function areaCount(t){ return AREA.items.filter(function(i){return i.type===t}).length; }
-function areaLimit(t){ var n=areaCount('tent'); return AREA.LIM[t]||({person:2,chair:2,table:1,pet:1,lamp:1}[t]*n); }
+function areaLimit(t){ var n=areaCount('tent'); return areaCap(t)||({person:2,chair:2,table:1,pet:1,lamp:1}[t]*n); }
 function areaName(it){
   var n=AREA.items.filter(function(i){return i.type===it.type}).indexOf(it)+1,d='';
-  if(it.type==='tent') d=(it.owner?it.owner+'・':'')+tname(it.slot.tent); else if(it.type==='tarp') d=it.slot.tarp.name; else if(it.type==='car') d=CARS[it.car].name;
+  if(it.type==='tent') d=(it.owner?it.owner+'・':'')+tname(it.slot.tent)+(pitchAt(it.x,it.z)>=0?'・營位 '+(pitchAt(it.x,it.z)+1):''); else if(it.type==='tarp') d=it.slot.tarp.name; else if(it.type==='car') d=CARS[it.car].name;
   else if(it.type==='person') d=(it.pg==='f'?'女':'男')+' '+it.ph+' cm'+(it.po&&it.po!=='casual'?' · '+(OUTFITS.filter(function(o){ return o[0]===it.po; })[0]||['',''])[1]:''); else if(it.type==='pet') d=it.kind==='dog'?'狗':'貓';
   return ATYPE[it.type]+' '+n+(d?'（'+d+'）':'');
 }
@@ -1895,7 +1984,7 @@ function areaMake(type,c,x,z,rot){
   MOVERS['a'+it.id]={area:true,name:function(){return areaName(it)},has:function(){return true},pos:function(){return {x:it.x,z:it.z}},
     set:function(x,z){ it.x=x; it.z=z; areaPlace(it); areaFit(); areaSave(); },
     turn:function(a){ it.rot=(it.rot+a)%TAU; areaPlace(it); areaFit(); areaSave(); },
-    center:function(){ it.x=0; it.z=0; areaPlace(it); areaFit(); areaSave(); }};
+    center:function(){ var q=[0,0]; if(S.zone) q=S.zone.p.slice().sort(function(a,b){ return Math.hypot(a[0]-it.x,a[1]-it.z)-Math.hypot(b[0]-it.x,b[1]-it.z); })[0]; it.x=q[0]; it.z=q[1]; areaPlace(it); areaFit(); areaSave(); }};
   areaBuild(it); return it;
 }
 function areaCfg(it){
@@ -1933,6 +2022,8 @@ function areaRemove(it){
 }
 function areaSpot(type,c){
   var hl=S.sL/2,hw=S.sW/2,x,z;
+  if(S.zone&&type==='tent'){ var fp=freePitch(),pp=S.zone.p[fp<0?0:fp]; return {x:pp[0],z:pp[1],rot:0}; }
+  if(S.zone&&type==='car') return {x:-hl+22+areaCount('car')*5.6,z:hw+3.1,rot:0};
   if(type==='tent'){
     var t=null; TENTS.forEach(function(q){ if(q.id===c.id) t=q; }); t=t||{L:c.L||300,W:c.W||250};
     var a=t.L/200+S.margin/100,b=t.W/200+S.margin/100,others=AREA.items.filter(function(i){return i.type==='tent'});
@@ -1980,24 +2071,29 @@ function areaFit(){
     r.msgs.forEach(function(m){ probs.push('天幕 '+(k+1)+'：'+m.replace('天幕','').replace('營位','場地')); });
   });
   AREA.items.forEach(function(it){ if(it.type==='lamp') areaPlace(it); });
-  var st=$('status'),ok=!probs.length,cnt=['tent','tarp','car'].map(function(t){ return ATYPE[t]+' '+areaCount(t)+'/'+AREA.LIM[t]; }).join('、');
+  var st=$('status'),ok=!probs.length,cnt=['tent','tarp','car'].map(function(t){ return ATYPE[t]+' '+areaCount(t)+'/'+areaCap(t); }).join('、');
   st.className='status'+(ok?'':' bad')+(st.classList.contains('open')?' open':'');
   st.querySelector('.t').textContent=!tents.length?'請先加入帳篷':ok?'配置可行':'需要調整';
   var shown=probs.slice(0,4).join('；')+(probs.length>4?'；另有 '+(probs.length-4)+' 項':'');
-  st.querySelector('.d').textContent=(probs.length?shown+' · ':tents.length?'帳篷都在場地內且互不重疊 · ':'')+'包區 '+fmt(S.sL)+' × '+fmt(S.sW)+' m · '+cnt+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
+  st.querySelector('.d').textContent=(probs.length?shown+' · ':tents.length?'帳篷都在場地內且互不重疊 · ':'')+(S.zone?S.zone.camp+' '+S.zone.name+' · ':'包區 '+fmt(S.sL)+' × '+fmt(S.sW)+' m · ')+cnt+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
   areaCounts(); redraw();
 }
 /* ---- storage ---- */
 var areaSaveT=0;
 function areaSave(){ clearTimeout(areaSaveT); areaSaveT=setTimeout(function(){
-  try{ localStorage.setItem('tentPlannerArea_v1',JSON.stringify({L:S.aL,W:S.aW,k:S.cut||null,items:AREA.items.map(function(it){ return {t:it.type,x:it.x,z:it.z,r:it.rot,c:areaCfg(it)}; })})); $('areaSaved').textContent='已自動儲存在這個瀏覽器'; }
-  catch(e){ $('areaSaved').textContent='這個瀏覽器無法儲存，重新整理後配置會消失'; }
+  areaStore();
 },350); }
+function areaStore(){
+  clearTimeout(areaSaveT);
+  try{ localStorage.setItem(areaKey(),JSON.stringify({L:S.aL,W:S.aW,k:S.cut||null,items:AREA.items.map(function(it){ return {t:it.type,x:it.x,z:it.z,r:it.rot,c:areaCfg(it)}; })})); $('areaSaved').textContent='已自動儲存在這個瀏覽器'; }
+  catch(e){ $('areaSaved').textContent='這個瀏覽器無法儲存，重新整理後配置會消失'; }
+}
 function areaLoad(){
   AREA.loaded=true;
-  try{ var d=JSON.parse(localStorage.getItem('tentPlannerArea_v1')||'null'); if(!d) return;
-    S.aL=Math.min(50,Math.max(5,+d.L||20)); S.aW=Math.min(40,Math.max(5,+d.W||15)); S.sL=S.aL; S.sW=S.aW; cutSet(d.k);
-    (d.items||[]).forEach(function(q){ if(ATYPE[q.t]&&areaCount(q.t)<(AREA.LIM[q.t]||99)) areaMake(q.t,q.c,+q.x||0,+q.z||0,+q.r||0); });
+  try{ var d=JSON.parse(localStorage.getItem('tentPlannerArea_v1')||'null'); S.zone=zoneBy(localStorage.getItem('tentPlannerZone'));
+    if(d){ S.aL=Math.min(50,Math.max(5,+d.L||20)); S.aW=Math.min(40,Math.max(5,+d.W||15)); cutSet(d.k); }
+    areaSize(); if(S.zone) d=JSON.parse(localStorage.getItem(areaKey())||'null'); zoneUI(); if(!d) return;
+    areaPut(d.items);
   }catch(e){}
 }
 /* ---- share link + save image ---- */
@@ -2010,7 +2106,7 @@ function mbtn(txt,primary,fn){ var b=document.createElement('button'); b.type='b
 function b64u(s){ var by=new TextEncoder().encode(s),bin='',i; for(i=0;i<by.length;i++) bin+=String.fromCharCode(by[i]); return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unb64u(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; var bin=atob(s),by=new Uint8Array(bin.length),i; for(i=0;i<bin.length;i++) by[i]=bin.charCodeAt(i); return new TextDecoder().decode(by); }
 function r2(n){ return Math.round(n*100)/100; }
-function areaData(){ return {L:S.aL,W:S.aW,k:S.cut||undefined,items:AREA.items.map(function(it){ return {t:it.type,x:r2(it.x),z:r2(it.z),r:r2(it.rot),c:areaCfg(it)}; })}; }
+function areaData(){ return {n:S.zone?S.zone.id:undefined,L:S.aL,W:S.aW,k:S.cut||undefined,items:AREA.items.map(function(it){ return {t:it.type,x:r2(it.x),z:r2(it.z),r:r2(it.rot),c:areaCfg(it)}; })}; }
 function nn(v){ return v==null||!isFinite(+v)?null:r2(+v); }
 function cl(v,lo,hi,fb){ v=+v; return isFinite(v)?Math.min(hi,Math.max(lo,v)):fb; }
 function singleData(){
@@ -2062,20 +2158,20 @@ function shareModal(){
     var h3=document.createElement('h3'),p=document.createElement('p'),inp=document.createElement('input'),row=document.createElement('div');
     h3.textContent=ok?'已複製分享連結':'分享連結'; p.textContent=ok?'貼給朋友即可，對方打開會看到同一份配置。':'無法自動複製，請長按或全選下面這串網址手動複製。';
     inp.type='text'; inp.readOnly=true; inp.value=url; inp.setAttribute('aria-label','分享連結'); inp.style.cssText='width:100%;margin:4px 0 12px'; inp.addEventListener('focus',function(){ inp.select(); });
-    row.className='mrow'; row.appendChild(mbtn('🚶 走進營地逛逛',false,function(){ close(); var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); })); if(!isArea()) row.appendChild(mbtn('☔ 看這個配置的週末天氣',false,function(){ close(); window.open('weather.html#s='+b64u(JSON.stringify(singleData())),'_blank','noopener'); })); row.appendChild(mbtn('關閉',true,close));
+    row.className='mrow'; if(!zoneOn()) row.appendChild(mbtn('🚶 走進營地逛逛',false,function(){ close(); var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); })); if(!isArea()) row.appendChild(mbtn('☔ 看這個配置的週末天氣',false,function(){ close(); window.open('weather.html#s='+b64u(JSON.stringify(singleData())),'_blank','noopener'); })); row.appendChild(mbtn('關閉',true,close));
     c.appendChild(h3); c.appendChild(p); c.appendChild(inp); c.appendChild(row); if(!ok){ inp.focus(); inp.select(); } }); }
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function(){ show(true); },function(){ show(false); }); else show(false);
 }
 function shareUrl(){ if(!isArea()) return location.origin+location.pathname+'#s='+b64u(JSON.stringify(singleData())); var d=areaData(); d.v=1; d.g=S.siteType; d.e=S.env; d.w=S.wx; d.m=S.margin; return location.origin+location.pathname+'#a='+b64u(JSON.stringify(d)); }
 function areaReplace(d){
   if(!isArea()) setMode('area');
-  AREA.items.slice().forEach(areaRemove);
-  S.aL=Math.min(50,Math.max(5,+d.L||20)); S.aW=Math.min(40,Math.max(5,+d.W||15)); S.sL=S.aL; S.sW=S.aW; $('aL').value=S.aL; $('aW').value=S.aW; cutSet(d.k);
-  if(SITE_TYPES.some(function(x){return x.id===d.g})) S.siteType=d.g;
+  AREA.items.slice().forEach(areaRemove); S.zone=zoneBy(d.n); try{ localStorage.setItem('tentPlannerZone',S.zone?S.zone.id:''); }catch(e){}
+  S.aL=Math.min(50,Math.max(5,+d.L||20)); S.aW=Math.min(40,Math.max(5,+d.W||15)); areaSize(); zoneUI(); $('aL').value=S.aL; $('aW').value=S.aW; cutSet(d.k);
+  if(!S.zone&&SITE_TYPES.some(function(x){return x.id===d.g})) S.siteType=d.g;
   if(ENVS.some(function(x){return x.id===d.e})) S.env=d.e;
   if(WX[d.w]) S.wx=d.w;
   if(isFinite(+d.m)){ S.margin=Math.min(150,Math.max(0,Math.round(+d.m/5)*5)); $('margin').value=S.margin; $('marginV').textContent='每邊 '+S.margin+' cm'; }
-  (d.items||[]).slice(0,80).forEach(function(q){ if(q&&ATYPE[q.t]&&areaCount(q.t)<(AREA.LIM[q.t]||20)) areaMake(q.t,q.c,+q.x||0,+q.z||0,+q.r||0); });
+  areaPut(d.items);
   renderSiteUI(); renderEnvUI(); buildSite(); AREA.items.forEach(areaPlace); buildLabels(); setActive(null); fitCam(); updateFit(); areaSave();
 }
 function checkShareHash(){
@@ -2090,7 +2186,7 @@ function checkShareHash(){
   var d=null; try{ d=JSON.parse(unb64u(h.slice(3))); }catch(e){}
   try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
   if(!d||!Array.isArray(d.items)){ modal(function(c,close){ var p=document.createElement('p'); p.textContent='這個分享連結無法讀取，可能在傳送時被截斷了。請對方重新複製一次。'; c.appendChild(p); c.appendChild(mbtn('知道了',true,close)); }); return; }
-  var mine=0; try{ var o=JSON.parse(localStorage.getItem('tentPlannerArea_v1')||'null'); mine=o&&o.items?o.items.length:0; }catch(e){}
+  var mine=0; try{ var dz=zoneBy(d.n),o=JSON.parse(localStorage.getItem('tentPlannerArea_v1'+(dz?'_'+dz.id:''))||'null'); mine=o&&o.items?o.items.length:0; }catch(e){}
   if(!mine){ areaReplace(d); return; }
   modal(function(c,close){
     var h3=document.createElement('h3'),p=document.createElement('p'),row=document.createElement('div');
@@ -2107,7 +2203,7 @@ function copyShare(){
   else manual();
 }
 function saveShot(){
-  camera.clearViewOffset(); applyCam(); renderer.render(scene,camera);
+  camera.clearViewOffset(); applyCam(); fitLabels(); renderer.render(scene,camera);
   var gl=renderer.domElement,c2=document.createElement('canvas'),k=gl.width/900,bar=Math.round(64*k); c2.width=gl.width; c2.height=gl.height;
   var g=c2.getContext('2d'); g.drawImage(gl,0,0); resize();
   g.fillStyle='rgba(248,241,227,.93)'; g.fillRect(0,c2.height-bar,c2.width,bar);
@@ -2147,6 +2243,7 @@ function areaEditor(it,box){
     var oi=document.createElement('input'); oi.type='text'; oi.maxLength=16; oi.value=it.owner||''; oi.placeholder='例：大陳家 4 人'; oi.setAttribute('aria-label','這頂是誰的');
     oi.addEventListener('input',function(){ it.owner=this.value.trim().slice(0,16); ownerTag(it); var nb=box.parentNode&&box.parentNode.querySelector('.aname'); if(nb) nb.textContent=areaName(it); areaSave(); });
     box.appendChild(areaField('這頂是誰的',oi));
+    if(S.zone){ var pa=pitchAt(it.x,it.z),ps0=areaSel([['','（沒有對準營位）']].concat(S.zone.p.map(function(q,k){ return [String(k),'營位 '+(k+1)]; })),pa<0?'':String(pa),function(v){ if(v==='') return; var q=S.zone.p[+v]; it.x=q[0]; it.z=q[1]; it.rot=0; areaPlace(it); areaFit(); areaSave(); setActive('a'+it.id); }); box.appendChild(areaField('放到幾號營位',ps0)); }
     if(t.brand==='自訂'){ row(areaField('長 cm',areaNum(t.L,100,1200,5,function(v){t.L=v;done()})),areaField('寬 cm',areaNum(t.W,80,800,5,function(v){t.W=v;done()})),areaField('高 cm',areaNum(t.H,60,400,5,function(v){t.H=v;done()})));
       box.appendChild(areaField('外型',areaSel(SH,t.shape,function(v){t.shape=v;done()}))); color(t); }
     else{ var n=document.createElement('p'); n.className='note'; n.textContent=t.L+' × '+t.W+' × '+t.H+' cm'+(t.cap?' · '+t.cap:''); box.appendChild(n); }
@@ -2179,7 +2276,7 @@ function renderAreaList(){
 }
 function setMode(m){
   if(S.mode===m) return;
-  if(m==='area'){ S.sL0=S.sL; S.sW0=S.sW; S.sL=S.aL; S.sW=S.aW; } else { S.sL=S.sL0; S.sW=S.sW0; }
+  if(m==='area'){ S.sL0=S.sL; S.sW0=S.sW; S.siteType0=S.siteType; areaSize(); } else { S.sL=S.sL0; S.sW=S.sW0; if(S.zone&&S.siteType0) S.siteType=S.siteType0; }
   S.mode=m; var a=isArea();
   document.body.classList.toggle('area',a); $('mSingle').setAttribute('aria-pressed',String(!a)); $('mArea').setAttribute('aria-pressed',String(a));
   [tentG,slot2.g,tarpG,petG].forEach(function(g){ g.visible=!a; }); Object.keys(PROPS).forEach(function(k){ PROPS[k].g.visible=!a; }); AREA.g.visible=a;
@@ -2208,6 +2305,8 @@ function initAreaUI(){
   }
   ['aShape','aCutL','aCutW','aCutC'].forEach(function(id){ $(id).addEventListener('change',cutChange); });
   cutUI();
+  var zs=$('aZone'),og={}; ZONES.forEach(function(z){ if(!og[z.camp]){ og[z.camp]=document.createElement('optgroup'); og[z.camp].label=z.camp; zs.appendChild(og[z.camp]); } var o=document.createElement('option'); o.value=z.id; o.textContent=z.camp+' '+z.name+'（'+z.p.length+' 帳）'; og[z.camp].appendChild(o); });
+  zs.addEventListener('change',function(){ zonePick(this.value); }); zoneUI();
   $('areaClear').addEventListener('click',function(){ var b=this; if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='再按一次確定清除全部'; setTimeout(function(){ b.dataset.sure=''; b.textContent='全部清除'; },4000); return; }
     AREA.items.slice().forEach(areaRemove); b.dataset.sure=''; b.textContent='全部清除'; setActive(null); areaFit(); areaSave(); });
   $('mSingle').addEventListener('click',function(){ setMode('single'); }); $('mArea').addEventListener('click',function(){ setMode('area'); });
@@ -2270,6 +2369,7 @@ function extents(rot){
 function tentFit(){
   var e=extents(S.rot),sx=S.sL/2-(Math.abs(S.tx)+e[0]),sz=S.sW/2-(Math.abs(S.tz)+e[1]);
   var cb=boxCut(S.tx-e[0],S.tx+e[0],S.tz-e[1],S.tz+e[1]); if(cb) sx=Math.min(sx,-cb);
+  if(zoneOn()&&zoneRectBad(bodyRect({L:S.tent.L+S.margin*2,W:S.tent.W+S.margin*2},S.rot,S.tx,S.tz))) sx=Math.min(sx,-.1);
   var t=S.tent,roofBad=S.siteType==='roof'&&t.H/100>S.roofH,ok=sx>=-0.0005&&sz>=-0.0005&&!roofBad;
   var pegOut=0,yAx=new THREE.Vector3(0,1,0);
   ropeObjs.forEach(function(o){ var v=o.p.clone().applyAxisAngle(yAx,-S.rot),bad=Math.abs(v.x+S.tx)>S.sL/2+.001||Math.abs(v.z+S.tz)>S.sW/2+.001||inCut(v.x+S.tx,v.z+S.tz); if(bad) pegOut++; o.mat.color.setHex(bad?0xe5391f:0xffb300); o.mat.emissive.setHex(bad?0x7a1408:0x7a5200); o.disc.color.setHex(bad?0xe5391f:0xffb300); });
@@ -2350,7 +2450,7 @@ function updateFit(){
 
 /* ---------- camera ---------- */
 var cam={az:0.78,el:0.44,r:14,target:new THREE.Vector3(0,0.9,0)};
-function fitCam(){ cam.r=(camera.aspect<.75?1.5:1)*Math.max(9,Math.max(S.sL,S.sW,S.tent.L/100,S.tarp?S.tarp.L/100+2:0)*1.9+3); }
+function fitCam(){ if(cam.zn&&!zoneOn()){ cam.zn=false; cam.az=.78; cam.el=.44; } if(zoneOn()){ cam.zn=true; var pt=camera.aspect<.9; cam.az=pt?1.35:.12; cam.el=.85; cam.r=pt?150:Math.max(98,160/camera.aspect); return; } cam.r=(camera.aspect<.75?1.5:1)*Math.max(9,Math.max(S.sL,S.sW,S.tent.L/100,S.tarp?S.tarp.L/100+2:0)*1.9+3); }
 function applyCam(){
   var ce=Math.cos(cam.el);
   camera.position.set(cam.target.x+cam.r*ce*Math.sin(cam.az),cam.target.y+cam.r*Math.sin(cam.el),cam.target.z+cam.r*ce*Math.cos(cam.az));
@@ -2433,7 +2533,7 @@ canvas.addEventListener('pointermove',function(e){
     var lim=40,nx=Math.max(-lim,Math.min(lim,Math.round((g.x-dragOff.x)*20)/20)),nz=Math.max(-lim,Math.min(lim,Math.round((g.z-dragOff.z)*20)/20));
     if(MOVERS[S.active]) MOVERS[S.active].set(nx,nz);
   }else if(mode==='pinch'&&ptrs.size===2){
-    cam.r=Math.min(130,Math.max(3,pinch.r*pinch.d/pdist())); redraw();
+    cam.r=Math.min(zoneOn()?190:130,Math.max(3,pinch.r*pinch.d/pdist())); redraw();
   }
 });
 function pend(e){
@@ -2442,7 +2542,7 @@ function pend(e){
   tapAt=null; document.body.classList.remove('drag');
   ptrs.delete(e.pointerId); if(ptrs.size===0){ mode=null; canvas.classList.remove('moving'); } else if(ptrs.size===1){ mode='orbit'; var p=Array.from(ptrs.values())[0]; last.x=p.x; last.y=p.y; } }
 canvas.addEventListener('pointerup',pend); canvas.addEventListener('pointercancel',pend);
-canvas.addEventListener('wheel',function(e){ e.preventDefault(); cam.r=Math.min(130,Math.max(3,cam.r*Math.exp(e.deltaY*0.0012))); redraw(); },{passive:false});
+canvas.addEventListener('wheel',function(e){ e.preventDefault(); cam.r=Math.min(zoneOn()?190:130,Math.max(3,cam.r*Math.exp(e.deltaY*0.0012))); redraw(); },{passive:false});
 
 /* ---------- UI ---------- */
 function hex(c){ return '#'+('000000'+c.toString(16)).slice(-6); }
@@ -2649,7 +2749,7 @@ loadChar(); syncPo(); buildPerson(); initMatUI(); initTent2UI(); initPropsUI(); 
 resize(); fitCam(); updateFit(); applyTypeHash(); checkShareHash();
 (function(){ var seen=false; try{ seen=!!localStorage.getItem(GKEY); }catch(e){} if(!seen&&!location.hash) setTimeout(function(){ guide(0); },600); })();
 var lastT=0;
-(function loop(t){ if(anim){ tick(Math.min(.05,((t||0)-lastT)/1000)); dirty=true; } lastT=t||0; if(dirty){ dirty=false; applyCam(); renderer.render(scene,camera); ctxPlace(); var vt=cam.el<1.4?'俯視':'斜視',vb=$('bView'); if(vb.textContent!==vt) vb.textContent=vt; } requestAnimationFrame(loop); })();
+(function loop(t){ if(anim){ tick(Math.min(.05,((t||0)-lastT)/1000)); dirty=true; } lastT=t||0; if(dirty){ dirty=false; applyCam(); fitLabels(); renderer.render(scene,camera); ctxPlace(); var vt=cam.el<1.4?'俯視':'斜視',vb=$('bView'); if(vb.textContent!==vt) vb.textContent=vt; } requestAnimationFrame(loop); })();
 })();
 </script>
 <script>
