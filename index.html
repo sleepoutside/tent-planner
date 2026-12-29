@@ -1242,58 +1242,78 @@ function buildEnv(){
 }
 
 /* ---------- ready-made campsite zones (包區). Redrawn by hand from public info: x runs along the road, z points to the road, metres.
-   out/hole are control points of a smoothed outline (hole = a small hill hillH high, flat on top, sides HILL_S wide), p = spots where added tents land, never drawn (pl x pw = room per tent), wc = wash house, e = power, w = water, gate = where the road meets the lawn ---------- */
+   out/hole are control points of a smoothed outline (hill: H high, flat on the rectangle top = [x0,z0,x1,z1], w = how far the sides run out to the left, right, front, back), p = spots where added tents land, never drawn (pl x pw = room per tent), wc = wash house, e = power, w = water, gate = where the road meets the lawn ---------- */
 var ZONES=[
  {id:'yishi-a',camp:'逸視界',name:'A 區',L:82,W:40,pl:10,pw:7,gate:5.4,wc:[-32.9,-12.2],
-  note:'苗栗泰安，海拔約 950 公尺，草地 12 帳，中間小山丘頂可搭一帳。外形與設施位置依公開營區圖重繪，整區大小以每帳 10 × 7 公尺推估，不是營區公告。',
+  note:'苗栗泰安，海拔約 950 公尺，草地 12 帳，中間的小山丘頂可搭一帳，山丘高度依照片估約 4 公尺。外形與設施位置依公開營區圖重繪，整區大小以每帳 10 × 7 公尺推估，不是營區公告。',
   out:[[-40.8,-13],[-36.7,-18.9],[-27.5,-18.6],[-19.4,-15.4],[-7,-15.4],[5.4,-14],[14.6,-10.8],[24.8,-6.5],[38.3,-5.7],[40.5,-3],[37.3,-.6],[24.3,-2.4],[19.4,-3.7],[15.4,-2.7],[24.8,-1.1],[35.6,.5],[38.3,3.8],[35.1,7.6],[24.8,13],[10.3,17.6],[1.1,18.9],[-11.3,18.9],[-20.2,13.5],[-30.2,1.6],[-38.3,-8.1]],
-  hole:[[-14.6,-11.2],[-12.6,-4.6],[-6.6,1],[.6,2.2],[8.6,-.2],[14.1,-5.7],[9.4,-7.1],[3.4,-6.6],[-4.6,-7],[-11.2,-10.9]],hillH:1.2,
-  p:[[-22.5,-12],[-22.5,-4.5],[-12,3.5],[-12,11],[-1.5,5.75],[-1.5,13.25],[9,5],[9,12.5],[19.5,2.25],[19.5,9.75],[30,3.75],[0,-2.5],[-1.5,-11]],cap:12,
+  hill:{H:4,top:[-7,-14,8,-6.2],w:[13,12,7.5,5]},
+  p:[[-22.5,-12],[-22.5,-4.5],[-12,3.5],[-12,11],[-1.5,5.75],[-1.5,13.25],[9,5],[9,12.5],[19.5,2.25],[19.5,9.75],[30,3.75],[.5,-9.9]],cap:12,
   e:[[-26.7,5.2],[-18.5,14.3],[-8.6,18.7],[7,17.4],[17.3,15.7],[31.1,9.4],[-15,-6.6],[-9,.4],[-2.6,-7.4],[4.9,2.4],[11.1,-7.1],[36.2,-2.8]],
   w:[[-28.4,2.6],[-20.4,12.4],[-12.2,18.3],[.7,-7.3],[14.5,16.1],[28.2,11]]}
 ];
 function zoneBy(id){ return ZONES.filter(function(z){ return z.id===id; })[0]||null; }
 function zoneOn(){ return isArea()&&!!S.zone; }
 function smoothLoop(P){ var out=[],n=P.length,i,j; for(i=0;i<n;i++){ var a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n],d=P[(i+2)%n]; for(j=0;j<6;j++){ var t=j/6,q=[0,1].map(function(k){ return .5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t); }); out.push(q); } } return out; }
-function zoneGeo(){ var z=S.zone; if(!z.g){ var w=z.wc; z.g={out:smoothLoop(z.out),hole:smoothLoop(z.hole),wc:[[w[0]-3,w[1]-2],[w[0]+3,w[1]-2],[w[0]+3,w[1]+2],[w[0]-3,w[1]+2]]}; } return z.g; }
+function zoneGeo(){ var z=S.zone; if(!z.g){ var w=z.wc; z.g={out:smoothLoop(z.out),wc:[[w[0]-3,w[1]-2],[w[0]+3,w[1]-2],[w[0]+3,w[1]+2],[w[0]-3,w[1]+2]]}; } return z.g; }
 function inPoly(x,z,P){ var ins=false,i,j; for(i=0,j=P.length-1;i<P.length;j=i++){ var a=P[j],b=P[i]; if((a[1]>z)!==(b[1]>z)&&x<a[0]+(z-a[1])/(b[1]-a[1])*(b[0]-a[0])) ins=!ins; } return ins; }
-var HILL_S=1.1;
-function hillD(x,z){ var P=zoneGeo().hole,d=1e9,i,j; if(!inPoly(x,z,P)) return -1; for(i=0,j=P.length-1;i<P.length;j=i++){ var a=P[j],b=P[i],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/((dx*dx+dz*dz)||1))); d=Math.min(d,Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)); } return d; }
-function hillY(x,z){ if(!zoneOn()) return 0; var d=hillD(x,z); if(d<=0) return 0; var t=Math.min(1,d/HILL_S); return S.zone.hillH*t*t*(3-2*t); }
-function zoneOut(x,z){ var g=zoneGeo(),d; if(!inPoly(x,z,g.out)||inPoly(x,z,g.wc)) return true; d=hillD(x,z); return d>=0&&d<HILL_S-.02; }
+/* 0 on the hilltop, 1 or more off the hill, in between on the sides */
+function hillT(x,z){ var h=S.zone.hill,T=h.top,dx=x<T[0]?x-T[0]:x>T[2]?x-T[2]:0,dz=z<T[1]?z-T[1]:z>T[3]?z-T[3]:0,d=Math.hypot(dx,dz); if(!d) return 0; dx/=d; dz/=d; return d/(dx*dx*h.w[dx<0?0:1]+dz*dz*h.w[dz<0?3:2]); }
+function hillY(x,z){ if(!zoneOn()||!S.zone.hill) return 0; var t=hillT(x,z); return t>=1?0:S.zone.hill.H*(1-t*t*(3-2*t)); }
+function onSlope(x,z){ var t=S.zone.hill?hillT(x,z):2; return t>.1&&t<.92; }
+function zoneOut(x,z){ var g=zoneGeo(); return !inPoly(x,z,g.out)||inPoly(x,z,g.wc)||onSlope(x,z); }
+function slopeHit(R){ return R.some(function(a,i){ var b=R[(i+1)%4],k; for(k=0;k<10;k++) if(onSlope(a[0]+(b[0]-a[0])*k/10,a[1]+(b[1]-a[1])*k/10)) return true; return false; }); }
 function zoneRectBad(R){ /* any edge point off the lawn, or a slope / wash-house corner inside the rectangle */
   var i,k; for(i=0;i<4;i++){ var a=R[i],b=R[(i+1)%4],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.25)); for(k=0;k<n;k++) if(zoneOut(a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n)) return true; }
-  var g=zoneGeo(); return g.hole.concat(g.wc).some(function(q){ return inPoly(q[0],q[1],R); });
+  var g=zoneGeo(); return g.wc.some(function(q){ return inPoly(q[0],q[1],R); });
+}
+/* steep planted face towards the big lawn, grass ramp on the left, fence and tall trees along the back edge */
+function buildHill(z,g,rn,add,bush){
+  var h=z.hill,T=h.top,x0=T[0]-h.w[0],x1=T[2]+h.w[1],z0=T[1]-h.w[3],z1=T[3]+h.w[2],nx=Math.round((x1-x0)/.4),nz=Math.round((z1-z0)/.4),i,k,x,zz;
+  var hg=new THREE.PlaneGeometry(x1-x0,z1-z0,nx,nz); hg.rotateX(-Math.PI/2); hg.translate((x0+x1)/2,0,(z0+z1)/2);
+  var hp=hg.attributes.position,uv=hg.attributes.uv,col=[];
+  for(i=0;i<hp.count;i++){ x=hp.getX(i); zz=hp.getZ(i); var y=hillY(x,zz),e=.2,sl=Math.hypot(hillY(x+e,zz)-hillY(x-e,zz),hillY(x,zz+e)-hillY(x,zz-e))/(2*e),q=Math.max(0,Math.min(1,(sl-.42)/.35)),o=inPoly(x,zz,g.out)?1:.8;
+    hp.setY(i,y>.004?y+.03:-.08); uv.setXY(i,x/1.5,-zz/1.5); col.push((1-.5*q)*o,(1-.48*q)*o,(1-.62*q)*o); }
+  hg.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); hg.computeVertexNormals();
+  var ht=tex('grass'); ht.repeat.set(1,1);
+  var hm=add(new THREE.Mesh(hg,new THREE.MeshStandardMaterial({map:ht,vertexColors:true,roughness:1}))); hm.receiveShadow=true; hm.castShadow=true;
+  /* two low brick terraces and planting on the steep face */
+  [.3,.6].forEach(function(t){ var P=[]; for(k=0;k<=26;k++){ var a=.62+k/26*2.1,ux=Math.cos(a),uz=Math.sin(a),px=ux>0?T[2]:T[0],w=ux*ux*h.w[ux<0?0:1]+uz*uz*h.w[2]; px=ux>.35?T[2]:ux<-.35?T[0]:T[0]+(ux+.35)/.7*(T[2]-T[0]); x=px+ux*w*t; zz=T[3]+uz*w*t; P.push(new THREE.Vector3(x,hillY(x,zz)+.08,zz)); }
+    var tb=add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P),60,.1,5,false),new THREE.MeshStandardMaterial({color:0x6e5a48,roughness:.95}))); tb.castShadow=true; });
+  for(i=0;i<130;i++){ x=T[0]-5+rn()*(T[2]-T[0]+11); zz=T[3]+rn()*h.w[2]; var tt=hillT(x,zz); if(tt>.14&&tt<.82) bush(x,zz,.25+rn()*.45,hillY(x,zz)-.12); }
+  [[-9.5,-2.6],[4.5,-3.6],[11.5,-3.4]].forEach(function(q){ var tr=add(tree(false,.8+rn()*.3,rn)); tr.position.set(q[0],hillY(q[0],q[1])-.1,q[1]); });
+  [[-17.4,-7.4,.45],[-15.6,-6.2,.6]].forEach(function(q){ var rk=add(new THREE.Mesh(new THREE.DodecahedronGeometry(q[2],0),new THREE.MeshStandardMaterial({color:0xa39b8a,flatShading:true}))); rk.scale.y=.55; rk.position.set(q[0],hillY(q[0],q[1])+q[2]*.25,q[1]); rk.castShadow=true; });
+  /* tall trees and a fence behind */
+  for(i=0;i<8;i++){ x=-13+i*3.3; zz=-17.4-rn()*1.2; var bt=add(tree(false,1.7+rn()*.5,rn)); bt.position.set(x,hillY(x,zz)-.15,zz); }
+  var wd=new THREE.MeshStandardMaterial({color:0x7a6248,roughness:.9}),last=null;
+  for(i=0;i<=15;i++){ x=-19+i*2; zz=-15.9; if(!inPoly(x,zz+1.6,g.out)){ last=null; continue; } var yb=hillY(x,zz),top=new THREE.Vector3(x,yb+.95,zz); add(limb(new THREE.Vector3(x,yb-.1,zz),top,.05,.05,wd,6)).castShadow=true;
+    if(last){ add(limb(last,top,.035,.035,wd,5)); add(limb(new THREE.Vector3(last.x,last.y-.4,last.z),new THREE.Vector3(x,yb+.55,zz),.03,.03,wd,5)); } last=top; }
 }
 function buildSiteZone(type,t){
   var z=S.zone,g=zoneGeo(),i,rn=rnd(23);
   function add(o){ siteG.add(o); return o; }
   function sh(P){ var q=new THREE.Shape(); P.forEach(function(v,k){ if(k) q.lineTo(v[0],-v[1]); else q.moveTo(v[0],-v[1]); }); q.closePath(); return q; }
   function box(w,h,d,c,x,y,zz){ var m=add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.85}))); m.position.set(x,y,zz); m.castShadow=true; m.receiveShadow=true; return m; }
-  function loop(P,op){ var y=siteY+.014; add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P.map(function(v){ return new THREE.Vector3(v[0],y,v[1]); })),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:op}))); }
+  function loop(P,op){ var y=siteY+.014; add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(P.map(function(v){ var hy=hillY(v[0],v[1]); return new THREE.Vector3(v[0],y+hy+(hy?.06:0),v[1]); })),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:op}))); }
   function bush(x,zz,k,y){ var b=add(new THREE.Mesh(new THREE.IcosahedronGeometry(k,1),new THREE.MeshStandardMaterial({color:rn()>.4?0x4c7f4a:0x5e9052,flatShading:true}))); b.scale.y=.75; b.position.set(x,(y||0)+k*.55,zz); b.castShadow=true; }
   siteY=.02; t.repeat.set(1/1.5,1/1.5);
   /* lane from the road, under the lawn */
   var lt=tex('gravel'); lt.repeat.set(2,4); var ln=add(new THREE.Mesh(new THREE.PlaneGeometry(4,8),new THREE.MeshStandardMaterial({map:lt,roughness:1}))); ln.rotation.x=-Math.PI/2; ln.position.set(z.gate,.013,z.W/2-1.4); ln.receiveShadow=true;
-  var sp=sh(g.out); sp.holes.push(sh(g.hole));
+  var sp=sh(g.out);
   var lawn=add(new THREE.Mesh(new THREE.ExtrudeGeometry(sp,{depth:.02,bevelEnabled:false}),[new THREE.MeshStandardMaterial({map:t,roughness:1}),new THREE.MeshStandardMaterial({color:0x6f6a5c,roughness:1})])); lawn.rotation.x=-Math.PI/2; lawn.receiveShadow=true;
-  /* the small hill between the two lawns: flat top, room for one tent */
-  var nx=100,nz=50,hg=new THREE.PlaneGeometry(31,15.5,nx,nz); hg.rotateX(-Math.PI/2); hg.translate(-.2,0,-4.5); var hp=hg.attributes.position;
-  for(i=0;i<hp.count;i++){ var hv=hillY(hp.getX(i),hp.getZ(i)); hp.setY(i,hv>0?hv+.02:-.06); } hg.computeVertexNormals();
-  var ht=tex('grass'); ht.repeat.set(20,10); var hm=add(new THREE.Mesh(hg,new THREE.MeshStandardMaterial({map:ht,color:0xb9cf9a,roughness:1}))); hm.receiveShadow=true; hm.castShadow=true;
-  for(i=0;i<90;i++){ var bx=-15+rn()*30,bz=-12+rn()*15,bd=hillD(bx,bz); if(bd>.15&&bd<.75) bush(bx,bz,.22+rn()*.22,hillY(bx,bz)-.1); }
+  if(z.hill) buildHill(z,g,rn,add,bush);
   /* trees and bushes around the lawn */
-  for(i=0;i<70;i++){ var tx=(rn()*2-1)*(z.L/2+1),tz=(rn()*2-1)*(z.W/2-1); if(Math.abs(tx-z.gate)<4&&tz>0) continue; if(inPoly(tx,tz,g.hole)) continue;
+  for(i=0;i<70;i++){ var tx=(rn()*2-1)*(z.L/2+1),tz=(rn()*2-1)*(z.W/2-1); if(Math.abs(tx-z.gate)<4&&tz>0) continue;
     if([[0,0],[2.2,0],[-2.2,0],[0,2.2],[0,-2.2]].some(function(o){ return inPoly(tx+o[0],tz+o[1],g.out); })) continue;
-    if(i%3===0){ var tr=add(tree(rn()>.6,.9+rn()*.5,rn)); tr.position.set(tx,0,tz); } else bush(tx,tz,.35+rn()*.4); }
-  loop(g.out,.9); loop(g.hole,.35);
+    if(i%3===0){ var tr=add(tree(rn()>.6,.9+rn()*.5,rn)); tr.position.set(tx,hillY(tx,tz),tz); } else bush(tx,tz,.35+rn()*.4,hillY(tx,tz)); }
+  loop(g.out,.9);
   /* wash house */
   var w=z.wc; box(6,2.5,4,0xe9dfca,w[0],1.27,w[1]);
   var rc=new THREE.ConeGeometry(1,1.3,4,1); rc.rotateY(Math.PI/4); rc.scale(4.9,1,3.4); var rf=add(new THREE.Mesh(rc,new THREE.MeshStandardMaterial({color:0x8a5a44,roughness:.8,flatShading:true}))); rf.position.set(w[0],3.15,w[1]); rf.castShadow=true;
   box(.9,1.9,.06,0x4f7896,w[0]-1.4,.97,w[1]+2.02); box(.9,1.9,.06,0xb8565a,w[0]+1.4,.97,w[1]+2.02);
   /* power boxes and taps */
-  z.e.forEach(function(q){ box(.12,.9,.12,0x7d8683,q[0],.45,q[1]); box(.34,.4,.24,0xe0a526,q[0],.95,q[1]); });
-  z.w.forEach(function(q){ box(.12,1,.12,0x7d8683,q[0],.5,q[1]); box(.7,.16,.5,0x5f9dbf,q[0],.72,q[1]+.2); });
+  z.e.forEach(function(q){ var y=hillY(q[0],q[1]); box(.12,.9,.12,0x7d8683,q[0],y+.45,q[1]); box(.34,.4,.24,0xe0a526,q[0],y+.95,q[1]); });
+  z.w.forEach(function(q){ var y=hillY(q[0],q[1]); box(.12,1,.12,0x7d8683,q[0],y+.5,q[1]); box(.7,.16,.5,0x5f9dbf,q[0],y+.72,q[1]+.2); });
   setTimeout(snowSite,0); buildEnv();
   var shd=Math.max(z.L,z.W)/2+6; sc.left=-shd; sc.right=shd; sc.top=shd; sc.bottom=-shd; sc.updateProjectionMatrix();
 }
@@ -2062,7 +2082,7 @@ function areaFit(){
   var night=!!(WX[S.wx]||{}).night;
   tents.forEach(function(it,k){
     var sl=it.slot,r=res[k],out=[];
-    if(r.sx<0||r.sz<0) out.push('超出場地'); else if(r.pegOut) out.push(r.pegOut+' 支營釘在場地外'); if(r.roofBad) out.push('高過雨棚');
+    if(r.sx<0||r.sz<0) out.push(S.zone&&slopeHit(bodyRect({L:it.slot.tent.L+S.margin*2,W:it.slot.tent.W+S.margin*2},it.rot,it.x,it.z))?'壓到山坡':'超出場地'); else if(r.pegOut) out.push(r.pegOut+' 支營釘在場地外'); if(r.roofBad) out.push('高過雨棚');
     if(out.length) probs.push('帳篷 '+(k+1)+' '+out.join('、'));
     if(over[k]){ if(sl.outlineMat) sl.outlineMat.color.setHex(0xe5391f); if(sl.zoneMat) sl.zoneMat.color.setHex(0xe5391f); }
     if(sl.shellMat){ if(over[k]){ sl.shellMat.emissive.setHex(0xc81e0a); sl.shellMat.emissiveIntensity=.55; } else { sl.shellMat.emissive.setHex(night?0xffb060:0x000000); sl.shellMat.emissiveIntensity=night?.42:1; } }
@@ -2500,7 +2520,7 @@ function ctxPlace(){
   c.hidden=false;
   var it=isArea()?AREA.items.filter(function(i){ return 'a'+i.id===S.active; })[0]:null,q=m.pos(),t=S.active==='tent'?S.tent:S.active==='tent2'?slot2.tent:S.active==='tarp'?S.tarp:it&&it.slot&&(it.type==='tarp'?it.slot.tarp:it.slot.tent),
     r=t&&t.L?Math.max(t.L,t.W)/200:S.active==='car'||it&&it.type==='car'?2.2:.7;
-  ctxV.set(q.x+Math.sin(cam.az)*r,siteY,q.z+Math.cos(cam.az)*r).project(camera);
+  ctxV.set(q.x+Math.sin(cam.az)*r,siteY+hillY(q.x,q.z),q.z+Math.cos(cam.az)*r).project(camera);
   var w=canvas.clientWidth,h=canvas.clientHeight,lo=SEC&&!phone()?424:phone()?8:84,cw=c.offsetWidth,ch=c.offsetHeight,x=(ctxV.x+1)/2*w-cw/2,y=(1-ctxV.y)/2*h+12;
   x=Math.max(lo,Math.min(w-cw-8,x)); y=Math.max(100,Math.min(h-ch-(phone()?(SEC?8:58):104),y));
   c.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
@@ -2510,7 +2530,9 @@ function ctxPlace(){
 var ptrs=new Map(),mode=null,last={x:0,y:0},dragOff={x:0,z:0},tapAt=null,pinch={d:1,r:1};
 var ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function setRay(e){ var r=canvas.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)); ray.setFromCamera(ndc,camera); }
-function groundPt(e){ setRay(e); var p=new THREE.Vector3(); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-siteY),p)?p:null; }
+function groundPt(e){ setRay(e); var p=new THREE.Vector3();
+  if(zoneOn()&&S.zone.hill&&ray.ray.direction.y<-.02){ var o=ray.ray.origin,d=ray.ray.direction,H=S.zone.hill.H+siteY,a=(H-o.y)/d.y,b=(siteY-o.y)/d.y,i,t; for(i=0;i<=60;i++){ t=a+(b-a)*i/60; p.copy(d).multiplyScalar(t).add(o); if(p.y<=hillY(p.x,p.z)+siteY+.001) return p; } }
+  return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-siteY),p)?p:null; }
 function pdist(){ var a=Array.from(ptrs.values()); return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1; }
 canvas.addEventListener('pointerdown',function(e){
   try{canvas.setPointerCapture(e.pointerId)}catch(_){}
