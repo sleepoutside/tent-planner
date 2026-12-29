@@ -268,9 +268,10 @@ function syncTentUI(){
 function tentChanged(keepIn){ if(!keepIn){ S.inL=S.inW=null; } buildTent(); syncTentUI(); fit(); autoArrangeIfClean(); }
 function autoArrangeIfClean(){ if(ST.mats.length) autoArrange(); else sync(); }
 (function(){
-  var sel=$('tentSel'),g1=document.createElement('optgroup'),g2=document.createElement('optgroup'); g1.label='品牌帳款'; g2.label='通用帳型';
-  TENTS.forEach(function(t){ if(t.shape==='carside') return; var o=document.createElement('option'); o.value=t.id; o.textContent=t===CUSTOM?'自訂尺寸':(t.brand==='通用'?'':t.brand+' ')+t.name+'（'+t.L+' × '+t.W+'）'; (t.brand==='通用'||t===CUSTOM?g2:g1).appendChild(o); });
-  sel.appendChild(g1); sel.appendChild(g2); sel.value=ST.tent.id;
+  var sel=$('tentSel'),g={};
+  TENTS.forEach(function(t){ if(t.shape==='carside') return; var k=t===CUSTOM?'自訂':t.brand==='通用'?'通用帳型':t.brand; if(!g[k]){ g[k]=document.createElement('optgroup'); g[k].label=k; sel.appendChild(g[k]); }
+    var o=document.createElement('option'); o.value=t.id; o.textContent=t===CUSTOM?'自訂尺寸':t.name+'（'+t.L+' × '+t.W+'）'; g[k].appendChild(o); });
+  sel.value=ST.tent.id;
   sel.addEventListener('change',function(){ ST.tent=TENTS.filter(function(t){ return t.id===sel.value; })[0]||TENTS[1]; tentChanged(); });
   $('cL').value=CUSTOM.L; $('cW').value=CUSTOM.W; $('cH').value=CUSTOM.H; $('cShape').value=CUSTOM.shape;
   ['cL','cW','cH','cShape'].forEach(function(id){ $(id).addEventListener('change',function(){ CUSTOM.L=num($('cL'),100,1200,CUSTOM.L); CUSTOM.W=num($('cW'),80,800,CUSTOM.W); CUSTOM.H=num($('cH'),60,400,CUSTOM.H); CUSTOM.shape=$('cShape').value; $('cL').value=CUSTOM.L; $('cW').value=CUSTOM.W; $('cH').value=CUSTOM.H; tentChanged(); }); });
