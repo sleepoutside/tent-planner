@@ -29,14 +29,42 @@
     font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
     background:var(--paper);color:var(--ink);font-size:14px;line-height:1.45;
   }
-  .app{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;height:100dvh}
-  .panel{background:var(--panel);overflow-y:auto;padding:18px 16px 24px;border-color:var(--line);border-style:solid;border-width:0}
-  .panel.left{border-right-width:1px}
-  .panel.right{border-left-width:1px}
+  .app{height:100dvh}
+  [hidden]{display:none!important}
+  .m-only{display:none!important}
+  .rail{position:fixed;left:12px;top:12px;bottom:12px;width:62px;z-index:7;display:flex;flex-direction:column;gap:4px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 18px rgba(50,40,22,.14)}
+  .rb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;padding:4px 0;font:inherit;font-size:12px;font-weight:600;color:var(--accent);background:none;border:0;border-radius:11px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .rb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .rb:hover{background:var(--accent-soft)}
+  .rb[aria-expanded=true]{background:var(--accent);color:#fff}
+  .rhelp{margin-top:auto}
+  .panel{position:fixed;left:84px;top:12px;bottom:12px;width:330px;z-index:6;display:flex;flex-direction:column;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 34px rgba(40,32,18,.22)}
+  .ph{flex:none;display:flex;align-items:center;gap:8px;padding:10px 8px 8px 16px;border-bottom:1px solid var(--line)}
+  .ph b{flex:1;font-size:16px;color:var(--accent)}
+  .px{width:36px;height:36px;font:inherit;color:var(--muted);background:none;border:0;border-radius:9px;cursor:pointer}
+  .px:hover{background:var(--accent-soft)}
+  .grab{display:none}
+  .pb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 16px 24px}
+  .sec>h2:first-child,.sec>.single-only:first-child>h2:first-child,body.area .sec[data-s=gear]>.area-only>h2:first-child{margin-top:4px}
+  .subs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 12px;padding:3px;border-radius:11px;background:var(--accent-soft)}
+  .subs button{font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:0;border-radius:8px;padding:7px 2px;cursor:pointer;white-space:nowrap}
+  .subs button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(50,40,22,.18)}
+  .menu-b{position:absolute;top:10px;right:104px;z-index:4;height:40px;padding:0 16px;font:inherit;font-weight:600;color:var(--accent);background:rgba(248,241,227,.94);border:1px solid #d6cca8;border-radius:999px;cursor:pointer;box-shadow:0 2px 8px rgba(45,42,32,.15)}
+  .more-pop{position:absolute;top:58px;right:12px;z-index:9;width:320px;background:rgba(248,241,227,.98);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 28px rgba(50,40,22,.22)}
+  .mp-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .mp-links a{display:flex;flex-direction:column;justify-content:center;min-height:54px;padding:5px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #d6cca8;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;line-height:1.3;word-break:keep-all}
+  .mp-links a small{font-weight:500;font-size:11px;color:var(--muted)}
+  .mp-links a:hover{background:var(--accent);color:#fff} .mp-links a:hover small{color:#e7e2c9}
+  .mp-tools{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
+  .mp-tools button{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px;cursor:pointer}
+  .ctx{position:absolute;left:0;top:0;z-index:4;display:flex;gap:4px;padding:5px;background:rgba(248,241,227,.97);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(50,40,22,.24)}
+  .ctx button{font:inherit;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:8px;padding:8px 10px;cursor:pointer;white-space:nowrap}
+  .ctx .actsel{width:auto;max-width:130px;font-weight:600;padding:6px}
+  body.drag .ctx{visibility:hidden}
   h1{font-size:15px;margin:0 0 2px;letter-spacing:.02em}
   h2{font-size:12px;margin:20px 0 8px;color:var(--muted);font-weight:600;letter-spacing:.08em}
   .sub{color:var(--muted);font-size:12px;margin:0 0 12px}
-  input[type=search],input[type=number],select{
+  input[type=search],input[type=number],input[type=text],select{
     width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;
   }
   input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -47,7 +75,7 @@
   }
   .tent:hover{border-color:#b9b29d}
   .tent[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
-  body.xmas .panel.left::before{content:'';display:block;height:6px;margin:-2px 0 10px;border-radius:3px;background:repeating-linear-gradient(90deg,#b8322b 0 14px,#f4efe2 14px 18px,#3e5b3a 18px 32px,#f4efe2 32px 36px)}
+  body.xmas .sec[data-s=tent]::before{content:'';display:block;height:6px;margin:-2px 0 10px;border-radius:3px;background:repeating-linear-gradient(90deg,#b8322b 0 14px,#f4efe2 14px 18px,#3e5b3a 18px 32px,#f4efe2 32px 36px)}
   .charbtn{flex-basis:100%;grid-column:1/-1;margin-top:6px;min-height:38px;border-radius:10px;border:1.5px solid var(--fire);background:#fbeee0;color:#a8531f;font:inherit;font-weight:700;cursor:pointer}
   .charbtn:hover{background:#f7e0cb}
   .tent.tcustom{background:#fbeee0;border:1.5px dashed var(--fire)}
@@ -83,21 +111,25 @@
   input[type=range]{width:100%;accent-color:var(--accent)}
   .rng{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
   .rng b{color:var(--ink);font-variant-numeric:tabular-nums}
-  .stage{position:relative;min-width:0;min-height:0;background:#dfe8e2}
+  .stage{position:relative;height:100%;background:#dfe8e2}
   canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
   canvas.moving{cursor:grabbing}
   .status{
-    position:absolute;top:52px;left:14px;right:14px;margin:auto;max-width:560px;
+    position:absolute;top:60px;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 200px));z-index:2;cursor:pointer;
     background:rgba(248,241,227,.94);border:1px solid var(--line);border-left:5px solid var(--accent);
-    border-radius:10px;padding:9px 13px;box-shadow:0 4px 18px rgba(50,40,22,.12);
+    border-radius:10px;padding:8px 30px 8px 13px;box-shadow:0 4px 18px rgba(50,40,22,.12);
   }
+  .status::after{content:"▾";position:absolute;right:11px;top:9px;font-size:11px;color:var(--muted)}
+  .status.open::after{content:"▴"}
+  .status:not(.open){display:flex;gap:10px;align-items:baseline}
+  .status:not(.open) .t{flex:none}
+  .status:not(.open) .d{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .status.bad{border-left-color:var(--warn);background:rgba(248,228,220,.96)}
   .status .t{font-weight:700}
   .status .d{font-size:12px;color:var(--muted);margin-top:1px;font-variant-numeric:tabular-nums}
   .status.bad .t{color:var(--warn)}
   .tools{position:absolute;bottom:14px;left:0;right:0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 10px}
   .tools button{background:rgba(248,241,227,.95);box-shadow:0 2px 10px rgba(50,40,22,.12)}
-  .tools .actsel{width:auto;max-width:150px;font-weight:600;padding:7px 8px;background:rgba(248,241,227,.95);box-shadow:0 2px 10px rgba(50,40,22,.12)}
   .actsel[hidden]{display:none}
   .act{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 2px 10px rgba(50,40,22,.12)}
   .act[hidden]{display:none}
@@ -105,8 +137,7 @@
   .tools .act button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:600}
   .note a{color:var(--accent)}
   .linkbtn{font:inherit;font-size:12px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
-  .hint{text-shadow:0 0 3px #f8f1e3,0 0 3px #f8f1e3,0 0 6px #f8f1e3;position:absolute;bottom:60px;left:340px;right:20px;text-align:center;font-size:12px;color:#4d5a52;pointer-events:none}
-  .credit{position:absolute;left:14px;bottom:58px;font-size:12px;font-weight:600;letter-spacing:.04em;color:#2d2a20;background:rgba(248,241,227,.9);border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+  .credit{position:absolute;left:86px;bottom:14px;font-size:12px;font-weight:600;letter-spacing:.04em;color:#2d2a20;background:rgba(248,241,227,.9);border:1px solid var(--line);border-radius:999px;padding:4px 11px}
   .credit span,.credit-p span{font-weight:400;color:var(--muted);margin-left:4px}
   .credit .views,.credit-p .views{color:var(--ink);font-weight:600;margin-left:8px;padding-left:8px;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
   .credit .copyr,.credit-p .copyr{margin-left:0;font-size:11px;letter-spacing:0}
@@ -122,12 +153,6 @@
   .modal .card h3{margin:0 0 6px;font-size:16px}
   .modal .card p{margin:0 0 12px}
   .modal .card img{display:block;max-width:100%;max-height:62vh;border-radius:8px;margin:0 auto 12px;border:1px solid var(--line)}
-  .navcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
-  .navcards a{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:58px;padding:8px 6px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #d6cca8;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;line-height:1.3}
-  .navcards a small{font-weight:500;font-size:11px;color:var(--muted)}
-  .navcards a:last-child:nth-child(odd){grid-column:1/-1}
-  .navcards a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
-  .navcards a:hover small{color:#e7e2c9}
   .src{font-size:12px;color:var(--muted);margin-top:16px}
   .src a{color:var(--accent)}
   .note{font-size:12px;color:var(--muted);margin:8px 0 0}
@@ -150,18 +175,21 @@
   .aitem.on .aname{font-weight:700}
   .aacts{display:flex;gap:6px;margin-top:10px}
   .aacts .danger{color:var(--warn);border-color:#e2b9ab;margin-left:auto}
-  .dock{display:contents}
-  .ui-hide-m{display:none}
-  body.ui-off .ui-hide-m{display:none!important}
+  @media (min-width: 901px){
+    body.dr .modebar,body.dr .status,body.dr .tools,body.dr .guide{left:calc(50% + 207px)}
+    body.dr .tools{right:auto;transform:translateX(-50%)}
+    body.dr .status{width:min(520px,calc(100% - 440px))}
+    body.dr .credit{left:428px}
+    body.dr.xs .modebar{left:428px;transform:none}
+  }
+  @media (min-width: 901px) and (max-width: 1360px){ .credit{bottom:58px} }
   .ui-back{display:none;position:absolute;top:10px;right:10px;z-index:9;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:rgba(248,241,227,.72);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;backdrop-filter:blur(4px)}
   .ui-back:hover{background:rgba(248,241,227,.95)}
-  body.ui-off .app{grid-template-columns:minmax(0,1fr)}
-  body.ui-off .panel,body.ui-off .modebar,body.ui-off .status,body.ui-off .hint,body.ui-off .guide,body.ui-off .tools,body.ui-off .quick,body.ui-off .more-pop{display:none!important}
+  body.ui-off .rail,body.ui-off .panel,body.ui-off .modebar,body.ui-off .status,body.ui-off .guide,body.ui-off .tools,body.ui-off .menu-b,body.ui-off .ctx,body.ui-off .more-pop{display:none!important}
   body.ui-off .ui-back{display:block}
+  body.ui-off .credit{left:14px;bottom:14px}
   :root{--fire:#c4672c}
   .panel{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .25 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
-  .panel h1{color:var(--accent)}
-  .panel h1::after{content:"";display:block;width:30px;height:3px;border-radius:2px;background:var(--fire);margin-top:4px}
   .guide{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);z-index:8;width:min(400px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px 12px;box-shadow:0 12px 36px rgba(40,32,18,.28)}
   .guide[hidden]{display:none}
   .g-step{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.08em}
@@ -177,61 +205,44 @@
   .guide-hi{outline:3px solid #f2b233!important;outline-offset:3px;border-radius:12px;animation:guidePulse 1.4s ease-in-out infinite}
   @keyframes guidePulse{50%{outline-color:rgba(242,178,51,.35)}}
   @media (prefers-reduced-motion: reduce){ .guide-hi{animation:none} }
-  .quick,.sheet-x,.more-pop,.m-only{display:none}
-  .act button[hidden]{display:none}
   @media (max-width: 900px){
+    :root{--rail:calc(56px + env(safe-area-inset-bottom));--sh:40vh}
+    @supports (height:1dvh){ :root{--sh:40dvh} }
     html,body{overflow:hidden;touch-action:pan-x pan-y}
-    .app{display:block;height:100dvh}
-    .stage{position:fixed;inset:0;height:auto}
-    .panel{position:fixed;left:0;right:0;bottom:0;z-index:6;height:58vh;height:58dvh;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;
-      border-width:0;border-radius:16px 16px 0 0;box-shadow:0 -10px 34px rgba(40,32,18,.3);padding:0 16px calc(24px + env(safe-area-inset-bottom))}
-    .panel.open{display:block}
-    body.sheet-open .stage{bottom:58vh;bottom:58dvh}
-    body.sheet-open .dock{display:none}
-    .sheet-x{display:block;position:sticky;top:0;z-index:2;width:calc(100% + 32px);margin:0 -16px 10px;padding:10px 16px;font:inherit;font-weight:600;color:var(--ink);
-      background:var(--panel);border:0;border-bottom:1px solid var(--line);text-align:center;cursor:pointer}
-    .status{top:46px;left:8px;right:8px;padding:7px 10px}
+    .m-only{display:block!important} .d-only{display:none!important}
+    .stage{position:fixed;left:0;right:0;top:0;bottom:var(--rail);height:auto}
+    body.dr .stage{bottom:calc(var(--rail) + var(--sh))}
+    body.dr .tools,body.dr .credit{display:none}
+    .rail{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--rail);flex-direction:row;gap:2px;padding:3px 6px calc(3px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:0;box-shadow:0 -3px 14px rgba(50,40,22,.12)}
+    .rb{flex:1 1 0;min-height:0;gap:0}
+    .rhelp{display:none}
+    .panel{left:0;right:0;top:auto;bottom:var(--rail);width:auto;height:var(--sh);border-width:1px 0 0;border-radius:16px 16px 0 0;box-shadow:0 -8px 26px rgba(40,32,18,.22)}
+    .panel.tall{height:calc(100vh - var(--rail) - 56px)}
+    @supports (height:1dvh){ .panel.tall{height:calc(100dvh - var(--rail) - 56px)} }
+    .ph{position:relative;padding:9px 6px 1px 16px;touch-action:none;cursor:grab}
+    .grab{display:block;position:absolute;left:50%;top:0;width:120px;height:26px;margin-left:-60px;background:none;border:0;padding:0;cursor:grab;touch-action:none}
+    .grab::before{content:"";display:block;width:44px;height:5px;margin:-12px auto 0;border-radius:3px;background:#bdb08e}
+    .px{width:44px;height:38px}
+    .pb{padding-bottom:20px}
+    .subs button{padding:9px 2px}
+    input[type=search],input[type=number],input[type=text],select{font-size:16px}
     .modebar{top:8px}
-    .status .d{font-size:11px}
-    .hint,.credit-p{display:none}
-    .dock{display:flex;flex-direction:column;align-items:center;gap:6px;position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));padding:0 8px;pointer-events:none}
-    .dock>*{pointer-events:auto}
-    .credit{position:static;order:1;font-size:11px;padding:3px 9px}
-    .quick{display:flex;order:2;gap:6px;max-width:100%}
-    .quick button{display:flex;align-items:center;gap:7px;min-width:0;font:inherit;font-weight:600;color:var(--ink);background:rgba(248,241,227,.96);
-      border:1px solid var(--line);border-radius:999px;padding:8px 13px;box-shadow:0 2px 10px rgba(50,40,22,.16);cursor:pointer}
-    .quick .qlink{flex:none;display:flex;align-items:center;font-weight:600;color:#fff;background:var(--accent);border-radius:999px;padding:8px 13px;text-decoration:none;box-shadow:0 2px 10px rgba(50,40,22,.16)}
-    .quick button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .quick .dot{flex:none;width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2)}
-    .quick button::after{content:"▴";font-size:10px;color:var(--muted)}
-    .tools{position:static;order:3;padding:0;flex-wrap:nowrap;max-width:100%}
-    .tools button{padding:7px 10px;white-space:nowrap}
-    .tools .actsel{max-width:118px}
-    #bTop,#bPersp,#bShot,#bShare,#bHelp{display:none}
-    #bHide{display:none}
-    .ui-hide-m{display:block;position:absolute;top:8px;right:8px;z-index:4;font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:rgba(248,241,227,.85);border:1px solid var(--line);border-radius:999px;padding:5px 10px;cursor:pointer}
+    .menu-b{top:8px;right:8px;width:44px;height:36px;padding:0;font-size:20px;line-height:1}
+    .more-pop{top:50px;right:8px;width:min(340px,calc(100% - 16px))}
+    .mp-links{grid-template-columns:repeat(3,minmax(0,1fr))} .mp-links a{font-size:13px;min-height:50px} .mp-links a small{font-size:10px}
+    .mp-tools{grid-template-columns:repeat(2,1fr)}
+    .status{top:50px;left:8px;right:8px;width:auto;transform:none}
+    .status .d{font-size:12px}
+    .tools{left:auto;right:8px;bottom:8px;padding:0}
+    .tools button{padding:9px 14px}
+    .ctx button{padding:10px 11px} .ctx .actsel{max-width:112px;font-size:14px}
+    .credit{left:8px;bottom:8px;max-width:calc(100% - 84px);font-size:10px;line-height:1.35;letter-spacing:0;padding:3px 8px;border-color:transparent;background:rgba(248,241,227,.78)}
+    .credit .copyr{font-size:10px;margin:0} .credit .views{margin-left:5px;padding-left:5px}
+    body.ui-off .stage{bottom:0}
+    body.ui-off .credit{left:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
     .ui-back{top:8px;right:8px}
-    .tools .m-only{display:inline-block}
-    .guide{bottom:calc(150px + env(safe-area-inset-bottom));padding:11px 13px 10px}
+    .guide{bottom:60px;padding:11px 13px 10px}
     .guide h2{font-size:16px} .guide p{font-size:13px;margin-bottom:8px}
-    .credit{order:4}
-    .mp-links a{word-break:keep-all}
-    .quick{width:100%;justify-content:center}
-    .quick button{flex:1 1 0;max-width:46%}
-    .quick .qmore{flex:none;max-width:none;justify-content:center;color:#fff;background:var(--fire);border-color:var(--fire)}
-    .quick .qmore::after{content:"▾";color:#fbe6d6}
-    .quick .qmore[aria-expanded=true]::after{content:"▴"}
-    .more-pop{display:block;order:1;width:100%;max-width:420px;background:rgba(248,241,227,.98);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 28px rgba(50,40,22,.22)}
-    .more-pop[hidden]{display:none}
-    .mp-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-    .mp-links a{display:flex;flex-direction:column;justify-content:center;min-height:50px;padding:5px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #d6cca8;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;line-height:1.3}
-    .mp-links a small{font-weight:500;font-size:10px;color:var(--muted)}
-    .mp-tools{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:8px}
-    .mp-tools button{font:inherit;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px;cursor:pointer}
-    .status{cursor:pointer;padding-right:28px}
-    .status::after{content:"▾";position:absolute;right:11px;top:8px;font-size:11px;color:var(--muted)}
-    .status.open::after{content:"▴"}
-    .status:not(.open) .d{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
   }
   .fb-link{color:inherit;text-decoration:underline;text-decoration-color:rgba(62,91,58,.45);text-underline-offset:3px}.fb-link:hover{color:#3e5b3a;text-decoration-color:currentColor}
 </style>
@@ -255,11 +266,21 @@
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
 <div class="app">
 
-  <aside class="panel left" aria-label="帳篷">
-    <button type="button" class="sheet-x">收合 ▾</button>
-    <nav class="navcards" aria-label="其他頁面"><a href="home.html">首頁<small>全部工具</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="tarps.html">天幕搭法<small>八種搭法</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="sleep.html">帳內睡鋪<small>睡得下幾人</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></nav>
+  <nav class="rail" aria-label="設定分類">
+    <button type="button" class="rb" id="r_tent" data-sec="tent" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 3 19h18L12 5Zm0 0-1.5-2M12 5l1.5-2M12 12l-4 7h8l-4-7Z"/></svg><span>帳篷</span></button>
+    <button type="button" class="rb" id="r_site" data-sec="site" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4M8 12h8M12 8v8"/></svg><span>營位</span></button>
+    <button type="button" class="rb" id="r_env" data-sec="env" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.8v1.4M2.8 9h1.4M4.6 4.6l1 1M13.4 4.6l-1 1M9.5 20h8a3.3 3.3 0 0 0 .4-6.6 4.8 4.8 0 0 0-9-.6A3.7 3.7 0 0 0 9.500 20Z"/></svg><span>環境</span></button>
+    <button type="button" class="rb" id="r_gear" data-sec="gear" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2.500-1L8 6.500h8L18.500 11l2.500 1v4h-2.200M8.800 16h6.400M5.500 11h13"/><circle cx="7" cy="16.500" r="1.800"/><circle cx="17" cy="16.500" r="1.800"/></svg><span>配件</span></button>
+    <button type="button" class="rb" id="r_view" data-sec="view" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="2.800"/></svg><span>顯示</span></button>
+    <button type="button" class="rb rhelp" id="bHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.600 2.600 0 1 1 3.600 2.400c-.8.400-1.100.9-1.100 1.800M12 16.800v.2"/></svg><span>教學</span></button>
+  </nav>
+  <aside class="panel" id="drawer" aria-label="設定" hidden>
+    <div class="ph" id="dhead"><button type="button" class="grab" id="grab" aria-label="拉高選單"></button><b id="secT"></b><button type="button" class="px" id="px" aria-label="收起選單">✕</button></div>
+    <div class="pb" id="pb">
+    <section class="sec" data-s="tent" hidden>
     <div class="single-only">
-    <h1>帳篷</h1>
+    <div class="subs" role="group" aria-label="帳篷分類"><button type="button" data-to="main" aria-pressed="true">帳篷</button><button type="button" data-to="t2" aria-pressed="false">第 2 頂</button><button type="button" data-to="tarp" aria-pressed="false">天幕</button><button type="button" data-to="mat" aria-pressed="false">睡鋪</button></div>
+    <div data-sub="main">
     <p class="sub">選一頂帳篷，尺寸為原廠公布的搭設外尺寸。</p>
     <input type="search" id="q" placeholder="搜尋品牌或型號" aria-label="搜尋品牌或型號">
     <div class="tent-list" id="tentList"></div>
@@ -284,14 +305,10 @@
       </div>
     </div>
     <p class="src" id="srcLine"></p>
-    <h1 style="margin-top:22px">帳內睡鋪</h1>
-    <p class="sub">看第 1 頂帳篷的內帳排得下幾張床墊。想混搭不同尺寸、自己拖著排，請到 <a href="sleep.html">帳內睡鋪模擬 →</a></p>
-    <div class="row"><label class="f"><span>床墊</span><select id="matSel" aria-label="床墊尺寸"></select></label><label class="f"><span>數量</span><input type="number" id="matN" min="1" max="12" step="1" value="2"></label></div>
-    <div id="matBox" style="display:none">
-      <div class="row" style="margin-top:8px"><label class="f"><span>內帳長 cm</span><input type="number" id="inL" min="100" max="1200" step="5"></label><label class="f"><span>內帳寬 cm</span><input type="number" id="inW" min="60" max="800" step="5"></label></div>
-      <p class="note" id="matInfo"></p>
+    <p class="note">資訊僅供參考，請依官方資訊為準。</p>
+    <p class="note">3D 外型是依結構類型做的通用造型（營柱、門窗、營繩），長寬高為原廠數字，不是該型號的複刻。</p>
     </div>
-    <h1 style="margin-top:22px">第 2 頂帳篷</h1>
+    <div data-sub="t2" hidden>
     <p class="sub">同一個營位再搭一頂，可各自拖曳與旋轉。</p>
     <select id="tent2Sel" aria-label="第 2 頂帳篷"></select>
     <div class="custom" id="custom2Box">
@@ -309,8 +326,9 @@
       <div class="f" style="margin-top:8px"><span>顏色</span><div class="sw" id="c2Sw"></div></div>
     </div>
     <p class="note" id="tent2Info"></p>
-    <h1 style="margin-top:22px">天幕</h1>
-    <p class="sub">可和帳篷一起擺，直接拖曳移動；下方按鈕可切換要旋轉的對象。</p>
+    </div>
+    <div data-sub="tarp" hidden>
+    <p class="sub">可和帳篷一起擺，直接拖曳移動；點一下天幕可以旋轉。</p>
     <select id="tarpSel" aria-label="天幕"></select>
     <div class="custom" id="tarpBox">
       <div class="row3">
@@ -329,31 +347,22 @@
       <div class="rng"><span>150</span><button type="button" id="tarpHReset" class="linkbtn">還原預設高度</button><span>320</span></div>
     </div>
     <div class="f" id="tarpColBox" style="display:none;margin-top:8px"><span>顏色</span><div class="sw" id="tSw"></div></div>
-    <h1 style="margin-top:22px">分享</h1>
-    <p class="sub">把目前的配置變成連結，對方打開就看到同一個畫面。</p>
-    <div class="mrow"><button type="button" id="sShare" class="pbtn">複製分享連結</button><button type="button" id="sShot" class="pbtn ghost">存成圖片</button></div>
-    <p class="credit-p" style="margin-top:18px"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> <span>*非營利使用</span><span class="views"></span><br><span class="copyr">版權所有，未經授權請勿重製，侵權必究。</span></p>
-    <p class="note">資訊僅供參考，請依官方資訊為準。</p>
-    <p class="note">3D 外型是依結構類型做的通用造型（營柱、門窗、營繩），長寬高為原廠數字，不是該型號的複刻。</p>
+    </div>
+    <div data-sub="mat" hidden>
+    <p class="sub">看第 1 頂帳篷的內帳排得下幾張床墊。想混搭不同尺寸、自己拖著排，請到 <a href="sleep.html">帳內睡鋪模擬 →</a></p>
+    <div class="row"><label class="f"><span>床墊</span><select id="matSel" aria-label="床墊尺寸"></select></label><label class="f"><span>數量</span><input type="number" id="matN" min="1" max="12" step="1" value="2"></label></div>
+    <div id="matBox" style="display:none">
+      <div class="row" style="margin-top:8px"><label class="f"><span>內帳長 cm</span><input type="number" id="inL" min="100" max="1200" step="5"></label><label class="f"><span>內帳寬 cm</span><input type="number" id="inW" min="60" max="800" step="5"></label></div>
+      <p class="note" id="matInfo"></p>
+    </div>
+    </div>
     </div>
     <div class="area-only">
-      <h1>包區包場</h1>
-      <p class="sub">在右邊設定場地大小，再逐一加入帳篷、天幕與設備。物件都可以直接拖曳。</p>
+      <p class="sub">先到「營位」設定場地大小，再加入帳篷和天幕；車輛、人物與桌椅在「配件」。物件都可以直接拖曳。</p>
       <h2>加入帳篷 <b id="ac_tent" class="cnt"></b></h2>
       <div class="addrow"><select id="aTent" aria-label="要加入的帳篷"></select><button type="button" id="ab_tent">加入</button></div>
       <h2>加入天幕 <b id="ac_tarp" class="cnt"></b></h2>
       <div class="addrow"><select id="aTarp" aria-label="要加入的天幕"></select><button type="button" id="ab_tarp">加入</button></div>
-      <h2>加入車輛 <b id="ac_car" class="cnt"></b></h2>
-      <div class="addrow"><select id="aCar" aria-label="要加入的車型"></select><button type="button" id="ab_car">加入</button></div>
-      <h2>加入設備</h2>
-      <div class="addgrid">
-        <button type="button" id="ab_person">＋人物 <b id="ac_person" class="cnt"></b></button>
-        <button type="button" id="ab_chair">＋椅子 <b id="ac_chair" class="cnt"></b></button>
-        <button type="button" id="ab_table">＋桌子 <b id="ac_table" class="cnt"></b></button>
-        <button type="button" id="ab_pet">＋寵物 <b id="ac_pet" class="cnt"></b></button>
-        <button type="button" id="ab_lamp">＋汽化燈 <b id="ac_lamp" class="cnt"></b></button>
-      </div>
-      <p class="note">上限：帳篷 10 頂、天幕 3 張、車 10 輛；每頂帳篷可配 2 人、2 椅、1 桌、1 寵物、1 燈。</p>
       <h2 id="areaListH">已放置</h2>
       <div id="areaList"></div>
       <button type="button" id="areaClear" class="linkbtn" style="margin-top:12px">全部清除</button>
@@ -365,50 +374,8 @@
       <p class="note" id="areaSaved"></p>
       <p class="note">資訊僅供參考，請依官方資訊為準。</p>
     </div>
-  </aside>
-
-  <main class="stage">
-    <canvas id="c" aria-label="3D 搭設預覽，可拖曳旋轉視角、拖曳帳篷移動位置"></canvas>
-    <div class="modebar" role="group" aria-label="模式"><button type="button" id="mSingle" aria-pressed="true">單一營位</button><button type="button" id="mArea" aria-pressed="false">包區包場</button></div>
-    <div class="status" id="status" role="status" aria-live="polite"><div class="t"></div><div class="d"></div></div>
-    <div class="hint">拖曳空白處旋轉視角 · 滾輪縮放 · 畫面上的物件都可直接拖曳</div>
-    <div class="dock">
-    <div class="quick"><button type="button" id="qTent" aria-label="展開帳篷與天幕選項"><i class="dot" id="qDot"></i><span id="qTentT"></span></button><button type="button" id="qSite" aria-label="展開營位與環境選項"><span id="qSiteT"></span></button><button type="button" id="qMore" class="qmore" aria-expanded="false" aria-controls="morePop">更多</button></div>
-    <div class="tools">
-      <select id="actSel" class="actsel" aria-label="要移動或旋轉的對象" hidden></select>
-      <button type="button" id="bRot">轉 90°</button>
-      <button type="button" id="bRot15">轉 15°</button>
-      <button type="button" id="bCenter">置中</button>
-      <button type="button" id="bTop">俯視</button>
-      <button type="button" id="bPersp">斜視</button>
-      <button type="button" id="bView" class="m-only">俯視</button>
-      <button type="button" id="bShot">存圖</button>
-      <button type="button" id="bShare">分享</button>
-      <button type="button" id="bHelp">教學</button>
-      <button type="button" id="bHide" aria-label="隱藏所有按鈕">隱藏按鈕</button>
-    </div>
-    <div class="more-pop" id="morePop" hidden>
-      <div class="mp-links"><a href="home.html">首頁<small>全部工具</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="tarps.html">天幕搭法<small>八種搭法</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="sleep.html">帳內睡鋪<small>睡得下幾人</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></div>
-      <div class="mp-tools"><button type="button" id="mShot">存成圖片</button><button type="button" id="mShare">分享配置</button><button type="button" id="mHelp">使用教學</button></div>
-    </div>
-    <div class="credit"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> <span>*非營利使用</span><span class="views" aria-live="polite"></span><span class="copyr">版權所有，未經授權請勿重製，侵權必究。</span></div>
-    </div>
-    <div class="guide" id="guide" role="dialog" aria-modal="false" aria-labelledby="gTitle" hidden>
-      <div class="g-step" id="gStep"></div>
-      <h2 id="gTitle"></h2>
-      <p id="gText"></p>
-      <div class="g-row"><button type="button" id="gSkip" class="g-ghost">略過</button><span class="g-dots" id="gDots" aria-hidden="true"></span><button type="button" id="gPrev" class="g-ghost">上一步</button><button type="button" id="gNext" class="g-pri">下一步</button></div>
-      <a class="g-home" href="home.html">先看看全部工具 →</a>
-    </div>
-    <button type="button" class="ui-hide-m" id="bHideM" aria-label="隱藏所有按鈕">隱藏</button>
-    <button type="button" class="ui-back" id="uiBack" aria-label="顯示所有按鈕">顯示按鈕</button>
-    <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
-  </main>
-
-  <aside class="panel right" aria-label="營位">
-    <button type="button" class="sheet-x">收合 ▾</button>
-    <h1>營位</h1>
-    <p class="sub">選營位地面與大小，再選營區環境和天氣。</p>
+    </section>
+    <section class="sec" data-s="site" hidden>
     <h2>營位地面</h2>
     <div class="seg" id="siteTypes"></div>
     <div class="single-only">
@@ -437,6 +404,8 @@
       <input type="range" id="roofH" min="2" max="4" step="0.1" value="2.8" aria-label="雨棚淨高">
       <div class="rng"><span>2 m</span><b id="roofHv">2.8 m</b><span>4 m</span></div>
     </div>
+    </section>
+    <section class="sec" data-s="env" hidden>
     <h2>營區環境</h2>
     <div class="chips" id="envs"></div>
     <h2>天氣／時段</h2>
@@ -445,6 +414,8 @@
     <input type="range" id="margin" min="0" max="150" step="5" value="50" aria-label="營繩預留距離">
     <div class="rng"><span>0</span><b id="marginV">每邊 50 cm</b><span>150</span></div>
     <p class="note">原廠尺寸不含營繩。橘色是營繩，黃色地帶是營繩與營釘佔用的範圍，會一起檢查是否超出營位；營釘落在營位外會變紅。設為 0 則只看帳體。</p>
+    </section>
+    <section class="sec" data-s="gear" hidden>
     <div class="single-only">
     <h2>車輛</h2>
     <select id="car" aria-label="車型"><option value="none">不顯示</option><option value="hatch">小型車（約 4.0 m）</option><option value="sedan">轎車（約 4.7 m）</option><option value="suv" selected>休旅車（約 4.6 m）</option><option value="van">MPV（約 4.8 m）</option><option value="pickup">皮卡（約 5.3 m）</option></select>
@@ -458,7 +429,22 @@
     <h2>桌椅與燈</h2>
     <div id="propsUI"></div>
     </div>
-    <h2>顯示</h2>
+    <div class="area-only">
+      <h2>加入車輛 <b id="ac_car" class="cnt"></b></h2>
+      <div class="addrow"><select id="aCar" aria-label="要加入的車型"></select><button type="button" id="ab_car">加入</button></div>
+      <h2>加入設備</h2>
+      <div class="addgrid">
+        <button type="button" id="ab_person">＋人物 <b id="ac_person" class="cnt"></b></button>
+        <button type="button" id="ab_chair">＋椅子 <b id="ac_chair" class="cnt"></b></button>
+        <button type="button" id="ab_table">＋桌子 <b id="ac_table" class="cnt"></b></button>
+        <button type="button" id="ab_pet">＋寵物 <b id="ac_pet" class="cnt"></b></button>
+        <button type="button" id="ab_lamp">＋汽化燈 <b id="ac_lamp" class="cnt"></b></button>
+      </div>
+      <p class="note">上限：帳篷 10 頂、天幕 3 張、車 10 輛；每頂帳篷可配 2 人、2 椅、1 桌、1 寵物、1 燈。</p>
+      <p class="note">加入後的物件，在「帳篷」的「已放置」清單裡修改或刪除。</p>
+    </div>
+    </section>
+    <section class="sec" data-s="view" hidden>
     <label class="check"><input type="checkbox" id="xray"> 透視外帳（看內帳位置）</label>
     <label class="check"><input type="checkbox" id="ropes" checked> 營繩與營釘</label>
     <div class="single-only">
@@ -472,7 +458,42 @@
     </div>
     </div>
     <label class="check"><input type="checkbox" id="labels" checked> 尺寸標示</label>
+    </section>
+    </div>
   </aside>
+
+  <main class="stage">
+    <canvas id="c" aria-label="3D 搭設預覽，可拖曳旋轉視角、拖曳帳篷移動位置"></canvas>
+    <div class="modebar" role="group" aria-label="模式"><button type="button" id="mSingle" aria-pressed="true">單一營位</button><button type="button" id="mArea" aria-pressed="false">包區包場</button></div>
+    <div class="status" id="status" role="status" aria-live="polite" tabindex="0" title="點一下看詳情"><div class="t"></div><div class="d"></div></div>
+    <button type="button" class="menu-b" id="bMenu" aria-expanded="false" aria-controls="morePop" aria-label="工具選單"><span class="d-only">工具 ▾</span><span class="m-only" aria-hidden="true">⋯</span></button>
+    <div class="more-pop" id="morePop" hidden>
+      <div class="mp-links"><a href="home.html">首頁<small>全部工具</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="tarps.html">天幕搭法<small>八種搭法</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="sleep.html">帳內睡鋪<small>睡得下幾人</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></div>
+      <div class="mp-tools"><button type="button" id="mShot" class="m-only">存成圖片</button><button type="button" id="mShare" class="m-only">分享配置</button><button type="button" id="mHelp" class="m-only">使用教學</button><button type="button" id="bHide">隱藏按鈕</button></div>
+    </div>
+    <div class="ctx" id="ctx" role="group" aria-label="調整選到的物件" hidden>
+      <select id="actSel" class="actsel" aria-label="要移動或旋轉的對象" hidden></select>
+      <button type="button" id="bRot">轉 90°</button>
+      <button type="button" id="bRot15">轉 15°</button>
+      <button type="button" id="bCenter">置中</button>
+    </div>
+    <div class="tools">
+      <button type="button" id="bView">俯視</button>
+      <button type="button" id="bShot" class="d-only">存圖</button>
+      <button type="button" id="bShare" class="d-only">分享</button>
+    </div>
+    <div class="credit"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> <span>*非營利使用</span><span class="views" aria-live="polite"></span><span class="copyr">版權所有，未經授權請勿重製，侵權必究。</span></div>
+    <div class="guide" id="guide" role="dialog" aria-modal="false" aria-labelledby="gTitle" hidden>
+      <div class="g-step" id="gStep"></div>
+      <h2 id="gTitle"></h2>
+      <p id="gText"></p>
+      <div class="g-row"><button type="button" id="gSkip" class="g-ghost">略過</button><span class="g-dots" id="gDots" aria-hidden="true"></span><button type="button" id="gPrev" class="g-ghost">上一步</button><button type="button" id="gNext" class="g-pri">下一步</button></div>
+      <a class="g-home" href="home.html">先看看全部工具 →</a>
+    </div>
+    <button type="button" class="ui-back" id="uiBack" aria-label="顯示所有按鈕">顯示按鈕</button>
+    <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
+  </main>
+
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1671,8 +1692,8 @@ function setActive(a){
   if(!avail(a)){ a=null; Object.keys(MOVERS).forEach(function(k){ if(a===null&&avail(k)) a=k; }); if(!isArea()) a='tent'; }
   S.active=a;
   var sel=$('actSel'),n=0; sel.textContent='';
-  Object.keys(MOVERS).forEach(function(k){ if(!avail(k)) return; n++; var m=MOVERS[k],o=document.createElement('option'); o.value=k; o.textContent='操作：'+(k==='tent'&&slot2.tent?'帳篷 1':typeof m.name==='function'?m.name():m.name); sel.appendChild(o); });
-  if(a) sel.value=a; sel.hidden=n<2;
+  Object.keys(MOVERS).forEach(function(k){ if(!avail(k)) return; n++; var m=MOVERS[k],o=document.createElement('option'); o.value=k; o.textContent=(k==='tent'&&slot2.tent?'帳篷 1':typeof m.name==='function'?m.name():m.name); sel.appendChild(o); });
+  if(a) sel.value=a; else ctxShow(false); sel.hidden=n<2;
   if(isArea()) renderAreaList();
 }
 function pick(){
@@ -1877,7 +1898,7 @@ function areaSpot(type,c){
 }
 function areaAdd(type,c){
   if(areaCount(type)>=areaLimit(type)) return null;
-  var p=areaSpot(type,c||{}),it=areaMake(type,c,p.x,p.z,p.rot||0); setActive('a'+it.id); areaFit(); areaSave(); return it;
+  var p=areaSpot(type,c||{}),it=areaMake(type,c,p.x,p.z,p.rot||0); setActive('a'+it.id); ctxShow(true); areaFit(); areaSave(); return it;
 }
 /* ---- checks ---- */
 function areaFit(){
@@ -1903,8 +1924,7 @@ function areaFit(){
   st.className='status'+(ok?'':' bad')+(st.classList.contains('open')?' open':'');
   st.querySelector('.t').textContent=!tents.length?'請先加入帳篷':ok?'配置可行':'需要調整';
   var shown=probs.slice(0,4).join('；')+(probs.length>4?'；另有 '+(probs.length-4)+' 項':'');
-  st.querySelector('.d').textContent='包區 '+fmt(S.sL)+' × '+fmt(S.sW)+' m · '+cnt+(probs.length?' · '+shown:tents.length?' · 所有帳篷都在場地內且互不重疊':'')+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
-  $('qDot').style.background='#3e5b3a'; $('qTentT').textContent='帳篷 '+tents.length+' 頂 · 加入／編輯'; $('qSiteT').textContent=fmt(S.sL)+' × '+fmt(S.sW)+' m 場地';
+  st.querySelector('.d').textContent=(probs.length?shown+' · ':tents.length?'帳篷都在場地內且互不重疊 · ':'')+'包區 '+fmt(S.sL)+' × '+fmt(S.sW)+' m · '+cnt+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
   areaCounts(); redraw();
 }
 /* ---- storage ---- */
@@ -2027,9 +2047,9 @@ function copyShare(){
   else manual();
 }
 function saveShot(){
-  applyCam(); renderer.render(scene,camera);
+  camera.clearViewOffset(); applyCam(); renderer.render(scene,camera);
   var gl=renderer.domElement,c2=document.createElement('canvas'),k=gl.width/900,bar=Math.round(64*k); c2.width=gl.width; c2.height=gl.height;
-  var g=c2.getContext('2d'); g.drawImage(gl,0,0);
+  var g=c2.getContext('2d'); g.drawImage(gl,0,0); resize();
   g.fillStyle='rgba(248,241,227,.93)'; g.fillRect(0,c2.height-bar,c2.width,bar);
   var st=$('status'),l1=st.querySelector('.t').textContent+'｜'+st.querySelector('.d').textContent,fam='-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',pad=Math.round(14*k);
   g.fillStyle='#2d2a20'; g.textBaseline='middle'; g.font='600 '+Math.round(15*k)+'px '+fam;
@@ -2084,7 +2104,7 @@ function renderAreaList(){
   $('areaListH').textContent='已放置（'+AREA.items.length+'）';
   AREA.items.forEach(function(it){
     var on=S.active==='a'+it.id,wrap=document.createElement('div'),b=document.createElement('button'); wrap.className='aitem'+(on?' on':'');
-    b.type='button'; b.className='aname'; b.textContent=areaName(it); b.setAttribute('aria-pressed',String(on)); b.addEventListener('click',function(){ setActive('a'+it.id); redraw(); }); wrap.appendChild(b); root.appendChild(wrap);
+    b.type='button'; b.className='aname'; b.textContent=areaName(it); b.setAttribute('aria-pressed',String(on)); b.addEventListener('click',function(){ setActive('a'+it.id); ctxShow(true); redraw(); }); wrap.appendChild(b); root.appendChild(wrap);
     if(on){
       var ed=document.createElement('div'); wrap.appendChild(ed); areaEditor(it,ed);
       var acts=document.createElement('div'); acts.className='aacts';
@@ -2156,7 +2176,7 @@ function initTent2UI(){
     if(slot2.tent===CUSTOM2){ info(); buildTent(); updateFit(); }
   }); });
   swatches('c2Sw',CUSTOM2,function(){ if(slot2.tent===CUSTOM2){ buildTent(); updateFit(); } });
-  $('actSel').addEventListener('change',function(){ setActive(this.value); });
+  $('actSel').addEventListener('change',function(){ setActive(this.value); redraw(); });
   var pc=$('petCoat'); COATS.forEach(function(c){ var o=document.createElement('option'); o.value=c.id; o.textContent=c.name; pc.appendChild(o); });
   ['petKind','petCoat','petSize'].forEach(function(id){ $(id).addEventListener('change',function(){
     S.petKind=$('petKind').value; S.petCoat=$('petCoat').value; S.petSize=$('petSize').value; $('petBox').style.display=S.petKind==='none'?'none':'grid';
@@ -2258,13 +2278,12 @@ function updateFit(){
     tp.msgs.forEach(function(x){ msg.push(x); });
     if(!b&&(sx<0||sz<0)&&!roofBad){
       var e0=extents(S.rot),fitC=S.sL/2>=e0[0]&&S.sW/2>=e0[1],e9=extents(S.rot+Math.PI/2),fit9=S.sL/2>=e9[0]&&S.sW/2>=e9[1];
-      if(fitC&&(S.tx||S.tz)) msg.push('按「置中」即可放下'); else if(fit9) msg.push('轉 90° 可放下');
+      if(fitC&&(S.tx||S.tz)) msg.push('點帳篷按「置中」即可放下'); else if(fit9) msg.push('點帳篷按「轉 90°」可放下');
     }
   }
-  $('qDot').style.background=hex(t.color); $('qTentT').textContent=(t.id==='custom'?'自訂帳篷':t.name)+(b?' ＋帳2':'')+(S.tarp?' ＋天幕':''); $('qSiteT').textContent=fmt(S.sL)+' × '+fmt(S.sW)+' m '+typeName;
   var fc=fireCheck(); fc.msgs.forEach(function(x){ msg.push(x); }); if(fc.lvl===2){ st.className='status bad'+(st.classList.contains('open')?' open':''); if(ok) T.textContent='放得下，但離火太近'; }
   var mc=matCheck(); if(mc.msg) msg.push(mc.msg); if(mc.bad){ st.className='status bad'+(st.classList.contains('open')?' open':''); if(ok&&fc.lvl<2) T.textContent='營位放得下，但睡鋪排不下'; }
-  D.textContent=head+' · '+msg.join('，')+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
+  D.textContent=msg.join('，')+' · '+head+(S.margin>0?'（含每邊 '+S.margin+' cm 營繩預留）':'');
   if(isSnow()) D.textContent+='。雪天提醒：天幕上的積雪要常撥掉，營釘換成雪釘，帳內不可燒炭或用焚火台取暖。';
   redraw();
 }
@@ -2279,23 +2298,56 @@ function applyCam(){
 }
 function resize(){
   var w=canvas.clientWidth,h=canvas.clientHeight; if(!w||!h) return;
-  renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); redraw();
+  renderer.setSize(w,h,false); camera.aspect=w/h;
+  /* desktop: the drawer floats over the 3D view, so shift the picture to the centre of what is still visible */
+  if(SEC&&!phone()&&!document.body.classList.contains('ui-off')) camera.setViewOffset(w,h,-207,0,w,h); else camera.clearViewOffset();
+  document.body.classList.toggle('xs',w<1240); camera.updateProjectionMatrix(); redraw();
 }
 if(window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement); else window.addEventListener('resize',resize);
 
-/* ---------- mobile sheets ---------- */
-function sheet(w){
-  var l=document.querySelector('.panel.left'),r=document.querySelector('.panel.right'),lo=w==='l'&&!l.classList.contains('open'),ro=w==='r'&&!r.classList.contains('open');
-  l.classList.toggle('open',lo); r.classList.toggle('open',ro);
-  var was=document.body.classList.contains('sheet-open'); document.body.classList.toggle('sheet-open',lo||ro);
-  if(was!==(lo||ro)) setTimeout(function(){ resize(); fitCam(); redraw(); },40);
+/* ---------- settings drawer: left side on desktop, bottom sheet on phones ---------- */
+var SEC='',DKEY='tentPlannerDrawer',SECT={tent:'帳篷',site:'營位',env:'環境',gear:'配件',view:'顯示'};
+function each(q,f){ Array.prototype.forEach.call(document.querySelectorAll(q),f); }
+function openSec(k,keep){
+  var was=!!SEC,dr=$('drawer'); SEC=SECT[k]?k:'';
+  dr.hidden=!SEC; document.body.classList.toggle('dr',!!SEC);
+  each('.rb[data-sec]',function(b){ b.setAttribute('aria-expanded',String(b.dataset.sec===SEC)); });
+  if(SEC){ $('secT').textContent=SECT[SEC]; each('.sec',function(s){ s.hidden=s.dataset.s!==SEC; }); $('pb').scrollTop=0; } else tall(false);
+  if(!keep&&!phone()) try{ localStorage.setItem(DKEY,SEC||'-'); }catch(e){}
+  if(was!==!!SEC){ resize(); if(phone()) fitCam(); redraw(); }
 }
-$('qTent').addEventListener('click',function(){ sheet('l'); });
-$('qSite').addEventListener('click',function(){ sheet('r'); });
-Array.prototype.forEach.call(document.querySelectorAll('.sheet-x'),function(b){ b.addEventListener('click',function(){ sheet(null); }); });
+function openSub(k){ each('[data-sub]',function(d){ d.hidden=d.dataset.sub!==k; }); each('.subs button',function(b){ b.setAttribute('aria-pressed',String(b.dataset.to===k)); }); $('pb').scrollTop=0; }
+function tall(v){ var d=$('drawer'); d.style.height=''; d.classList.toggle('tall',v); $('grab').setAttribute('aria-label',v?'縮回選單':'拉高選單'); }
+each('.rb[data-sec]',function(b){ b.addEventListener('click',function(){ openSec(SEC===b.dataset.sec?'':b.dataset.sec); }); });
+each('.subs button',function(b){ b.addEventListener('click',function(){ openSub(b.dataset.to); }); });
+$('px').addEventListener('click',function(){ var b=$('r_'+SEC); openSec(''); if(b) b.focus({preventScroll:true}); });
+(function(){ /* phones: drag the header up for a taller sheet, down to shrink or close; a tap on the handle toggles */
+  var ph=$('dhead'),d=$('drawer'),y0=0,h0=0,on=false,mv=false,skip=false;
+  ph.addEventListener('pointerdown',function(e){ if(!phone()||e.target===$('px')) return; on=true; mv=false; y0=e.clientY; h0=d.offsetHeight; try{ ph.setPointerCapture(e.pointerId); }catch(_){} });
+  ph.addEventListener('pointermove',function(e){ if(!on) return; var dy=y0-e.clientY; if(Math.abs(dy)>5) mv=true; if(mv) d.style.height=Math.max(60,Math.min(innerHeight-110,h0+dy))+'px'; });
+  function end(){ if(!on) return; on=false; skip=true; setTimeout(function(){ skip=false; },350);
+    if(!mv){ tall(!d.classList.contains('tall')); return; }
+    var r=d.offsetHeight/innerHeight,up=d.offsetHeight>h0; if(r<.27) openSec(''); else tall(up?r>.46:r>.68); }
+  ph.addEventListener('pointerup',end); ph.addEventListener('pointercancel',end);
+  $('grab').addEventListener('click',function(){ if(!skip) tall(!d.classList.contains('tall')); });
+})();
+
+/* ---------- turn / centre buttons that appear next to the picked object ---------- */
+var ctxOn=false,ctxV=new THREE.Vector3();
+function ctxShow(v){ ctxOn=!!v; if(!v) $('ctx').hidden=true; redraw(); }
+function ctxPlace(){
+  var m=MOVERS[S.active],c=$('ctx'); if(!ctxOn||!m||!avail(S.active)){ c.hidden=true; return; }
+  c.hidden=false;
+  var it=isArea()?AREA.items.filter(function(i){ return 'a'+i.id===S.active; })[0]:null,q=m.pos(),t=S.active==='tent'?S.tent:S.active==='tent2'?slot2.tent:S.active==='tarp'?S.tarp:it&&it.slot&&(it.type==='tarp'?it.slot.tarp:it.slot.tent),
+    r=t&&t.L?Math.max(t.L,t.W)/200:S.active==='car'||it&&it.type==='car'?2.2:.7;
+  ctxV.set(q.x+Math.sin(cam.az)*r,siteY,q.z+Math.cos(cam.az)*r).project(camera);
+  var w=canvas.clientWidth,h=canvas.clientHeight,lo=SEC&&!phone()?424:phone()?8:84,cw=c.offsetWidth,ch=c.offsetHeight,x=(ctxV.x+1)/2*w-cw/2,y=(1-ctxV.y)/2*h+12;
+  x=Math.max(lo,Math.min(w-cw-8,x)); y=Math.max(100,Math.min(h-ch-(phone()?(SEC?8:58):104),y));
+  c.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
+}
 
 /* ---------- pointer ---------- */
-var ptrs=new Map(),mode=null,last={x:0,y:0},dragOff={x:0,z:0},pinch={d:1,r:1};
+var ptrs=new Map(),mode=null,last={x:0,y:0},dragOff={x:0,z:0},tapAt=null,pinch={d:1,r:1};
 var ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function setRay(e){ var r=canvas.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)); ray.setFromCamera(ndc,camera); }
 function groundPt(e){ setRay(e); var p=new THREE.Vector3(); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-siteY),p)?p:null; }
@@ -2304,11 +2356,11 @@ canvas.addEventListener('pointerdown',function(e){
   try{canvas.setPointerCapture(e.pointerId)}catch(_){}
   ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===1){
-    sheet(null); setRay(e); var pk=pick();
-    if(pk){ var g=groundPt(e); setActive(pk); var ap=MOVERS[S.active].pos(); if(g){ mode='drag'; dragOff.x=g.x-ap.x; dragOff.z=g.z-ap.z; } else mode='orbit'; }
+    tapAt={x:e.clientX,y:e.clientY,hit:false}; setRay(e); var pk=pick();
+    if(pk){ var g=groundPt(e); tapAt.hit=true; setActive(pk); ctxShow(true); document.body.classList.add('drag'); var ap=MOVERS[S.active].pos(); if(g){ mode='drag'; dragOff.x=g.x-ap.x; dragOff.z=g.z-ap.z; } else mode='orbit'; }
     else mode='orbit';
     last.x=e.clientX; last.y=e.clientY; canvas.classList.add('moving');
-  }else if(ptrs.size===2){ mode='pinch'; pinch.d=pdist(); pinch.r=cam.r; }
+  }else if(ptrs.size===2){ tapAt=null; mode='pinch'; pinch.d=pdist(); pinch.r=cam.r; }
 });
 canvas.addEventListener('pointermove',function(e){
   if(!ptrs.has(e.pointerId)) return;
@@ -2324,7 +2376,11 @@ canvas.addEventListener('pointermove',function(e){
     cam.r=Math.min(130,Math.max(3,pinch.r*pinch.d/pdist())); redraw();
   }
 });
-function pend(e){ ptrs.delete(e.pointerId); if(ptrs.size===0){ mode=null; canvas.classList.remove('moving'); } else if(ptrs.size===1){ mode='orbit'; var p=Array.from(ptrs.values())[0]; last.x=p.x; last.y=p.y; } }
+function pend(e){
+  /* a tap on empty ground (not a drag) puts the buttons away; on phones it also closes the sheet */
+  if(tapAt&&!tapAt.hit&&e.type==='pointerup'&&Math.hypot(e.clientX-tapAt.x,e.clientY-tapAt.y)<7){ if(ctxOn) ctxShow(false); else if(phone()) openSec(''); }
+  tapAt=null; document.body.classList.remove('drag');
+  ptrs.delete(e.pointerId); if(ptrs.size===0){ mode=null; canvas.classList.remove('moving'); } else if(ptrs.size===1){ mode='orbit'; var p=Array.from(ptrs.values())[0]; last.x=p.x; last.y=p.y; } }
 canvas.addEventListener('pointerup',pend); canvas.addEventListener('pointercancel',pend);
 canvas.addEventListener('wheel',function(e){ e.preventDefault(); cam.r=Math.min(130,Math.max(3,cam.r*Math.exp(e.deltaY*0.0012))); redraw(); },{passive:false});
 
@@ -2419,15 +2475,15 @@ function turn(a){ if(MOVERS[S.active]) MOVERS[S.active].turn(a); }
 $('bRot').addEventListener('click',function(){ turn(Math.PI/2); });
 $('bRot15').addEventListener('click',function(){ turn(Math.PI/12); });
 $('bCenter').addEventListener('click',function(){ if(MOVERS[S.active]) MOVERS[S.active].center(); });
-$('bTop').addEventListener('click',function(){ cam.el=1.56; cam.az=0; redraw(); });
-$('bView').addEventListener('click',function(){ var top=this.textContent==='俯視'; $(top?'bTop':'bPersp').click(); this.textContent=top?'斜視':'俯視'; });
-(function(){ var mb=$('qMore'),mp=$('morePop');
+$('bView').addEventListener('click',function(){ if(cam.el<1.4){ cam.el=1.56; cam.az=0; } else { cam.el=0.44; cam.az=0.78; fitCam(); } redraw(); });
+(function(){ var mb=$('bMenu'),mp=$('morePop');
   function setMore(v){ mp.hidden=!v; mb.setAttribute('aria-expanded',String(v)); }
   mb.addEventListener('click',function(e){ e.stopPropagation(); setMore(mp.hidden); });
-  document.addEventListener('pointerdown',function(e){ if(!mp.hidden&&!mp.contains(e.target)&&e.target!==mb) setMore(false); });
+  document.addEventListener('pointerdown',function(e){ if(!mp.hidden&&!mp.contains(e.target)&&!mb.contains(e.target)) setMore(false); });
   $('mShot').addEventListener('click',function(){ setMore(false); $('bShot').click(); });
   $('mShare').addEventListener('click',function(){ setMore(false); $('bShare').click(); });
   $('status').addEventListener('click',function(){ this.classList.toggle('open'); });
+  $('status').addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); this.classList.toggle('open'); } });
   $('mHelp').addEventListener('click',function(){ setMore(false); guide(0); });
 })();
 /* ---------- keep the phone page from zooming: a pinch that lands on a button or card would zoom the whole page instead of the 3D view ---------- */
@@ -2436,9 +2492,9 @@ $('bView').addEventListener('click',function(){ var top=this.textContent==='俯�
 var GKEY='tentPlannerGuide_v1',gAt=-1,gHi=null;
 function phone(){ return window.matchMedia('(max-width: 900px)').matches; }
 var GSTEPS=[
-  {t:'選一頂帳篷',d:'左邊清單點一頂帳篷，可以搜尋品牌型號，最下面還能自訂尺寸。',m:'點左下的帳篷按鈕，選一頂帳篷，或自訂尺寸。',el:'#tentList',me:'#qTent'},
-  {t:'設定營位',d:'右邊選營位的大小和地面，也可以加天幕、車子、桌椅和焚火台。',m:'點營位按鈕，設定大小和地面；天幕、車子、桌椅也在選單裡。',el:'.panel.right',me:'#qSite'},
-  {t:'拖拖看',d:'直接拖帳篷移動、拖空白處轉視角。上方卡片會即時告訴你放不放得下。',m:'用手指拖帳篷移動、拖空白處轉視角。上方卡片會即時告訴你放不放得下。',el:'#status',me:'#status'}
+  {t:'選一頂帳篷',d:'左邊點「帳篷」打開清單，可以搜尋品牌型號，最下面還能自訂尺寸。再點一次就收起來。',m:'點下面的「帳篷」，選一頂或自訂尺寸。選單上緣往上拉可以變高。',el:'#r_tent',me:'#r_tent',sec:'tent'},
+  {t:'設定營位',d:'「營位」選大小和地面，「環境」換天氣，車子、寵物和桌椅在「配件」。',m:'「營位」選大小和地面，「環境」換天氣，車子、寵物和桌椅在「配件」。',el:'#r_site',me:'#r_site',sec:'site'},
+  {t:'拖拖看',d:'直接拖帳篷移動，點一下帳篷會出現旋轉按鈕；拖空白處轉視角。上方卡片會即時告訴你放不放得下。',m:'用手指拖帳篷移動，點一下會出現旋轉按鈕；拖空白處轉視角。上方卡片會即時告訴你放不放得下。',el:'#status',me:'#status'}
 ];
 function gClear(){ if(gHi){ gHi.classList.remove('guide-hi'); gHi=null; } }
 function guide(i){
@@ -2448,6 +2504,7 @@ function guide(i){
   $('gStep').textContent='第 '+(i+1)+' 步，共 '+GSTEPS.length+' 步'; $('gTitle').textContent=s.t; $('gText').textContent=m?s.m:s.d;
   $('gPrev').hidden=i===0; $('gNext').textContent=i===GSTEPS.length-1?'開始搭':'下一步';
   var dots=$('gDots'); dots.textContent=''; GSTEPS.forEach(function(_,k){ var e=document.createElement('i'); if(k===i) e.className='on'; dots.appendChild(e); });
+  if(!m&&s.sec) openSec(s.sec,true); else if(m) openSec('');
   gHi=document.querySelector(m?s.me:s.el); if(gHi) gHi.classList.add('guide-hi');
   if(!phone()) $('gNext').focus({preventScroll:true});
 }
@@ -2456,15 +2513,14 @@ $('gPrev').addEventListener('click',function(){ guide(gAt-1); });
 $('gSkip').addEventListener('click',function(){ guide(-1); });
 $('bHelp').addEventListener('click',function(){ guide(0); });
 /* ---------- hide every button for a clean view; the credit stays ---------- */
-function setUI(on){ document.body.classList.toggle('ui-off',!on); if(!on){ guide(-1); try{ $('morePop').hidden=true; $('qMore').setAttribute('aria-expanded','false'); }catch(e){} }
-  (on?(window.matchMedia('(max-width: 900px)').matches?$('bHideM'):$('bHide')):$('uiBack')).focus({preventScroll:true}); setTimeout(function(){ resize(); redraw(); },0); }
+function setUI(on){ document.body.classList.toggle('ui-off',!on); if(!on){ guide(-1); ctxShow(false); $('morePop').hidden=true; $('bMenu').setAttribute('aria-expanded','false'); if(phone()) openSec(''); }
+  (on?$('bMenu'):$('uiBack')).focus({preventScroll:true}); setTimeout(function(){ resize(); redraw(); },0); }
 $('bHide').addEventListener('click',function(){ setUI(false); });
-$('bHideM').addEventListener('click',function(){ setUI(false); });
 $('uiBack').addEventListener('click',function(){ setUI(true); });
 document.addEventListener('keydown',function(e){ var t=e.target&&e.target.tagName; if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA') return;
-  if(e.key==='Escape'&&document.body.classList.contains('ui-off')) setUI(true); else if((e.key==='h'||e.key==='H')&&!e.metaKey&&!e.ctrlKey&&!e.altKey) setUI(document.body.classList.contains('ui-off')); });
-document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&gAt>=0) guide(-1); });
-$('bPersp').addEventListener('click',function(){ cam.el=0.44; cam.az=0.78; fitCam(); redraw(); });
+  if(e.key==='Escape'&&document.body.classList.contains('ui-off')){ e.stopImmediatePropagation(); setUI(true); } else if((e.key==='h'||e.key==='H')&&!e.metaKey&&!e.ctrlKey&&!e.altKey) setUI(document.body.classList.contains('ui-off')); });
+document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||$('modal').classList.contains('on')||document.body.classList.contains('ui-off')) return;
+  if(gAt>=0) guide(-1); else if(!$('morePop').hidden){ $('morePop').hidden=true; $('bMenu').setAttribute('aria-expanded','false'); $('bMenu').focus(); } else if(SEC){ var b=$('r_'+SEC),inn=$('drawer').contains(document.activeElement); openSec(''); if(inn) b.focus({preventScroll:true}); } });
 
 /* ---------- page views (Abacus); a dash until a number arrives. GoatCounter still records visits for the owner's dashboard. ---------- */
 (function(){
@@ -2488,7 +2544,7 @@ function applyTypeHash(){
     var d=S.tent.L/200+tc.L/200-.6,c=Math.round((d+tc.L/200-S.tent.L/200)/2*20)/20,sizes=[[S.sL,S.sW],[8,8],[10,8],[12,8],[12,10],[14,10],[15,12]],i;
     S.tx=-c; S.tz=0; S.ttx=Math.round((d-c)*20)/20; S.ttz=0; S.trot=0;
     for(i=0;i<sizes.length;i++){ if(sizes[i][0]<S.sL||sizes[i][1]<S.sW) continue; S.sL=sizes[i][0]; S.sW=sizes[i][1]; $('sL').value=S.sL; $('sW').value=S.sW; siteChanged(); placeTent(); placeTarp(); updateFit(); if(!/bad/.test($('status').className)) break; }
-    setActive('tarp'); fitCam(); return;
+    openSub('tarp'); setActive('tarp'); fitCam(); return;
   }
   var mt=/^#type-([A-Za-z]+)$/.exec(location.hash||''),q=mt&&TYPE_PRESET[mt[1]]; if(!q) return;
   if(isArea()) setMode('single');
@@ -2501,13 +2557,15 @@ function applyTypeHash(){
   renderSw(); renderTents(); syncCustom(); siteChanged(); buildTent(); setActive('tent'); fitCam(); updateFit();
 }
 window.addEventListener('hashchange',function(){ applyTypeHash(); checkShareHash(); });
-$('areaShare').addEventListener('click',copyShare); $('areaWalk').addEventListener('click',function(){ var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); }); $('areaShot').addEventListener('click',saveShot); $('bShot').addEventListener('click',saveShot); $('bShare').addEventListener('click',shareModal); $('sShare').addEventListener('click',shareModal); $('sShot').addEventListener('click',saveShot);
+$('areaShare').addEventListener('click',copyShare); $('areaWalk').addEventListener('click',function(){ var u=shareUrl(); window.open('wander.html'+u.slice(u.indexOf('#')),'_blank','noopener'); }); $('areaShot').addEventListener('click',saveShot); $('bShot').addEventListener('click',saveShot); $('bShare').addEventListener('click',shareModal);
 
 /* ---------- go ---------- */
-loadChar(); syncPo(); buildPerson(); initMatUI(); initTent2UI(); initPropsUI(); initAreaUI(); initTarpUI(); renderTents(); syncCustom(); renderSiteUI(); renderEnvUI(); buildSite(); buildTent(); buildLabels(); resize(); fitCam(); updateFit(); applyTypeHash(); checkShareHash();
+loadChar(); syncPo(); buildPerson(); initMatUI(); initTent2UI(); initPropsUI(); initAreaUI(); initTarpUI(); renderTents(); syncCustom(); renderSiteUI(); renderEnvUI(); buildSite(); buildTent(); buildLabels();
+(function(){ var k='tent'; try{ k=localStorage.getItem(DKEY)||'tent'; }catch(e){} if(!phone()) openSec(k,true); })();
+resize(); fitCam(); updateFit(); applyTypeHash(); checkShareHash();
 (function(){ var seen=false; try{ seen=!!localStorage.getItem(GKEY); }catch(e){} if(!seen&&!location.hash) setTimeout(function(){ guide(0); },600); })();
 var lastT=0;
-(function loop(t){ if(anim){ tick(Math.min(.05,((t||0)-lastT)/1000)); dirty=true; } lastT=t||0; if(dirty){ dirty=false; applyCam(); renderer.render(scene,camera); } requestAnimationFrame(loop); })();
+(function loop(t){ if(anim){ tick(Math.min(.05,((t||0)-lastT)/1000)); dirty=true; } lastT=t||0; if(dirty){ dirty=false; applyCam(); renderer.render(scene,camera); ctxPlace(); var vt=cam.el<1.4?'俯視':'斜視',vb=$('bView'); if(vb.textContent!==vt) vb.textContent=vt; } requestAnimationFrame(loop); })();
 })();
 </script>
 <script>

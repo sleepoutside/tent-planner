@@ -2,7 +2,7 @@
 
 給之後接手這個專案的人或 AI。先讀完「一定要知道的五件事」，再動手。
 
-最後更新：2026-12-15
+最後更新：2026-12-29
 
 ## 一定要知道的五件事
 
@@ -76,10 +76,16 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 - `S`：單一營位模式的全部狀態（帳篷、旋轉與位置、營位長寬與類型、環境、天氣、車、人、寵物、天幕、睡鋪等）。
 - `slot2`：第 2 頂帳篷。`CUSTOM2` 是它的自訂尺寸。
 - `AREA`：包區包場模式的物件清單，存在 localStorage，鍵名 `tentPlannerArea_v1`。
-- 首次使用引導：`GSTEPS` 三步驟（電腦版與手機版文字不同、會框出對應的按鈕），看完或略過後在 localStorage 記 `tentPlannerGuide_v1`。網址帶 `#` 參數（分享連結、帶入帳型）時不自動跳出。電腦版工具列「教學」、手機版「更多 → 使用教學」可以重看。
-- 手機版（寬度 ≤ 900px）下方：帳篷、營位兩顆按鈕＋「更多」（頁面連結、存圖、分享、使用教學）；工具列一排，「俯視／斜視」合成 `#bView`；上方結果卡預設一行，點一下展開。
+- 首次使用引導：`GSTEPS` 三步驟（電腦版與手機版文字不同、會框出對應的按鈕），看完或略過後在 localStorage 記 `tentPlannerGuide_v1`。網址帶 `#` 參數（分享連結、帶入帳型）時不自動跳出。電腦版左側圖示列最下面「教學」、手機版右上「⋯ → 使用教學」可以重看。
+- **版面（2026-12-29 站主選方案 A，電腦與手機同一套）**：3D 畫面撐滿，設定分五類（帳篷、營位、環境、配件、顯示）。`.rail` 是圖示列（電腦在左側直排、手機在底部橫排），`#drawer` 是唯一的設定面板（電腦從左側浮出、手機是底部選單），內容是五個 `.sec[data-s]`，`openSec(k)` 切換、`openSec('')` 收起；「帳篷」裡再用 `openSub()` 分帳篷／第 2 頂／天幕／睡鋪。電腦版會記住上次開哪一類（localStorage `tentPlannerDrawer`，`-` 表示收起），第一次來預設開「帳篷」；手機版一律先收起。
+  - 電腦版抽屜浮在畫面上，`resize()` 用 `camera.setViewOffset` 把畫面往右移 207px，讓營位留在看得到的範圍中央。抽屜寬度或位置改了，`207`、`428px`、`424` 這幾個數字要一起改。存圖前會先 `clearViewOffset()`。
+  - 手機版選單預設 40dvh（`--sh`），標題列往上拖或點把手變高（`.tall`），往下拖收起。用改高度的方式，不用 transform。點空白處會收起，拖曳轉視角不會。
+  - 轉 90°／轉 15°／置中在 `#ctx`，點到物件（或從清單選、剛加入）才出現在物件旁，`ctxPlace()` 每次重畫後定位；點空白處收起。`#actSel` 可切換要操作的物件。
+  - 右上 `#bMenu`（電腦「工具 ▾」、手機「⋯」）打開 `#morePop`：其他頁面連結、隱藏按鈕；手機版另有存圖、分享、教學、音樂。
+  - 上方結果卡 `#status` 平常一行（重點在前、帳篷名稱在後），點一下展開。
+  - 只在電腦或手機出現的元素用 `.d-only`／`.m-only`。
 - 手機版禁止整頁縮放（`touch-action:pan-x pan-y` 加上攔截 iOS 的 `gesturestart`）：雙指如果落在按鈕或引導卡上，iPhone 會把整頁放大、卡住版面。3D 的縮放仍由畫面上的雙指手勢處理。
-- 隱藏按鈕：電腦版工具列「隱藏按鈕」或按 H 鍵、手機版右上角「隱藏」，會在 `body` 加上 `ui-off`，藏起兩側面板、模式切換、結果卡、工具列與手機下方按鈕，電腦版 3D 畫面會撐滿整個視窗；右上角留一顆「顯示按鈕」（或按 Esc／H）還原。署名與瀏覽次數那一條保留不藏。搭設模擬與營地漫遊都有。
+- 隱藏按鈕：右上選單裡的「隱藏按鈕」或按 H 鍵，會在 `body` 加上 `ui-off`，藏起圖示列、設定面板、模式切換、結果卡、選單與工具列；右上角留一顆「顯示按鈕」（或按 Esc／H）還原。署名與瀏覽次數那一條保留不藏。搭設模擬與營地漫遊都有。
 - 小螢幕（短邊 < 700px）像素比上限 1.5、陰影貼圖 1024，減輕舊手機負擔；各產生頁也一樣。
 
 ### 重要機制
@@ -93,14 +99,14 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
   - `#s=<base64url JSON>`：單一營位分享連結（`singleData`／`singleApply`）。
   - `#a=<base64url JSON>`：包區分享連結（`areaData`／`areaReplace`）。
   - 讀取分享資料時所有數值都經過範圍限制；格式壞掉會跳提示而不是讓頁面出錯。**改動 `S` 的欄位時，記得同步更新 `singleData` 與 `singleApply`，並保持舊連結可讀。**
-- **手機版（寬度 ≤ 900px）**：場景全螢幕；`.panel` 是底部選單，用 `display` 切換。不要改成 `transform` 動畫，iOS 會出現選單空白的繪製問題。選單打開時場景縮到上方（`body.sheet-open`）。
+- **手機版（寬度 ≤ 900px）**：底部選單用 `hidden` 切換、改 `height` 變高，不要改成 `transform` 動畫，iOS 會出現選單空白的繪製問題。選單打開時場景縮到選單上方（`body.dr`）；拉高時只蓋住場景，不重算 3D 尺寸。
 - **L 型包區**：`S.cut={l,w,c}`（缺角長、寬，`c` 為 `tl/tr/bl/br`；左上＝x、z 皆負）。只在包區模式生效（`cutOn()`）。`buildSite()` 遇到缺角改走 `buildSiteL()`（地面用 `ExtrudeGeometry`、邊界與 1 m 刻度沿 `sitePoly()` 每條邊、缺角鋪場外草地加幾叢灌木、雨棚柱立在每個頂點）。判斷：`tentFit()` 用 `boxCut()` 檢查帳篷含營繩預留的外框是否壓到缺角，營釘與天幕用 `inCut()`；`areaSpot()` 自動擺放會避開缺角。存檔、分享連結的鍵是 `k`（`cutSet()` 讀回）。營地漫遊與天氣頁讀包區時仍當長方形。
 - **帳篷主人標籤**：包區每頂帳篷可填「這頂是誰的」（`it.owner`，最多 16 字），存成 `areaCfg` 的 `o`；`ownerTag()` 在帳篷上方放紅色標籤（跟著「顯示標示」開關），清單名稱也會帶上。「複製一個」不複製主人。
 - **包區模式上限**：帳篷 10、天幕 3、車 10；每頂帳篷配 2 人、2 椅、1 桌、1 寵物、1 燈。焚火台與帳內睡鋪目前只支援單一營位模式。
 
 ## 其他頁面
 
-導覽方塊：第一張是「首頁」（`home.html`）。除了 `index.html` 自己手寫一份（電腦版左欄 `.navcards`、手機版「更多」裡的 `.mp-links`）之外，其他頁的導覽方塊與樣式由 `tools/build.py` 的 `CARDS`／`NAVCSS` 統一產生（範本裡的 `/*NAV*/`、`/*NAVCSS*/`）。**新增頁面時，在 `CARDS` 加一筆，並手動更新 `index.html` 的 `.navcards` 與手機版「更多」裡的 `.mp-links`，以及 `home.html` 的卡片。**
+導覽方塊：第一張是「首頁」（`home.html`）。除了 `index.html` 自己手寫一份（右上選單裡的 `.mp-links`）之外，其他頁的導覽方塊與樣式由 `tools/build.py` 的 `CARDS`／`NAVCSS` 統一產生（範本裡的 `/*NAV*/`、`/*NAVCSS*/`）。**新增頁面時，在 `CARDS` 加一筆，並手動更新 `index.html` 右上選單裡的 `.mp-links`，以及 `home.html` 的卡片。**
 
 各頁共用同一套寫法：自己的場景與鏡頭，加上一組「假的」全域變數（`S`、`WX`、`siteY`、`isArea()`、`placeTent()` 等）讓複製過來的 `buildTent1()` 能運作。若 `buildTent1()` 之後用到新的全域變數，每個範本都要補上對應的假變數，否則該頁會壞（`tools/smoke.py` 會抓到）。
 
@@ -132,7 +138,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 ## 配色（大地色戶外雜誌風，2026-12-15 起）
 
-- 介面：底色 `--paper #efe6d3`、面板 `--panel #f8f1e3`、文字 `--ink #2d2a20`、次要文字 `--muted #736b5a`、線條 `--line #ddcfb3`、主色深森林綠 `--accent #3e5b3a`、淺底 `--accent-soft #e7e2c9`、重點營火橘 `--fire #c4672c`（手機「更多」按鈕、搭設模擬面板標題下的短線、預覽圖）。所有頁面用同一組數值，改色時要每頁一起改（範本、`home.html`、`index.html`、`tools/build.py` 的 `NAVCSS`、`tools/snip/boot.html`）。
+- 介面：底色 `--paper #efe6d3`、面板 `--panel #f8f1e3`、文字 `--ink #2d2a20`、次要文字 `--muted #736b5a`、線條 `--line #ddcfb3`、主色深森林綠 `--accent #3e5b3a`、淺底 `--accent-soft #e7e2c9`、重點營火橘 `--fire #c4672c`（自訂尺寸、換裝間按鈕、預覽圖）。所有頁面用同一組數值，改色時要每頁一起改（範本、`home.html`、`index.html`、`tools/build.py` 的 `NAVCSS`、`tools/snip/boot.html`）。
 - 3D：`std()` 建立材質前會經過 `earth()`，把偏亮的綠色往橄欖綠拉（降飽和度、略降亮度），其他顏色不動；帳篷布料不經過 `std()`，所以使用者選的帳篷顏色不受影響。草地與地面貼圖（`tex('grass')`、`tex('land')`、`tex2('forest')`）也改成橄欖色，晴天、多雲的天空與陽光偏暖。
 - `og-weather.jpg` 需要連得到天氣資料才能重畫，2026-12-15 這次沒有重畫，仍是舊配色。
 
@@ -165,14 +171,14 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 ## 聖誕主題（搭設模擬，2026-12-22）
 - `S.xmas`：12 月（台灣時間）預設開啟，顯示區有「🎄 聖誕主題」勾選框，關掉或打開都記在 localStorage `tentPlannerXmas`（記了就以記的為準，不再看月份）。
 - `xmasDecor()` 在 `buildEnv()` 裡加：營位左後角外的聖誕樹（四層、彩球、螺旋燈串、星星、三個禮物）、營位後方一排串燈（兩根小木柱）、路燈上的花圈。夜晚時燈泡與星星更亮（只發光，不加點光源）。都是裝飾，不參與放置判斷。
-- 左欄最上方多一條紅白綠的緞帶色條（`body.xmas`）。
+- 「帳篷」設定最上方多一條紅白綠的緞帶色條（`body.xmas`）。
 - 沒有存過角色、也不是從分享連結進來時，主題開啟會讓預設人物穿聖誕老人裝。
 
 ## 背景音樂（2026-12-15）
 - `bgm.js`：所有頁面共用的外部檔，用 Web Audio 即時合成柔和和弦＋撥弦，不使用任何音檔、沒有版權問題。站主試聽後決定「只留自己合成的背景音樂」，不加環境音、不用外部曲目。
 - 預設關閉（瀏覽器不允許自動播放）。開關記在 localStorage `sleepoutsideBgm`；換頁後第一次點畫面或按鍵就接著播。切到別的分頁會暫停。
 - 按鈕位置由 script 標籤屬性決定：`data-pos`/`data-m-pos`（br/bl/tr/tl 角落）、`data-in`（電腦版放進某區塊右上角）、`data-after`/`data-m-after`（排進某元素後面）、`data-m-css`（手機微調）。
-  - index.html：電腦版在 3D 畫面右上角（`data-in="main.stage"`），手機版在「更多」選單裡（`data-m-after="#mHelp"`，選單改成兩欄）。
+  - index.html：電腦版在 3D 畫面右上角（`data-in="main.stage"`），手機版在右上「⋯」選單裡（`data-m-after="#mHelp"`）。
   - 其他頁：右下角浮動，由 `tools/build.py` 的 `BGM_POS` 設定（預設 br）；home.html 手寫一行。
 - 一鍵隱藏按鈕（body.ui-off）時音樂按鈕也會藏起來。
 
@@ -206,7 +212,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 ## 營地漫遊（wander.html，2026-12-16 第 0–4 階段）
 - 舒壓用的第三人稱漫遊：一塊營地（圓頂帳、隧道帳、天幕、桌椅、休旅車、營火、原木、樹、石頭），人物可以走、跑，鏡頭跟在背後。教育內容不放這頁，留給其他頁面。
-- **產生檔**：範本 `tools/tpl/wander.html`，`tools/build.py` 複製 `buildPerson`、`car`、`tree`、`buildProp`、`swapS` 等造型函式。2026-12-22 站主要求加到首頁（第七張卡「營地漫遊 測試版」，分享預覽圖 `og-wander.jpg` 由 `tools/make_og.py wander` 產生：黃昏、營火旁）。**還沒加進其他頁的導覽卡片**（`CARDS`、`index.html` 的 `.navcards`／`.mp-links`），頁面仍有 `noindex`；正式上線時再處理。
+- **產生檔**：範本 `tools/tpl/wander.html`，`tools/build.py` 複製 `buildPerson`、`car`、`tree`、`buildProp`、`swapS` 等造型函式。2026-12-22 站主要求加到首頁（第七張卡「營地漫遊 測試版」，分享預覽圖 `og-wander.jpg` 由 `tools/make_og.py wander` 產生：黃昏、營火旁）。**還沒加進其他頁的導覽卡片**（`CARDS`、`index.html` 的 `.mp-links`），頁面仍有 `noindex`；正式上線時再處理。
 - 人物：先用 `buildPerson()` 建好，再依每個網格的中心位置分到左右腿（髖部 y .93）、左右手臂（肩膀 y 1.365）的樞紐群組（`buildPlayer()`），走路時擺動。`buildPerson()` 若改了比例或部位位置，要檢查這裡的分類條件。
 - 碰撞：`CIRC`（圓）與 `BOX`（可旋轉矩形，`a` 等於物件的 `rotation.y`），活動範圍半徑 `WORLD_R`。天幕只擋營柱，底下可走。
 - 操作：WASD／方向鍵、Shift 跑；手機左下搖桿（推到底跑）、其他地方滑動轉鏡頭、雙指縮放。走動時鏡頭自動轉回背後（拖曳後 1.2 秒內、或往鏡頭方向走時不轉）。右上「視角」切換跟隨／俯瞰；FPS 顯示是第 0 階段的測試用。
