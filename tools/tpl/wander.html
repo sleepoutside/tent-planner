@@ -177,9 +177,11 @@ var LAYOUT=null;
   if(h&&(h.indexOf('#s=')===0||h.indexOf('#a=')===0)&&!LAYOUT) LAYOUT={bad:true}; })();
 /* campground geometry: the road, the creek and the bounds move outward when your area is big */
 (function(){ if(!LAYOUT||LAYOUT.k!=='a'||!LAYOUT.d.n) return; var z=zoneBy(LAYOUT.d.n); if(z&&z.walk) ZN=S.zone=z; })();
+/* OWN: you walked in with your own layout, so only the things you placed are shown (plus the campsite itself) */
+var OWN=!!LAYOUT&&!LAYOUT.bad;
 var GEO={roadX:-10.5,creek:16,x0:-27,z1:27,site:{x:0,z:-.5,L:16,W:12},neigh:true,dW:0,dE:0};
 (function(){ if(!LAYOUT||LAYOUT.bad) return; var d=LAYOUT.d;
-  if(LAYOUT.k==='s'){ var s=Array.isArray(d.s)?d.s:[]; GEO.site={x:0,z:-.5,L:cl(s[1],2,15,8),W:cl(s[2],2,15,6)}; }
+  if(LAYOUT.k==='s'){ var s=Array.isArray(d.s)?d.s:[]; GEO.site={x:0,z:-.5,L:cl(s[1],2,15,8),W:cl(s[2],2,15,6)}; GEO.neigh=false; }
   else{ var L=cl(d.L,5,50,20),W=cl(d.W,5,40,15); GEO.site={x:0,z:0,L:L,W:W}; GEO.neigh=false; GEO.roadX=Math.min(-10.5,-L/2-2.6); GEO.creek=Math.max(16,L/2+7.5); GEO.z1=Math.max(27,W/2+9); }
   if(ZN){ GEO.site={x:0,z:0,L:ZN.L,W:ZN.W}; GEO.neigh=false; GEO.roadX=0; GEO.creek=ZN.L/2+20; GEO.z1=ZN.W/2+14; }
   GEO.dW=GEO.roadX+10.5; GEO.dE=GEO.creek-16; GEO.x0=ZN?-ZN.L/2-14:GEO.roadX-16.5; })();
@@ -194,7 +196,7 @@ function sign(txt,sub){
   var bd=new THREE.Mesh(new THREE.BoxGeometry(.7,.35,.04),[wood,wood,wood,wood,face,face]); bd.position.y=1.2; bd.castShadow=true; g.add(bd); return g;
 }
 function plot(cx,cz,w,d,name,signAt){
-  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),std(0xc2c495,{map:grassT2,transparent:true,opacity:.55,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.set(cx,.006,cz); m.receiveShadow=true; scene.add(m); m.material.userData.base=m.material.color.clone(); SNOWM.push(m.material);
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),std(0xc2c495,{map:grassT2,transparent:true,opacity:.55,depthWrite:false})); m.rotation.x=-Math.PI/2; m.position.set(cx,.006,cz); m.receiveShadow=true; scene.add(m); m.material.userData.base=m.material.color.clone(); SNOWM.push(m.material); if(OWN) return;
   var wood=std(0x8a6a48);
   [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(q){ var x=cx+q[0]*w/2,z=cz+q[1]*d/2,p=limb(P(x,0,z),P(x,.45,z),.06,.06,wood,6); p.castShadow=true; scene.add(p); cCirc(x,z,.08); });
   var s=sign(name,'營位'); s.position.set(signAt[0],0,signAt[1]); s.rotation.y=signAt[0]<GEO.roadX?Math.PI/2:-Math.PI/2; scene.add(s); cCirc(signAt[0],signAt[1],.1);
@@ -304,8 +306,7 @@ function firePit(x,z){
   p.g.children.slice().forEach(function(o){ if(o.userData.ring){ p.g.remove(o); dispose(o); } else if(o.userData.h){ o.userData.b=.34; fire.flames.push(o); } });
   p.g.position.set(x,GY(x,z),z); p.g.userData.noSnow=true; scene.add(p.g); cCirc(x,z,.42); FIRES.push({x:x,z:z}); FIREP.x=x; FIREP.z=z; lamp(x,.6,z,{bare:true});
   if(!fire.light){ fire.light=new THREE.PointLight(0xff9a40,1.2,9,1.6); fire.g.add(fire.light); fire.light.position.y=.7; scene.add(fire.g); }
-  if(CHAIRS.some(function(g){ return Math.hypot(g.position.x-x,g.position.z-z)<2.4; })) return;
-  layLogs(x,z,findLogs(x,z)); }
+}
 function autoFire(cx,cz,L,W){
   var best=null,bs=-1e9,x,z; for(x=cx-L/2+1.2;x<=cx+L/2-1.2;x+=.4) for(z=cz-W/2+1.2;z<=cz+W/2-1.2;z+=.4){ var c=Math.min(clearAt(x,z),3.2),sc=c*3-Math.hypot(x-cx,z-cz)*.25; if(sc>bs){ bs=sc; best=[x,z]; } }
   if(!best) best=[cx,cz]; fireWithLogs(best[0],best[1]);
@@ -343,8 +344,7 @@ function campSingle(d){
   if(f&8){ var pp=A(d.p); S.pg=pp[0]==='f'?'f':'m'; S.ph=Math.round(cl(pp[1],90,210,170)); S.po=OUTFITS.some(function(o){ return o[0]===pp[5]; })?pp[5]:'casual'; S.pc=pp[6]?pcDec(pp[6],S.pg):null; LINKP=true;
     var px=nn(pp[2])==null?sL/2+.5:+pp[2],pz=nn(pp[3])==null?sW/2+.75:+pp[3]; SPAWN={x:ox+px,z:oz+pz,yaw:nn(pp[4])==null?Math.atan2(-px,-pz):+pp[4]}; }
   else SPAWN={x:GEO.roadX+2.4,z:oz,yaw:Math.PI/2};
-  if(fireAt) fireWithLogs(fireAt[0],fireAt[1]);
-  else autoFire(ox,oz,sL+2,sW+2);
+  if(fireAt) firePit(fireAt[0],fireAt[1]);
   GREET='歡迎來到你的營位';
 }
 /* #a= : the whole area. People in it become campers standing where you put them; a campfire is added in the most open spot */
@@ -360,11 +360,10 @@ function campArea(d){
       ['L','W','H','H2','color'].forEach(function(k){ if(c[k]!=null&&isFinite(+c[k])) tp[k]=+c[k]; }); if(c.shape==='hexa'||c.shape==='rect') tp.shape=c.shape; myTarp(tp,x,z,r); }
     else if(type==='car'){ var ty=CARS[c.car]?c.car:'suv',cg=addCar(ty,x,z,-r); if(firstCar){ firstCar=false; makeTrunk(cg,ty,x,z,-r); } }
     else if(type==='fire'){ firePit(x,z); nf++; }
-    else if(type==='person') npc(c.pg==='f'?'f':'m',Math.round(cl(c.ph,90,210,170)),OUTFITS.some(function(o){ return o[0]===c.po; })?c.po:'casual',x,z,-r);
+    else if(type==='person'){ var fg=c.pg==='f'?'f':'m'; camper({cfg:charPreset(OUTFITS.some(function(o){ return o[0]===c.po; })?c.po:'casual',fg),pg:fg,ph:Math.round(cl(c.ph,90,210,170)),x:x,z:z,yaw:-r,lines:['嗨！你來啦','這個位置選得真好','等等一起煮點東西吃吧','晚上來看星星']}); }
     else if(type==='pet') pet(c.kind==='dog'?'dog':'cat',c.coat||'orange',c.size||'m',x,z,-r);
     else prop(type,c.size,c.color==null?(type==='chair'?0x6f7d4f:type==='table'?0xb98d5e:0x8c3b3b):cl(c.color,0,0xffffff,0)|0,x,z,-r); }); });
-  if(ZN){ if(!fire.light){ fire.light=new THREE.PointLight(0xff9a40,0,9,1.6); } GREET='歡迎來到'+ZN.camp+' '+ZN.name+(nt?'（'+nt+' 頂帳篷）':''); return; }
-  if(!nf) autoFire(C.x,C.z,C.L,C.W);
+  if(ZN){ GREET='歡迎來到'+ZN.camp+' '+ZN.name+(nt?'（'+nt+' 頂帳篷）':''); return; }
   SPAWN={x:GEO.roadX+2.4,z:C.z,yaw:Math.PI/2}; GREET='歡迎來到你們的包區'+(nt?'（'+nt+' 頂帳篷）':'');
 }
 
@@ -399,6 +398,7 @@ function washHouse(z){
 }
 /* can you stand here? the lawn and a little around it, the lane, the road with the cars, the hilltop and the two paths; never the steep sides */
 function walkable(x,z){
+  if(!ZN) return true;
   var g=zoneGeo(),h=ZN.hill,i; if(h){ var t=hillT(x,z); if(t<.12) return true; if(t<.94) return !!h.path&&polyNear(x,z,h.path,1.15); }
   if(inPoly(x,z,g.out)) return true; if(h&&h.path&&polyNear(x,z,h.path,1.15)) return true;
   for(i=0;i<8;i++) if(inPoly(x+Math.cos(i*.785)*1.6,z+Math.sin(i*.785)*1.6,g.out)) return true;
@@ -441,7 +441,7 @@ function buildZone(){
   /* hammock between two trees where the lawn has room near its edge */
   var best=null,bs=-1,x,zz,k; for(x=-hl;x<=hl;x+=.8) for(zz=-hw;zz<=hw;zz+=.8){ if(!inPoly(x,zz,g.out)||!inPoly(x,zz-2.2,g.out)||!inPoly(x,zz+2.2,g.out)||z.hill&&hillT(x,zz)<1.12) continue; var c=Math.min(clearAt(x,zz),clearAt(x,zz-2.1),clearAt(x,zz+2.1),clearAt(x-1.4,zz)); if(c<1.5||Math.hypot(x-z.lane[0],zz-z.lane[1])<6) continue;
       var ed=9; for(k=0;k<8;k++) if(!inPoly(x+Math.cos(k*.785)*3,zz+Math.sin(k*.785)*3,g.out)) ed=0; var sc0=Math.min(c,2.4)-ed*.2-Math.hypot(x+12,zz-6)*.02; if(best==null||sc0>bs){ bs=sc0; best=[x,zz]; } }
-  if(best){ HAM.x=best[0]; HAM.z=best[1]; HAM.on=true; }
+  if(best&&!OWN){ HAM.x=best[0]; HAM.z=best[1]; HAM.on=true; }
   /* woods around the lawn */
   function near(x,zz,d){ for(var a=0;a<8;a++) if(inPoly(x+Math.cos(a*.785)*d,zz+Math.sin(a*.785)*d,g.out)) return true; return inPoly(x,zz,g.out); }
   for(i=0;i<430;i++){ var tx=(rn()*2-1)*(hl+16),tz=(rn()*2-1)*(hw+20); if(Math.abs(tx-z.lane[0])<4.4&&tz>z.lane[1]-3&&tz<rz) continue; if(Math.abs(tz-rz)<5.2) continue; if(z.hill&&hillT(tx,tz)<1.12) continue; if(hypRect(tx,tz,{c:z.wc,s:z.wcS,r:z.wcR})<3) continue; if(near(tx,tz,3.4)) continue;
@@ -449,9 +449,7 @@ function buildZone(){
   if(HAM.on) buildHammock(true);
   mergeSite(siteG);
   siteG.traverse(function(o){ (o.isMesh?[].concat(o.material):[]).forEach(function(m){ if(m.map&&SNOWM.indexOf(m)<0){ m.userData.base=m.color.clone(); SNOWM.push(m); } }); });
-  var s=sign(z.camp,z.name); s.position.set(z.lane[0]+3,.02,z.lane[1]+4.4); scene.add(s); cCirc(s.position.x,s.position.z,.1);
   SPAWN={x:z.lane[0],z:z.lane[1]+3.6,yaw:Math.PI};
-  buildCampers();
 }
 function buildHammock(site){
   var hA=P(HAM.x,0,HAM.z-2),hB=P(HAM.x,0,HAM.z+2);
@@ -480,14 +478,15 @@ function buildCamp(){
     GLOWT.push(addTent({id:'n3',brand:'',name:'',L:420,W:300,H:200,shape:'cabin',color:0x8e9aa3},-19,-10,Math.PI/2).shellMat); addCar('hatch',-14.6,-7,0);
   }
   /* facilities west of the road */
-  pavilion(-18.5+dW,4.5,5,4); toilets(-19+dW,14);
-  showers(-19+dW,19.8); spa(RX-7.75,-Z+6.5);
+  if(!OWN){ pavilion(-18.5+dW,4.5,5,4); toilets(-19+dW,14);
+  showers(-19+dW,19.8); spa(RX-7.75,-Z+6.5); }
   /* hammock between two trees near the creek */
-  buildHammock(false);
+  if(!OWN) buildHammock(false);
   /* trees: between the sites (walk around them), and a forest outside the campground */
   var keep=[[C.x-C.L/2-1,C.x+C.L/2+1,C.z-C.W/2-1,C.z+C.W/2+1],[RX-2.5,RX+2.5,-Z-5,Z+5],[-22+dW,-15+dW,1.5,22.5],[RX-13,RX-1.5,-Z+1.5,-Z+11.5],[HAM.x-1.5,HAM.x+2.5,-2.5,4]];
+  if(OWN) keep=keep.slice(0,2);
   if(G.neigh) keep.push([-7,7,-20,-10],[-7,7,8,18],[-25,-13,-15,-3]);
-  function free(x,z){ for(var k=0;k<keep.length;k++){ var q=keep[k]; if(x>q[0]-1&&x<q[1]+1&&z>q[2]-1&&z<q[3]+1) return false; } return x<creekX(z)-CREEK_W-1.2&&x>BOUND.x0+1&&Math.abs(z)<BOUND.z1-1; }
+  function free(x,z){ for(var k=0;k<keep.length;k++){ var q=keep[k]; if(x>q[0]-1&&x<q[1]+1&&z>q[2]-1&&z<q[3]+1) return false; } if(OWN&&clearAt(x,z)<2.2) return false; return x<creekX(z)-CREEK_W-1.2&&x>BOUND.x0+1&&Math.abs(z)<BOUND.z1-1; }
   var X0=BOUND.x0+1,XW=creekX(0)-X0,nTree=Math.round(22*Math.max(1,XW*Z/(43*27))),n;
   for(i=0,n=0;i<600&&n<nTree;i++){ var x1=X0+tr()*XW,z1=-Z+1+tr()*(2*Z-2); if(!free(x1,z1)) continue; var sc1=.85+tr()*.45,g1=tree(tr()>.5?1:0,sc1,tr); g1.position.set(x1,0,z1); scene.add(g1); cCirc(x1,z1,.32*sc1); n++; }
   var R0=Math.max(32,Z+5,-BOUND.x0+5,G.creek+16);
@@ -607,13 +606,15 @@ addEventListener('keydown',function(e){ if(e.code==='KeyE'||e.code==='Space'||e.
 function W(o,lx,lz){ /* local (lx,lz) of an object with rotation.y=o.a at (o.x,o.z) -> world */ var c=Math.cos(o.a),s=Math.sin(o.a); return [o.x+lx*c+lz*s,o.z-lx*s+lz*c]; }
 function faceYaw(fx,fz,tx,tz){ return Math.atan2(tx-fx,tz-fz); }
 
+/* a chair that faces the fire, close enough, with no table in front of it */
+function hotSeat(g,f){ var x=g.position.x,z=g.position.z,ry=g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),d=Math.hypot(f.x-x,f.z-z); return d<2.6&&((f.x-x)*fx+(f.z-z)*fz)/d>.4&&!(OWN&&TABLES.some(function(t){ return Math.hypot(t.x-x-fx*.6,t.z-z-fz*.6)<t.r+.35; })); }
 function mallow(a){ var g=new THREE.Group(),tip=P(0,-.53,.77); g.add(limb(P(0,0,0),tip,.007,.007,std(0x8a6a48),5)); var mm=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.06,12),new THREE.MeshStandardMaterial({color:0xfbf7ee,roughness:.8}));
         mm.position.copy(tip).multiplyScalar(.93); mm.quaternion.setFromUnitVectors(P(0,1,0),tip.clone().normalize()); g.add(mm); a.mm=mm; a.cook=0; hold(g); }
 function roast(dt,a){ a.cook+=dt; var u=Math.min(1,a.cook/9); a.mm.material.color.setRGB(.98-.42*u,.97-.6*u,.93-.78*u); if(a.cook>8&&!a.done){ a.done=true; toast('棉花糖烤好了，外脆內軟'); } }
 function buildInteractions(){
   stage6Spots();
   /* 1 chairs */
-  CHAIRS.forEach(function(g){ var ry=g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),x=g.position.x,z=g.position.z,hot=FIRES.some(function(f){ var d=Math.hypot(f.x-x,f.z-z); return d<2.6&&((f.x-x)*fx+(f.z-z)*fz)/d>.4; });
+  CHAIRS.forEach(function(g){ var ry=g.rotation.y,fx=Math.sin(ry),fz=Math.cos(ry),x=g.position.x,z=g.position.z,hot=FIRES.some(function(f){ return hotSeat(g,f); });
     SPOTS.push({label:hot?'坐下烤火':'坐下',r:.95,at:function(){ return [x,1.0,z]; },pos:function(){ return [x+fx*.6,z+fz*.6]; },go:function(){ var a={kind:'stay',pose:'sit',to:[x-fx*.03,z-fz*.03,ry],out:[x+fx*.7,z+fz*.7,ry],cam:{el:.38,r:4.2},start:function(){ tarpSee(true); if(hot) mallow(a); },end:function(){ tarpSee(false); hold(null); }};
       if(hot){ a.tick=roast; a.arm=function(){ rig.arms[0].rotation.x=-.9; }; } startAct(a); }}); });
   /* 2 logs by the fire: roast a marshmallow */
@@ -622,22 +623,25 @@ function buildInteractions(){
       start:mallow,
       tick:roast,
       end:function(){ hold(null); }}); }}); });
+  /* your fire pit without a chair next to it: roast standing up */
+  if(OWN) FIRES.forEach(function(f){ if(CHAIRS.some(function(g){ return hotSeat(g,f); })) return; var b=null,m=-1; for(var k=0;k<12;k++){ var a=k/12*TAU,x=f.x+Math.cos(a)*1.05,z=f.z+Math.sin(a)*1.05,c=clearAt(x,z); if(c>m&&walkable(x,z)){ m=c; b=[x,z]; } } if(!b) return;
+    var yw=faceYaw(b[0],b[1],f.x,f.z); SPOTS.push({label:'烤棉花糖',r:1.3,at:function(){ return [f.x,.95,f.z]; },pos:function(){ return b; },go:function(){ startAct({kind:'stay',pose:'stand',to:[b[0],b[1],yw],exitLabel:'不烤了',cam:{el:.3,r:4.4},start:mallow,tick:roast,arm:function(){ rig.arms[0].rotation.x=-.75; },end:function(){ hold(null); }}); }}); });
   /* 3 your two tents: crawl in, the fly turns see-through and you can see the inner tent */
   MYT.forEach(function(m){ var hl=m.t.L/200,dw=W(m,hl+.55,0),lx=m.t.shape==='tunnel'?-hl*.35:0,yaw=Math.atan2(Math.cos(m.a),-Math.sin(m.a)),bed=W(m,lx,.3);
     SPOTS.push({label:'進帳篷',r:1.0,at:function(){ var d=W(m,hl,0); return [d[0],1.35,d[1]]; },pos:function(){ return dw; },go:function(){ startAct({kind:'stay',pose:'lie',to:[bed[0],bed[1],yaw],td:.7,out:[dw[0],dw[1],yaw],exitLabel:'出帳篷',cam:{el:.95,r:4.6},by:.05,
       start:function(){ xray(m,true); },end:function(){ xray(m,false); }}); }}); });
   /* 4 hammock */
-  if(!ZN||HAM.on) SPOTS.push({label:'躺吊床',r:1.2,at:function(){ return [HAM.x,1.5,HAM.z]; },pos:function(){ return [HAM.x-.85,HAM.z]; },go:function(){ startAct({kind:'stay',pose:'lie',to:[HAM.x,HAM.z,0],td:.6,out:[HAM.x-.9,HAM.z,-Math.PI/2],exitLabel:'下吊床',by:.8,cam:{el:.38,r:4.4,az:-Math.PI/2},
+  if(!OWN) SPOTS.push({label:'躺吊床',r:1.2,at:function(){ return [HAM.x,1.5,HAM.z]; },pos:function(){ return [HAM.x-.85,HAM.z]; },go:function(){ startAct({kind:'stay',pose:'lie',to:[HAM.x,HAM.z,0],td:.6,out:[HAM.x-.9,HAM.z,-Math.PI/2],exitLabel:'下吊床',by:.8,cam:{el:.38,r:4.4,az:-Math.PI/2},
     tick:function(dt,a){ if(a.tw) return; var s=Math.sin(a.t*1.2)*.07; HAM.mesh.position.x=s; pl.x=HAM.x+s; },end:function(){ HAM.mesh.position.x=0; }}); }});
   /* 5 kitchen: a small menu, then cook or wash */
   function cookSpot(c,wash){ SPOTS.push({label:'料理',r:c.r,at:function(){ return [c.x,c.h+.6,c.z]; },pos:function(){ return W(c,0,c.s-.2); },go:function(){ COOK=c; menuEl.querySelector('[data-k=wash]').hidden=!wash; menuEl.classList.toggle('on'); }}); }
-  if(!ZN) cookSpot(COOK,true);
+  if(!OWN) cookSpot(COOK,true);
   else{ /* cook at the tables you placed, wash up at the taps round the lawn */
     TABLES.forEach(function(t){ var s=null,m=-1; for(var k=0;k<4;k++){ var a=t.ry+k*Math.PI/2,d=(k%2?t.w:t.d)/2+.42,q=W({x:t.x,z:t.z,a:a},0,d),c=clearAt(q[0],q[1]); if(c>m&&walkable(q[0],q[1])){ m=c; s={x:t.x,z:t.z,a:a,h:t.h,s:d,r:.95,tb:true}; } } if(s) cookSpot(s,false); });
     TAPS.forEach(function(t){ var s=null,m=-1; for(var k=0;k<4;k++){ var q=W({x:t.x,z:t.z,a:k*Math.PI/2},0,.75),c=clearAt(q[0],q[1])+(inPoly(q[0],q[1],zoneGeo().out)?1:0); if(c>m&&walkable(q[0],q[1])){ m=c; s={x:t.x,z:t.z,a:k*Math.PI/2,h:.8,s:.75,tap:true}; } } if(!s) return;
       SPOTS.push({label:'洗碗',r:.95,at:function(){ return [s.x,1.35,s.z]; },pos:function(){ return W(s,0,s.s); },go:function(){ COOK=s; cookAct('wash'); }}); }); }
   /* 6 toilets: each stall has its own spot */
-  TOI.stalls.forEach(function(st){ SPOTS.push({label:'上廁所',r:1.0,at:function(){ var q=st.p(2.05); return [q[0],2.15,q[1]]; },pos:function(){ return st.p(2.7); },go:function(){ toiletAct(st); }}); });
+  if(TOI) TOI.stalls.forEach(function(st){ SPOTS.push({label:'上廁所',r:1.0,at:function(){ var q=st.p(2.05); return [q[0],2.15,q[1]]; },pos:function(){ return st.p(2.7); },go:function(){ toiletAct(st); }}); });
   /* 7 skipping stones anywhere on the bank */
   if(!ZN) SPOTS.push({label:'打水漂',r:.75,at:function(){ return [creekX(pl.z),.55,pl.z]; },ok:function(){ return Math.abs(pl.z)<23; },pos:function(){ return [creekX(pl.z)-CREEK_W-.45,pl.z]; },go:skipAct});
   /* 8 car boot */
@@ -862,6 +866,7 @@ function bathAct(gd){
 }
 /* campers around the campground: wave, chat, and sometimes share something */
 function buildCampers(){
+  if(OWN) return;
   var G=GEO,RX=G.roadX,r=rnd(91);
   if(G.neigh){
     /* A2: relaxing in a chair */
@@ -939,9 +944,11 @@ function lamp(x,y,z,o){ /* o: {hang, post, light, col} */
 }
 function buildAmbience(){
   /* lamps: tarp lantern, kitchen, toilets (real lights), road lamps and neighbours' lanterns (glow only) */
-  TLAMP.forEach(function(q,k){ lamp(q[0],q[1],q[2],{hang:true,light:k===0,dist:8,amt:1.4}); }); LAMPPTS.forEach(function(q){ lamp(q[0],q[1],q[2],{bare:true}); }); if(ZN){ lamp(WCB.lamp[0],2.45,WCB.lamp[1],{light:true,dist:11,amt:1.4}); lamp(ZN.lane[0]-2.6,2.7,ZN.lane[1]+3,{post:true}); ZN.e.forEach(function(q,k){ if(k%3===1) lamp(q[0]+.5,2.7,q[1],{post:true}); }); }
-  else{ lamp(PAV.x,2.2,PAV.z,{hang:true,light:true,dist:9,amt:1.3}); lamp(TOI.x+2.25,2.3,TOI.z,{light:true,dist:7,amt:1.1}); }
-  if(!ZN) for(var lz=-GEO.z1+6;lz<GEO.z1-3;lz+=12) lamp(GEO.roadX-2,2.7,lz,{post:true});
+  if(!OWN) TLAMP.forEach(function(q,k){ lamp(q[0],q[1],q[2],{hang:true,light:k===0,dist:8,amt:1.4}); }); LAMPPTS.forEach(function(q){ lamp(q[0],q[1],q[2],{bare:true}); if(OWN&&!LAMPPTS.lit){ LAMPPTS.lit=true; var pl0=new THREE.PointLight(0xffc27a,0,9,1.6); pl0.position.set(q[0],q[1]+.3+GY(q[0],q[2]),q[2]); scene.add(pl0); LAMPS[LAMPS.length-1].light=pl0; LAMPS[LAMPS.length-1].amt=1.3; } });
+  if(!fire.light) fire.light=new THREE.PointLight(0xff9a40,0,9,1.6);  /* no fire placed: a stand-in that lights nothing */
+  if(ZN){ lamp(WCB.lamp[0],2.45,WCB.lamp[1],{light:true,dist:11,amt:1.4}); }
+  else if(!OWN){ lamp(PAV.x,2.2,PAV.z,{hang:true,light:true,dist:9,amt:1.3}); lamp(TOI.x+2.25,2.3,TOI.z,{light:true,dist:7,amt:1.1}); }
+  if(!OWN) for(var lz=-GEO.z1+6;lz<GEO.z1-3;lz+=12) lamp(GEO.roadX-2,2.7,lz,{post:true});
   if(GEO.neigh) [[2.8,-12.8],[3.6,10.9],[-16.4,-12.2]].forEach(function(q){ lamp(q[0],.25,q[1],{}); });
   /* stars + moon follow the camera so they always sit on the sky */
   var n=700,pos=new Float32Array(n*3),r=rnd(77),i;
@@ -1182,7 +1189,7 @@ function step(dt){
   /* name tags: never bigger than a small sign when you stand next to the tent */
   TAGS.forEach(function(o){ var k=Math.max(.22,Math.min(1.25,camera.position.distanceTo(o.position)/13)); o.scale.set(o.userData.b[0]*k,o.userData.b[1]*k,1); o.visible=!(act&&poseName==='lie'); });
   /* the one fire light goes to the pit nearest to you */
-  if(ZN||FIRES.length>1){ var nf=null,nd=1e9; FIRES.forEach(function(f){ var d=Math.hypot(f.x-pl.x,f.z-pl.z); if(d<nd){ nd=d; nf=f; } }); if(nf) fire.g.position.set(nf.x,GY(nf.x,nf.z),nf.z); }
+  if(OWN){ var nf=null,nd=1e9; FIRES.forEach(function(f){ var d=Math.hypot(f.x-pl.x,f.z-pl.z); if(d<nd){ nd=d; nf=f; } }); if(nf) fire.g.position.set(nf.x,GY(nf.x,nf.z),nf.z); }
   /* fire flicker */
   fire.flames.forEach(function(fl,i){ var s=1+Math.sin(clock*(9+i*3.1)+i)*.12+Math.sin(clock*23+i*2)*.06; fl.scale.set(1,s,1); fl.position.y=(fl.userData.b||.18)+fl.userData.h*s/2; });
   fire.light.intensity=(1.1+NIGHT*1.3)*(1+Math.sin(clock*13)*.13+Math.sin(clock*29)*.07);
