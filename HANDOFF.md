@@ -38,6 +38,7 @@
 | `tools/smoke.py` | 冒煙測試：全部頁面 × 電腦／手機尺寸，檢查 JS 錯誤、水平溢出、載入畫面有沒有消失 |
 | `charroom.js` | 換裝間（自創角色）的介面，搭設模擬與營地漫遊共用 |
 | `bgm.js` | 背景音樂（所有頁面共用） |
+| `panel.css`、`panel.js` | 天幕搭法、焚火安全、帳內睡鋪三頁共用的版面（圖示列、抽屜、清單＋介紹、手機拉高、工具選單） |
 | `look.js` | 色調與光影（所有 3D 頁共用，見「色調與光影」一節） |
 | `tools/snip/boot.html`、`boot.js` | 共用的「搭營中…」載入畫面。`build.py` 自動加進產生的頁面；`index.html` 是手動貼上的同一份，改了要兩邊一起改 |
 | `tools/make_og.py` | 重新產生分享預覽圖 |
@@ -115,9 +116,10 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 - **types.html**：`TYPES` 資料含 11 種帳型與 2 種天幕的尺寸、六項評分、優缺點。車頂帳只在這頁展示，不進搭設模擬。按鈕連到 `index.html#type-<id>`；天幕連到 `index.html#tarp-hexa`／`#tarp-rect`。
   - 2026-12-29 改成與搭設模擬同一套版面：3D 撐滿，電腦版左邊帳型清單、右邊介紹欄；手機版底部是帳型橫排（可左右滑）、上面是可拉高或收成一行的介紹（`body.peek`、`.info.tall`）。`resize()` 用 `setViewOffset` 讓帳篷留在兩欄中間。其他頁面連結在「工具 ▾／⋯」選單，手機版音樂鈕也在裡面（`build.py` 的 `BGM_X`）。
   - 品牌款清單：`brandsOf()` 從 `TENTS`／`TARPS`（`build.py` 從 `index.html` 複製）依帳型挑出來；尖頂單柱帳（`bell` 且 `wall<20`）歸在金字塔帳，2 人以下的圓頂帳歸在單人登山帳。點一款會換 3D 尺寸，下方按鈕變成 `index.html#tent-<id>`（天幕 `#tarpid-<id>`）。新增帳篷資料後重跑 build 就會自動出現。
+- **共用版面（2026-12-29，站主要求三頁跟搭設模擬同一套）**：`panel.css`＋`panel.js`，頁面在 three.js、look.js 之後、主程式之前載入，`body.dataset.page` 是記住抽屜用的鍵（localStorage `soPanel_<頁名>`）。焚火與睡鋪用 `.rail`＋`#drawer`（`.sec[data-s]` 分類），天幕搭法用 `.lst`＋`.info`。頁面的 `resize()` 呼叫 `PANEL.view(camera,w,h)`：把畫面中心移到面板之間、設定 `--cx`／`--lx`／`--vw` 給標題與按鈕定位，回傳看得到範圍的長寬比；`PANEL.on` 是面板開關後的回呼。`#vwrap` 是平常一行、點開看全部的判斷卡。搭設模擬（index）與帳型介紹（types）是各自寫在頁內的同款版面，還沒併進共用檔；天氣頁與營地漫遊維持自己的版面。
 - **tarps.html**：`PITCHES` 每筆是一種搭法，用 `net`（布面控制點，公尺）、`poles`、`ropes`、`pegs` 描述，`buildPitch()` 依此畫出布面、營柱、營繩。**新增搭法只要在 `PITCHES` 加一筆資料**，不用改造型程式。`net` 可以有兩排以上（蝶形天幕用四排，兩端各一排重合的點當尖端）；`car:[x,z]` 會放一台車。這頁目前沒有「帶進搭設模擬」的按鈕。
 - **fire.html**：六種焚火台、五種燃料、風向風力；判斷邏輯在 `judge()`。
-- **sleep.html**：內帳範圍由 `sleepArea()`（複製自 `index.html`）決定；床墊可混搭、拖曳、轉向，`autoArrange()` 自動排列。
+- **sleep.html**：內帳範圍由 `sleepArea()`（複製自 `index.html`）決定；床墊可混搭、拖曳、轉向，`autoArrange()` 自動排列。「到搭設模擬」按鈕會帶目前選的帳篷（`#tent-<id>`）。
 - **weather.html**（你的露營天氣online，2026-11-19 第一階段）：
   - **資料都來自另一個 repo `sleepoutside/hero-camping-map`（勇者露營天氣查詢）**，同網域直接讀：`places.json`（熱點與營地清單，營地索引與天氣站的 `?camp=` 一致）、`cwa.json`（氣象署鄉鎮預報）、`om_hot.json`（熱點的 Open-Meteo 預報，含多模型雨量，由那邊的 GitHub Actions 排程每 6 小時更新）。在 `*.github.io` 用相對路徑 `/hero-camping-map/`，其他地方（含本機 file://）用完整網址。
   - 熱點優先用 `om_hot.json`（12 小時內且有風向欄位才用）；營地或資料過期時即時向 Open-Meteo 抓單點每小時資料，多模型雨量另外抓、晚到也沒關係。

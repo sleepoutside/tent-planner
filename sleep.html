@@ -17,26 +17,17 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <title>帳內睡鋪模擬｜這頂帳睡得下幾個人</title>
+<link rel="stylesheet" href="panel.css">
 <style>
   :root{--paper:#efe6d3;--panel:#f8f1e3;--ink:#2d2a20;--muted:#736b5a;--line:#ddcfb3;--accent:#3e5b3a;--accent-soft:#e7e2c9;--warn:#b8472a;--warn-soft:#f6e1d3;color-scheme:light}
   *{box-sizing:border-box}
-  html,body{margin:0;overflow-x:hidden}
-  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.55}
   a{color:var(--accent)}
-  header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:16px 20px 10px;max-width:1220px;margin:0 auto}
-  header h1{font-size:20px;margin:0}
-  header p{margin:0;color:var(--muted);font-size:13px;flex:1 1 260px}
   .navcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex:0 1 700px;min-width:0}
   .navcards a{display:flex;flex-direction:column;justify-content:center;gap:1px;min-height:52px;padding:6px 4px;text-align:center;text-decoration:none;border-radius:10px;border:1px solid #d6cca8;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;line-height:1.3}
   .navcards a small{font-weight:500;font-size:11px;color:var(--muted)}
   .navcards a:hover{background:var(--accent);border-color:var(--accent);color:#fff}
   .navcards a:hover small{color:#e7e2c9}
   @media (max-width: 880px){ .navcards{flex:1 1 100%;margin-top:4px;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))} .navcards a{font-size:13px;min-height:46px} .navcards a small{font-size:10px} }
-  main{max-width:1220px;margin:0 auto;padding:0 20px 30px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
-  .view{position:sticky;top:12px;min-width:0}
-  .stage{position:relative;height:min(60vh,560px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#d6d6bf}
-  canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-  .hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:12px;color:#2d2a20;text-shadow:0 0 4px #fff,0 0 4px #fff;pointer-events:none}
   .verdict{margin-top:12px;border-radius:12px;padding:10px 14px;border:1px solid var(--line);border-left:6px solid var(--accent);background:var(--accent-soft)}
   .verdict.bad{border-left-color:var(--warn);background:var(--warn-soft)}
   .verdict b{font-size:17px} .verdict.bad b{color:var(--warn)}
@@ -62,18 +53,10 @@
   .mat button{padding:2px 11px;font-size:17px;line-height:1.3}
   .tips li{margin:4px 0}
   .tips ul{margin:4px 0 0;padding-left:1.15em}
-  .wide{max-width:1220px;margin:0 auto;padding:0 20px 34px;color:var(--muted);font-size:12.5px}
-  .wide li{margin:3px 0} .wide b{color:var(--ink)}
   .err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:#7a1408}
-  @media (max-width: 880px){
-    main{grid-template-columns:1fr;padding:0 12px 24px;gap:8px}
-    header{padding:12px 12px 8px}
-    .view{position:static}
-    .stage{height:46vh}
-    .wide{padding:0 12px 26px}
-  }
   .fb-link{color:inherit;text-decoration:underline;text-decoration-color:rgba(62,91,58,.45);text-underline-offset:3px}.fb-link:hover{color:#3e5b3a;text-decoration-color:currentColor}
-  .views{margin-left:8px;padding-left:8px;border-left:1px solid var(--line,#ddcfb3);font-weight:600;color:var(--ink,#2d2a20);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .card{background:#fff}
+  .tosim{display:block;margin-top:14px;padding:10px;text-align:center;font-weight:600;color:#fff;background:var(--accent);border-radius:10px;text-decoration:none}
 </style>
 </head>
 <body>
@@ -93,29 +76,26 @@
   <small>第一次載入 3D 元件需要幾秒鐘</small>
 </div>
 
-<header>
-  <h1>帳內睡鋪模擬</h1>
-  <p>選一頂帳，把床墊一張張放進內帳，拖一拖、轉一轉，看看到底睡得下幾個人。</p>
-  <nav class="navcards" aria-label="其他頁面"><a href="home.html">首頁<small>全部工具</small></a><a href="index.html">搭設模擬<small>放不放得下</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="tarps.html">天幕搭法<small>八種搭法</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></nav>
-</header>
 <main>
-  <section class="view" aria-label="3D 模擬">
-    <div class="stage">
-      <canvas id="c" aria-label="帳內睡鋪 3D 示意，可拖曳旋轉視角，床墊可拖曳移動"></canvas>
-      <div class="hint">拖曳空白處轉視角 · 直接拖床墊移動 · 點一下選取</div>
-      <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
-    </div>
-    <div class="tools">
-      <button type="button" id="bRot" disabled>選取的床墊轉 90°</button>
-      <button type="button" id="bDel" disabled>移除選取的床墊</button>
-      <button type="button" id="bAuto" class="pri">自動排列</button>
-      <button type="button" id="bShell" aria-pressed="false">只看內帳</button>
-      <button type="button" id="bTop">俯視</button>
-    </div>
-    <div class="verdict" id="verdict" role="status" aria-live="polite"><b></b><ul></ul></div>
+  <section class="stage" aria-label="3D 模擬" style="background:#d6d6bf">
+    <canvas id="c" aria-label="帳內睡鋪 3D 示意，可拖曳旋轉視角，床墊可拖曳移動"></canvas>
+    <h1 class="ttl">帳內睡鋪模擬</h1>
+    <div class="vwrap" id="vwrap" tabindex="0" title="點一下看詳情"><div class="verdict" id="verdict" role="status" aria-live="polite"><b></b><ul></ul></div></div>
+    <div class="topb"><button type="button" class="mb" id="bMenu" aria-expanded="false" aria-controls="morePop" aria-label="工具選單"><span class="d-only">工具 ▾</span><span class="m-only" aria-hidden="true">⋯</span></button></div>
+    <div class="hint">直接拖床墊移動 · 點一張床墊可以轉向</div>
+    <div class="bar3"><button type="button" id="bRot" class="sel" disabled>床墊轉 90°</button><button type="button" id="bDel" class="sel" disabled>移除</button><button type="button" id="bAuto">自動排列</button><button type="button" id="bShell" aria-pressed="false">只看內帳</button><button type="button" id="bTop">俯視</button></div>
+    <div class="credit"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> <span>*非營利使用</span><span class="views" aria-live="polite"></span><span class="copyr">版權所有，未經授權請勿重製，侵權必究。</span></div>
+    <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
   </section>
-  <section>
-    <h2 style="margin-top:4px">選帳篷</h2>
+  <nav class="rail" aria-label="設定分類">
+    <button type="button" class="rb" data-sec="tent" data-t="選帳篷" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 3 19h18L12 5Zm0 0-1.500-2M12 5l1.500-2M12 12l-4 7h8l-4-7Z"/></svg><span>帳篷</span></button>
+    <button type="button" class="rb" data-sec="mat" data-t="放床墊（最多 12 張）" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V8M3 14h18v4M21 14v-1.500a3 3 0 0 0-3-3h-7V14"/><circle cx="7" cy="11" r="1.700"/></svg><span>床墊</span></button>
+    <button type="button" class="rb" data-sec="info" data-t="鋪床小提醒" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.500v.2"/></svg><span>提醒</span></button>
+  </nav>
+  <aside class="drawer" id="drawer" aria-label="設定" hidden>
+    <div class="ph"><button type="button" class="grab" aria-label="拉高"></button><b id="secT"></b><button type="button" class="px" id="px" aria-label="收起選單">✕</button></div>
+    <div class="pb" id="pb">
+    <section class="sec" data-s="tent" hidden>
     <select id="tentSel" aria-label="帳篷"></select>
     <div class="card" id="customBox" style="display:none">
       <div class="row" style="margin-top:0">
@@ -134,7 +114,9 @@
       <p id="inInfo"></p>
       <div class="tools"><button type="button" id="inReset">還原預設內帳尺寸</button></div>
     </div>
-    <h2>放床墊（最多 12 張）</h2>
+    <a class="tosim" id="toSim" href="index.html">到搭設模擬看放不放得下營位 →</a>
+    </section>
+    <section class="sec" data-s="mat" hidden>
     <div class="mats" id="mats"></div>
     <div class="card">
       <div class="row" style="margin-top:0">
@@ -143,7 +125,8 @@
       </div>
       <div class="tools"><button type="button" id="mAdd">＋放一張自訂尺寸</button><button type="button" id="bClear">全部清除</button></div>
     </div>
-    <h2>鋪床小提醒</h2>
+    </section>
+    <section class="sec" data-s="info" hidden>
     <div class="card tips"><ul>
       <li>帳壁是斜的，貼邊的床墊實際會頂到帳布，冬天還容易沾到結露。能留 10 公分就留。</li>
       <li>門口留一條走道，半夜上廁所才不用跨過別人。</li>
@@ -151,22 +134,25 @@
       <li>行李、鞋子、小孩的東西也要位置，排滿床墊之前先想好它們放哪。</li>
       <li>廠商標示的「幾人帳」通常是肩並肩躺滿的數字，想睡得舒服，抓標示人數減一到二。</li>
     </ul></div>
-    <div class="tools" style="margin-top:14px"><a href="index.html">到搭設模擬看這頂帳放不放得下營位 →</a></div>
-  </section>
-</main>
-<div class="wide">
-  <h2>這頁的依據與限制</h2>
+    <h2>這頁的依據與限制</h2>
+    <div class="note">
   <ul>
     <li><b>內帳尺寸</b>：標「原廠」的是廠商公布的內帳數字；標「估算」的是這頂帳沒有公布內帳尺寸，依帳型抓的大概睡眠區，知道實際數字請直接改。</li>
     <li><b>只算平面</b>：以內帳地板的長寬判斷，沒有扣掉帳壁傾斜和帳內高度；圓形的鐘型帳、金字塔帳用的是中間可用的方形區域。</li>
     <li><b>床墊尺寸</b>是常見規格，不是特定品牌；你的床墊尺寸不同可以用「自訂尺寸」。</li>
     <li>3D 外型是依結構類型做的通用造型，不是該型號的複刻。</li>
   </ul>
-  <p><b><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a></b> *非營利使用<span class="views" aria-live="polite"></span>　資訊僅供參考，請依官方資訊為準。<br>版權所有，未經授權請勿重製，侵權必究。</p>
-</div>
+<p>資訊僅供參考，請依官方資訊為準。</p></div>
+    </section>
+    </div>
+  </aside>
+  <div class="more-pop" id="morePop" hidden><nav class="navcards" aria-label="其他頁面"><a href="home.html">首頁<small>全部工具</small></a><a href="index.html">搭設模擬<small>放不放得下</small></a><a href="types.html">帳型介紹<small>3D 與優缺點</small></a><a href="tarps.html">天幕搭法<small>八種搭法</small></a><a href="fire.html">焚火安全<small>距離與風向</small></a><a href="weather.html">露營天氣online<small>週末 3D 天氣</small></a></nav><span id="mBgm"></span></div>
+</main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="look.js"></script>
+<script>document.body.dataset.page='sleep';</script>
+<script src="panel.js"></script>
 <script data-goatcounter="https://tent-planner.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
 (function(){
@@ -627,7 +613,7 @@ function syncTentUI(){
   $('inInfo').textContent=AREA.user?'這是你輸入的內帳尺寸。':AREA.est?'這頂帳沒有原廠內帳尺寸，上面是依帳型估算的睡眠區。知道實際數字可以直接改。':'原廠公布的內帳尺寸，也可以自行修改。';
   $('inReset').disabled=!AREA.user;
 }
-function tentChanged(keepIn){ if(!keepIn){ S.inL=S.inW=null; } buildTent(); syncTentUI(); fit(); autoArrangeIfClean(); }
+function tentChanged(keepIn){ $('toSim').href='index.html'+(ST.tent===CUSTOM?'':'#tent-'+ST.tent.id); if(!keepIn){ S.inL=S.inW=null; } buildTent(); syncTentUI(); fit(); autoArrangeIfClean(); }
 function autoArrangeIfClean(){ if(ST.mats.length) autoArrange(); else sync(); }
 (function(){
   var sel=$('tentSel'),g={};
@@ -651,9 +637,10 @@ function cur(){ return ST.mats.filter(function(m){ return m.id===ST.sel; })[0]||
 
 /* ---------- camera + pointer ---------- */
 var cam={az:.35,el:1.02,r:12,target:new THREE.Vector3(0,.3,0)};
-function fit(grow){ var far=0,old=cam.r; ST.mats.forEach(function(m){ var d=dims(m); far=Math.max(far,(Math.abs(m.z)+d.z/2)*2*1.25,(Math.abs(m.x)+d.x/2)*2); }); cam.r=Math.max(6.5,Math.max(ST.tent.L,ST.tent.W*1.25,far*.8)/100*(camera.aspect<.95?2.5:1.75)+2); if(grow&&old>cam.r) cam.r=old; redraw(); }
+function fit(grow){ var far=0,old=cam.r; ST.mats.forEach(function(m){ var d=dims(m); far=Math.max(far,(Math.abs(m.z)+d.z/2)*2*1.25,(Math.abs(m.x)+d.x/2)*2); }); cam.r=Math.max(6.5,Math.max(ST.tent.L,ST.tent.W*1.25,far*.8)/100*1.75*Math.max(1,1.3/VA)+2); if(grow&&old>cam.r) cam.r=old; redraw(); }
 function applyCam(){ var ce=Math.cos(cam.el); camera.position.set(cam.target.x+cam.r*ce*Math.sin(cam.az),cam.target.y+cam.r*Math.sin(cam.el),cam.target.z+cam.r*ce*Math.cos(cam.az)); camera.lookAt(cam.target); }
-function resize(){ var w=canvas.clientWidth,h=canvas.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); fit(); }
+function resize(){ var w=canvas.clientWidth,h=canvas.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; VA=PANEL.view(camera,w,h); camera.updateProjectionMatrix(); fit(); }
+var VA=1; PANEL.on=function(){ setTimeout(resize,0); };
 if(window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement); else window.addEventListener('resize',resize);
 var ptrs=new Map(),mode=null,last={x:0,y:0},off={x:0,z:0},pinch={d:1,r:1},ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),grab=null,moved=false;
 function setRay(e){ var r=canvas.getBoundingClientRect(); ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1)); ray.setFromCamera(ndc,camera); }
@@ -672,7 +659,7 @@ function pend(e){ ptrs.delete(e.pointerId); if(!ptrs.size){ if(mode==='orbit'&&!
 canvas.addEventListener('pointerup',pend); canvas.addEventListener('pointercancel',pend);
 canvas.addEventListener('wheel',function(e){ e.preventDefault(); cam.r=Math.min(40,Math.max(4,cam.r*Math.exp(e.deltaY*0.0012))); redraw(); },{passive:false});
 
-buildTent(); syncTentUI(); resize();
+$('toSim').href='index.html#tent-'+ST.tent.id; buildTent(); syncTentUI(); resize();
 addMat(140,200,MATS[1].col,MATS[1].name); addMat(65,195,MATS[0].col,MATS[0].name); addMat(65,195,MATS[0].col,MATS[0].name); ST.sel=null; autoArrange();
 (function loop(){ if(dirty){ dirty=false; applyCam(); renderer.render(scene,camera); } requestAnimationFrame(loop); })();
 })();
@@ -694,6 +681,6 @@ addMat(140,200,MATS[1].col,MATS[1].name); addMat(65,195,MATS[0].col,MATS[0].name
     .then(function(d){ if(d&&typeof d.value==='number') put(d.value.toLocaleString('en-US')); }).catch(function(){});
 })();
 </script>
-<script src="bgm.js" data-pos="br" data-m-pos="br" defer></script>
+<script src="bgm.js" data-pos="tr" data-m-pos="tr" data-m-after="#mBgm" defer></script>
 </body>
 </html>

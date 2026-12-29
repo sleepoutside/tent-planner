@@ -48,8 +48,8 @@ VIEWS = rd(ROOT, 'tools', 'snip', 'views.js')
 def views(name):
     """View counter: every page adds to and shows one shared total (Abacus key 'views', same as index.html)."""
     return VIEWS
-BGM_POS = {'types': ('tr', 'tr')}  # page -> (desktop corner, phone corner) for the music button; default bottom-right
-BGM_X = {'types': ' data-m-after="#mBgm"'}  # extra bgm.js attributes (types: inside the menu on phones)
+BGM_POS = {k: ('tr', 'tr') for k in ('types', 'tarps', 'fire', 'sleep')}  # page -> (desktop corner, phone corner) for the music button; default bottom-right
+BGM_X = {k: ' data-m-after="#mBgm"' for k in ('types', 'tarps', 'fire', 'sleep')}  # extra bgm.js attributes (inside the menu on phones)
 def page(name, html):
     """Fill the nav placeholders, add the shared loading screen (tools/snip/boot.*) and the music button (bgm.js)."""
     assert html.count('/*NAV*/') == 1 and html.count('/*NAVCSS*/') == 1, name
