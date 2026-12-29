@@ -53,9 +53,29 @@ function buildRooftop(m){
 
 /* ---------- show one type ---------- */
 var cam={az:.75,el:.34,r:10,target:new THREE.Vector3(0,.9,0)},spin=true,cur=null;
-function show(t){
+/* brand models that belong to each type (data copied from the simulator) */
+function small(x){ return /^(1|1–2|2) 人$/.test(x.cap); }
+function brandsOf(t){
+  if(t.m.tarp) return TARPS.filter(function(x){ return x.id!=='tcustom'&&x.shape===t.m.shape; });
+  return TENTS.filter(function(x){ if(x.brand==='通用'||x.brand==='自訂') return false; var tipi=x.shape==='bell'&&x.wall<20,lite=(x.shape==='dome'||x.shape==='domeVest')&&small(x);
+    if(t.id==='solo') return lite; if(t.id==='pyramid') return tipi||x.shape==='pyramid'; if(t.id==='bell') return x.shape==='bell'&&!tipi; return x.shape===t.id&&!lite; });
+}
+var allB=false,curB=null;
+function renderBrands(t){
+  var list=brandsOf(t),n=list.length,k=allB||n<=6?n:5,box=$('bl'); $('brands').hidden=!n; if(!n) return;
+  $('bTitle').textContent=t.m.tarp?'這類天幕的實際尺寸（'+n+' 款）':'這類帳的品牌款（'+n+' 款）'; $('bSub').textContent='點一款，左邊 3D 會換成它的長寬高；再點一次換回常見尺寸。';
+  if(window.matchMedia('(max-width: 900px)').matches) $('bSub').textContent='點一款，上面 3D 會換成它的長寬高；再點一次換回常見尺寸。';
+  box.textContent=''; list.slice(0,k).forEach(function(x){
+    var b=document.createElement('button'),nm=document.createElement('b'),sm=document.createElement('small'),cp=document.createElement('em'),sz=document.createElement('span');
+    b.type='button'; b.setAttribute('aria-pressed',String(curB===x)); sm.textContent=x.brand; nm.appendChild(sm); nm.appendChild(document.createTextNode(x.name)); cp.textContent=x.cap||''; sz.textContent=x.L+' × '+x.W+(t.m.tarp?' cm':' × 高 '+x.H+' cm');
+    b.appendChild(nm); b.appendChild(cp); b.appendChild(sz); b.addEventListener('click',function(){ show(t,curB===x?null:x); }); box.appendChild(b); });
+  var m=$('bMore'); m.hidden=n<=6; m.textContent=allB?'收起':'看全部 '+n+' 款';
+}
+$('bMore').addEventListener('click',function(){ allB=!allB; renderBrands(cur); });
+function show(t,b){
+  if(cur!==t){ allB=false; $('ib').scrollTop=0; } curB=b||null;
   cur=t; clearG(extraG); clearG(tentG); tentMeshes=[]; S.tarp=null; clearG(tarpG);
-  var m=t.m,L=m.L/100,W=m.W/100,H=m.H/100,px=L/2+.5,pz=-(W/2+.5),top=H;
+  var m=b?{L:b.L,W:b.W,H:b.H,shape:b.shape,color:b.color,inner:b.inner,wall:b.wall,tarp:t.m.tarp}:t.m,L=m.L/100,W=m.W/100,H=m.H/100,px=L/2+.5,pz=-(W/2+.5),top=H;
   if(m.tarp){
     S.tarp={id:t.id,L:m.L,W:m.W,H:m.H,shape:m.shape,color:m.color}; buildTarp1(); if(tarpOutMat) tarpOutMat.visible=false;
     tarpG.traverse(function(o){ if(o.geometry&&o.geometry.type==='RingGeometry') o.visible=false; });
@@ -68,9 +88,9 @@ function show(t){
   }else if(t.id==='rooftop'){ buildRooftop(m); px=1.2; pz=-1.75; top=3.0; L=4.6; W=1.9; }
   buildPerson(); personG.position.set(px,0,pz); personG.rotation.y=Math.PI/4;
   var span=Math.max(L,W,top*1.6)+(t.car?2.2:0);
-  cam.r=Math.max(7.5,span*1.75+2.2)*(camera.aspect<.9?1.25:1); cam.target.set(t.car?-.9:0,Math.min(1.3,top*.42),0);
-  $('tag').textContent='人物身高 170 cm';
-  var cta=$('cta'); if(t.id==='rooftop'){ cta.href='index.html'; cta.textContent='前往搭設模擬（車頂帳不在模擬範圍）→'; } else if(m.tarp){ cta.href='index.html#tarp-'+m.shape; cta.textContent='用搭設模擬看這張天幕放不放得下 →'; } else { cta.href='index.html#type-'+t.id; cta.textContent='用搭設模擬看這頂放不放得下 →'; }
+  cam.base=Math.max(7.5,span*1.75+2.2); cam.r=cam.base*Math.max(1,1.15/visAspect()); cam.target.set(t.car?-.9:0,Math.min(1.3,top*.42),0);
+  var tg=$('tag'),tb=document.createElement('b'); tg.textContent=''; tb.textContent=b?b.brand.replace('通用','')+' '+b.name:t.name; tg.appendChild(tb); tg.appendChild(document.createTextNode((b?b.L+' × '+b.W+' × 高 '+b.H+' cm':'常見尺寸')+' · 人物 170 cm')); renderBrands(t);
+  var cta=$('cta'); if(t.id==='rooftop'){ cta.href='index.html'; cta.textContent='前往搭設模擬（車頂帳不在模擬範圍）→'; } else if(b){ cta.href='index.html#'+(m.tarp?'tarpid-':'tent-')+b.id; cta.textContent='把這款帶進搭設模擬 →'; } else if(m.tarp){ cta.href='index.html#tarp-'+m.shape; cta.textContent='用搭設模擬看這張天幕放不放得下 →'; } else { cta.href='index.html#type-'+t.id; cta.textContent='用搭設模擬看這頂放不放得下 →'; }
   $('tName').textContent=t.name; $('tLead').textContent=t.lead; $('tFit').textContent=t.fit;
   var sp=$('tSpecs'); sp.textContent=''; [['常見尺寸',t.size],['適合人數',t.cap],['搭設時間',t.time],['搭設人數',t.crew]].forEach(function(x){ var d=document.createElement('div'),a=document.createElement('dt'),b=document.createElement('dd'); a.textContent=x[0]; b.textContent=x[1]; d.appendChild(a); d.appendChild(b); sp.appendChild(d); });
   var rt=$('tRates'); rt.textContent=''; ASPECTS.forEach(function(a,i){ var row=document.createElement('div'),lab=document.createElement('span'),bar=document.createElement('span'),k; row.className='rate'; lab.textContent=a; bar.className='bar'; bar.setAttribute('role','img'); bar.setAttribute('aria-label',a+' '+t.r[i]+' 分，滿分 5 分');
@@ -79,11 +99,17 @@ function show(t){
   Array.prototype.forEach.call($('types').children,function(b){ b.setAttribute('aria-pressed',String(b.dataset.id===t.id)); });
   redraw();
 }
-TYPES.forEach(function(t){ var b=document.createElement('button'); b.type='button'; b.textContent=t.name; b.dataset.id=t.id; b.addEventListener('click',function(){ show(t); }); $('types').appendChild(b); });
+TYPES.forEach(function(t){ var b=document.createElement('button'); b.type='button'; b.textContent=t.name.replace('（印地安帳）','・印地安'); b.dataset.id=t.id; var bn=brandsOf(t).length; if(bn){ var bs=document.createElement('small'); bs.textContent=bn+' 款'; b.appendChild(bs); } b.addEventListener('click',function(){ show(t); this.scrollIntoView({block:'nearest',inline:'center'}); }); $('types').appendChild(b); });
 
 /* ---------- camera + pointer ---------- */
 function applyCam(){ var ce=Math.cos(cam.el); camera.position.set(cam.target.x+cam.r*ce*Math.sin(cam.az),cam.target.y+cam.r*Math.sin(cam.el),cam.target.z+cam.r*ce*Math.cos(cam.az)); camera.lookAt(cam.target); }
-function resize(){ var w=canvas.clientWidth,h=canvas.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); redraw(); }
+function resize(){ var w=canvas.clientWidth,h=canvas.clientHeight; if(!w||!h) return; renderer.setSize(w,h,false); camera.aspect=w/h;
+  /* desktop: panels float left and right of the tent, keep it centred between them */
+  if(!phone()) camera.setViewOffset(w,h,Math.round(($('info').offsetWidth-$('types').parentNode.offsetWidth)/2),0,w,h); else camera.clearViewOffset();
+  if(cam.base) cam.r=cam.base*Math.max(1,1.15/visAspect());
+  camera.updateProjectionMatrix(); redraw(); }
+function phone(){ return window.matchMedia('(max-width: 900px)').matches; }
+function visAspect(){ var w=canvas.clientWidth,h=canvas.clientHeight||1; if(!phone()) w-=$('info').offsetWidth+$('types').parentNode.offsetWidth+48; return Math.max(.3,w/h); }
 if(window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement); else window.addEventListener('resize',resize);
 var ptrs=new Map(),last={x:0,y:0},pinch={d:1,r:1};
 function pdist(){ var a=Array.from(ptrs.values()); return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1; }
@@ -97,6 +123,20 @@ canvas.addEventListener('wheel',function(e){ e.preventDefault(); cam.r=Math.min(
 function setSpin(v){ spin=v; var b=$('spin'); b.setAttribute('aria-pressed',String(v)); b.textContent='自動旋轉：'+(v?'開':'關'); }
 $('spin').addEventListener('click',function(){ setSpin(!spin); });
 if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) setSpin(false);
+
+(function(){ var mb=$('bMenu'),mp=$('morePop'); function set(v){ mp.hidden=!v; mb.setAttribute('aria-expanded',String(v)); }
+  mb.addEventListener('click',function(){ set(mp.hidden); }); document.addEventListener('pointerdown',function(e){ if(!mp.hidden&&!mp.contains(e.target)&&!mb.contains(e.target)) set(false); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&!mp.hidden){ set(false); mb.focus(); } }); })();
+(function(){ /* phones: drag the header up for a taller sheet, down to a one-line peek; a tap toggles */
+  var ph=$('ih'),d=$('info'),B=document.body,y0=0,h0=0,on=false,mv=false,skip=false;
+  function set(k){ d.style.height=''; d.classList.toggle('tall',k===2); B.classList.toggle('peek',k===0); $('grab').setAttribute('aria-label',k===2?'縮回介紹':'拉高介紹'); }
+  function tap(){ set(B.classList.contains('peek')?1:d.classList.contains('tall')?1:2); }
+  ph.addEventListener('pointerdown',function(e){ if(!phone()) return; on=true; mv=false; y0=e.clientY; h0=d.offsetHeight; try{ ph.setPointerCapture(e.pointerId); }catch(_){} });
+  ph.addEventListener('pointermove',function(e){ if(!on) return; var dy=y0-e.clientY; if(Math.abs(dy)>5) mv=true; if(mv) d.style.height=Math.max(60,Math.min(innerHeight-110,h0+dy))+'px'; });
+  function end(){ if(!on) return; on=false; skip=true; setTimeout(function(){ skip=false; },350); if(!mv){ tap(); return; } var r=d.offsetHeight/innerHeight,up=d.offsetHeight>h0; set(r<.3?(up&&r>.15?1:0):up?(r>.5?2:1):(r>.68?2:1)); }
+  ph.addEventListener('pointerup',end); ph.addEventListener('pointercancel',end); $('grab').addEventListener('click',function(){ if(!skip) tap(); });
+})();
+['gesturestart','gesturechange'].forEach(function(n){ document.addEventListener(n,function(e){ if(phone()) e.preventDefault(); },{passive:false}); });
 
 resize(); show(TYPES[0]);
 var lastT=0;

@@ -69,7 +69,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 - `TENTS`：56 款品牌帳＋4 款通用帳型（`brand:'通用'`）＋最後一筆 `custom`（**一定要在最後**；`TENTS[1]` 是預設帳篷，前兩筆順序不要動）。欄位：`id, brand, name, sku, L, W, H, shape, cap, color, note, src`；`sku` 兼放型號與日文、中文別名，只給搜尋用。有內帳數字的另有 `inner:{l,w,from}`；`full:true` 表示 L×W 本身就是內帳尺寸；`shape:'bell'` 加 `wall:8` 是尖頂單柱帳（印地安），圓底帳不要填方形 `inner`，會凸出布面。
   - 2026-12-29 擴充：規格由網路搜尋整理，**只有部分直接取自原廠網頁，多數是店家或露營媒體列出的規格**。`srcKind(url)` 依來源網域標示「原廠／店家列出的規格／露營媒體列出的規格」，新增資料時若是新網域要一併補上。來源彼此矛盾的沒有收（Amenity Dome S、ogawa Grocke 8／12、努特獨角仙 2），迪卡儂 4.1 找不到完整外帳尺寸也沒收。Snow Peak 三款 HD 天幕的柱高是常見值，不是原廠數字。
-  - 清單 `renderTents()`：自訂尺寸固定在最上面，可搜尋（空白分隔多個詞）、依品牌／人數／帳型篩選（`#fBrand`、`#fCap`、`#fShape`）。其他下拉選單用 `brandGroups()` 依品牌分組。
+  - 清單 `renderTents()`：自訂尺寸固定在最上面，可搜尋（空白分隔多個詞）、依品牌／人數／帳型篩選（`#fBrand`、`#fCap`、`#fShape`）。其他下拉選單用 `brandGroups()` 依品牌分組。每一列尾端標「原廠／店家／媒體」，清單上方的 `#srcLine` 只講目前選到的那一款（站主曾誤會成全部資料都來自 Snow Peak，所以要寫明是哪一款）。
 - `shape` 可用值：`dome, domeVest, tworoom, tunnel, bell, cabin, carside, pyramid, air`。
 - `TARPS`（天幕）、`CARS`（通用車型輪廓）、`SITE_TYPES`、`PRESETS`、`ENVS`（草地／森林／河邊／海邊／高山）、`WX`（天氣與時段）、`COATS`／`PET_SIZE`、`CHAIR_SIZE`／`TABLE_SIZE`、`MATS`（床墊）、`PROPS`（兩張椅子、桌子、汽化燈、焚火台）。
 
@@ -97,7 +97,7 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 - **放置判斷**：`updateFit()` 產生上方結果列，內部呼叫 `tentFit()`、`tarpCheck()`、`fireCheck()`（焚火台 3 m／4.5 m）、`matCheck()`（睡鋪）。帳篷重疊用 `bodyRect()` + `rectsOverlap()`（只算帳體，不算營繩）。
 - **render-on-dirty**：畫面只有在 `redraw()` 被呼叫後才重畫；下雨、水面等動畫用 `anim`／`tick(dt)`。
 - **網址參數**：
-  - `#type-<id>`：從帳型頁帶入帳型（`applyTypeHash`）；`#tarp-hexa`／`#tarp-rect`：帶入自訂天幕。
+  - `#type-<id>`：從帳型頁帶入帳型（`applyTypeHash`）；`#tarp-hexa`／`#tarp-rect`：帶入自訂天幕；`#tent-<id>`／`#tarpid-<id>`：帶入某一款品牌帳或天幕。
   - `#s=<base64url JSON>`：單一營位分享連結（`singleData`／`singleApply`）。
   - `#a=<base64url JSON>`：包區分享連結（`areaData`／`areaReplace`）。
   - 讀取分享資料時所有數值都經過範圍限制；格式壞掉會跳提示而不是讓頁面出錯。**改動 `S` 的欄位時，記得同步更新 `singleData` 與 `singleApply`，並保持舊連結可讀。**
@@ -113,6 +113,8 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 各頁共用同一套寫法：自己的場景與鏡頭，加上一組「假的」全域變數（`S`、`WX`、`siteY`、`isArea()`、`placeTent()` 等）讓複製過來的 `buildTent1()` 能運作。若 `buildTent1()` 之後用到新的全域變數，每個範本都要補上對應的假變數，否則該頁會壞（`tools/smoke.py` 會抓到）。
 
 - **types.html**：`TYPES` 資料含 11 種帳型與 2 種天幕的尺寸、六項評分、優缺點。車頂帳只在這頁展示，不進搭設模擬。按鈕連到 `index.html#type-<id>`；天幕連到 `index.html#tarp-hexa`／`#tarp-rect`。
+  - 2026-12-29 改成與搭設模擬同一套版面：3D 撐滿，電腦版左邊帳型清單、右邊介紹欄；手機版底部是帳型橫排（可左右滑）、上面是可拉高或收成一行的介紹（`body.peek`、`.info.tall`）。`resize()` 用 `setViewOffset` 讓帳篷留在兩欄中間。其他頁面連結在「工具 ▾／⋯」選單，手機版音樂鈕也在裡面（`build.py` 的 `BGM_X`）。
+  - 品牌款清單：`brandsOf()` 從 `TENTS`／`TARPS`（`build.py` 從 `index.html` 複製）依帳型挑出來；尖頂單柱帳（`bell` 且 `wall<20`）歸在金字塔帳，2 人以下的圓頂帳歸在單人登山帳。點一款會換 3D 尺寸，下方按鈕變成 `index.html#tent-<id>`（天幕 `#tarpid-<id>`）。新增帳篷資料後重跑 build 就會自動出現。
 - **tarps.html**：`PITCHES` 每筆是一種搭法，用 `net`（布面控制點，公尺）、`poles`、`ropes`、`pegs` 描述，`buildPitch()` 依此畫出布面、營柱、營繩。**新增搭法只要在 `PITCHES` 加一筆資料**，不用改造型程式。`net` 可以有兩排以上（蝶形天幕用四排，兩端各一排重合的點當尖端）；`car:[x,z]` 會放一台車。這頁目前沒有「帶進搭設模擬」的按鈕。
 - **fire.html**：六種焚火台、五種燃料、風向風力；判斷邏輯在 `judge()`。
 - **sleep.html**：內帳範圍由 `sleepArea()`（複製自 `index.html`）決定；床墊可混搭、拖曳、轉向，`autoArrange()` 自動排列。

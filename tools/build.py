@@ -48,14 +48,15 @@ VIEWS = rd(ROOT, 'tools', 'snip', 'views.js')
 def views(name):
     """View counter: every page adds to and shows one shared total (Abacus key 'views', same as index.html)."""
     return VIEWS
-BGM_POS = {}  # page -> (desktop corner, phone corner) for the music button; default bottom-right
+BGM_POS = {'types': ('tr', 'tr')}  # page -> (desktop corner, phone corner) for the music button; default bottom-right
+BGM_X = {'types': ' data-m-after="#mBgm"'}  # extra bgm.js attributes (types: inside the menu on phones)
 def page(name, html):
     """Fill the nav placeholders, add the shared loading screen (tools/snip/boot.*) and the music button (bgm.js)."""
     assert html.count('/*NAV*/') == 1 and html.count('/*NAVCSS*/') == 1, name
     assert html.count('<body>') == 1 and html.count('</body>') == 1, name
     html = html.replace('/*NAVCSS*/', NAVCSS).replace('/*NAV*/', nav(name))
     d, m = BGM_POS.get(name, ('br', 'br'))
-    html = html.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + views(name) + f'<script src="bgm.js" data-pos="{d}" data-m-pos="{m}" defer></script>\n</body>', 1)
+    html = html.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + views(name) + f'<script src="bgm.js" data-pos="{d}" data-m-pos="{m}"{BGM_X.get(name, "")} defer></script>\n</body>', 1)
     wr(name + '.html', html)
 
 def funcs(names): return '\n'.join(block('function ' + n + '(') for n in names)
@@ -70,9 +71,12 @@ def line(start):
 CHARJS = '\n' + block('var CHAR=') + ';\n' + line('var OUTFITS=') + '\n' + line('var PC_KEYS=') + '\n' + funcs(['charPreset', 'charCfg', 'pcEnc', 'pcDec']) + '\n'
 
 
+def arr(start):
+    i = js.index(start); j = js.index('\n];', i) + 3
+    return js[i:j]
 # types.html = head template + builders + tail script
 page('types', rd(TPL, 'types_head.html') + '\n' + NOTE + funcs(BASE + ['buildPerson', 'car', 'buildTarp1']) + CHARJS + '\n'
-   + block('var CARS=') + ';\n' + rd(TPL, 'types_tail.js'))
+   + block('var CARS=') + ';\n/* brand data copied from index.html */\n' + arr('var TENTS=[') + '\n' + arr('var TARPS=[') + '\n' + rd(TPL, 'types_tail.js'))
 
 # fire.html
 t = rd(TPL, 'fire.html'); assert t.count('/*BUILDERS*/') == 1
@@ -89,9 +93,6 @@ t = rd(TPL, 'tarps.html'); assert t.count('/*BUILDERS*/') == 1
 page('tarps', t.replace('/*BUILDERS*/', NOTE + funcs(BASE + ['buildPerson', 'car']) + CHARJS + '\n' + block('var CARS=') + ';'))
 # weather.html
 t = rd(TPL, 'weather.html'); assert t.count('/*BUILDERS*/') == 1
-def arr(start):
-    i = js.index(start); j = js.index('\n];', i) + 3
-    return js[i:j]
 page('weather', t.replace('/*BUILDERS*/', NOTE + funcs(BASE + ['buildPerson', 'car', 'buildTarp1', 'buildProp', 'placeProp', 'swapS',
                                                               'b64u', 'unb64u', 'r2', 'nn', 'cl']) + CHARJS + '\n' + block('var CARS=') + ';\n'
      + '/* data copied from index.html */\n' + arr('var TENTS=[') + '\n' + arr('var TARPS=[') + '\n' + line('var CHAIR_SIZE=') + '\n'

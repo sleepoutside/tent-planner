@@ -20,36 +20,60 @@
 <style>
   :root{--paper:#efe6d3;--panel:#f8f1e3;--ink:#2d2a20;--muted:#736b5a;--line:#ddcfb3;--accent:#3e5b3a;--accent-soft:#e7e2c9;--warn:#b8472a;--warn-soft:#f6e1d3;color-scheme:light}
   *{box-sizing:border-box}
-  html,body{margin:0;overflow-x:hidden}
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;overflow:hidden}
   body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.55}
   a{color:var(--accent)}
-  header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:16px 20px 10px;max-width:1180px;margin:0 auto}
-  header h1{font-size:20px;margin:0;letter-spacing:.02em}
-  header p{margin:0;color:var(--muted);font-size:13px;flex:1 1 260px}
 /*NAVCSS*/
-  main{max-width:1180px;margin:0 auto;padding:0 20px 40px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
-  .view{position:sticky;top:12px}
-  .stage{position:relative;height:min(62vh,560px);border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#e4e0d0}
+  .m-only{display:none!important}
+  .stage{position:fixed;inset:0;background:#e4e0d0}
   canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-  .stage .tag{position:absolute;left:12px;top:12px;background:rgba(248,241,227,.93);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted)}
-  .stage .spin{position:absolute;right:12px;top:12px;font:inherit;font-size:12px;background:rgba(248,241,227,.93);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--ink)}
-  .view{min-width:0}
-  .types{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;max-width:100%}
-  .types button{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 13px;cursor:pointer}
-  .types button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px rgba(40,32,18,.18)}
+  .lst{position:fixed;left:12px;top:12px;bottom:12px;width:196px;z-index:5;display:flex;flex-direction:column;overflow:hidden}
+  .lst header{padding:12px 14px 9px;border-bottom:1px solid var(--line)}
+  h1{font-size:17px;margin:0;color:var(--accent);line-height:1.35}
+  .lst header p{margin:2px 0 0;color:var(--muted);font-size:12px;line-height:1.45}
+  .types{flex:1;min-height:0;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px}
+  .types button{flex:none;display:flex;align-items:center;gap:6px;text-align:left;font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:none;border:0;border-radius:10px;padding:9px 10px;cursor:pointer}
+  .types button small{margin-left:auto;font-size:11px;font-weight:500;color:var(--muted);white-space:nowrap}
+  .types button:hover{background:var(--accent-soft)}
+  .types button[aria-pressed=true]{background:var(--accent);color:#fff} .types button[aria-pressed=true] small{color:#dfe3cd}
+  .topb{position:absolute;right:104px;top:12px;z-index:4;display:flex;gap:8px}
+  .topb button{height:40px;padding:0 15px;font:inherit;font-size:14px;font-weight:600;color:var(--accent);background:rgba(248,241,227,.94);border:1px solid #d6cca8;border-radius:999px;cursor:pointer;box-shadow:0 2px 8px rgba(45,42,32,.15)}
+  .more-pop{position:fixed;top:60px;right:12px;z-index:9;width:320px;background:rgba(248,241,227,.98);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:0 8px 28px rgba(50,40,22,.22)}
+  .more-pop .navcards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+  .tag{position:absolute;left:220px;top:12px;z-index:3;max-width:calc(100% - 640px);background:rgba(248,241,227,.93);border:1px solid var(--line);border-radius:12px;padding:6px 13px;font-size:13px;color:var(--muted)}
+  .tag{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .tag b{display:block;color:var(--ink);font-size:14px;overflow:hidden;text-overflow:ellipsis}
+  .credit{position:absolute;left:220px;bottom:14px;z-index:3;font-size:12px;font-weight:600;color:var(--ink);background:rgba(248,241,227,.9);border:1px solid var(--line);border-radius:12px;padding:4px 11px}
+  .credit span{font-weight:400;color:var(--muted)} .credit .copyr{display:block;font-size:11px}
   button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .info h2{font-size:24px;margin:2px 0 2px}
-  .info .lead{margin:0 0 14px;color:var(--muted)}
-  .specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
-  .specs div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  .info{position:fixed;right:12px;top:62px;bottom:12px;width:min(390px,38vw);z-index:5;display:flex;flex-direction:column;overflow:hidden}
+  .ih{flex:none;position:relative;padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+  .ih h2{font-size:21px;margin:0;color:var(--accent);line-height:1.35}
+  .ih .lead{margin:1px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
+  .grab{display:none}
+  .ib{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px 20px}
+  .brands{margin:16px 0 0}
+  .brands h3{margin:0;font-size:14px;color:var(--accent)}
+  .brands p{margin:2px 0 8px;font-size:12px;color:var(--muted)}
+  .bl{display:flex;flex-direction:column;gap:5px}
+  .bl button{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 11px;cursor:pointer}
+  .bl button b{font-weight:600} .bl button b small{font-weight:400;color:var(--muted);margin-right:4px}
+  .bl button span{grid-column:1/-1;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .bl button em{font-style:normal;font-size:12px;color:var(--muted);white-space:nowrap}
+  .bl button:hover{border-color:#b9b29d}
+  .bl button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+  .more-b{margin-top:6px;width:100%;font:inherit;font-size:13px;font-weight:600;color:var(--accent);background:none;border:1px dashed #b9b08e;border-radius:10px;padding:7px;cursor:pointer}
+  .specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 14px}
+  .specs div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
   .specs dt{font-size:12px;color:var(--muted)}
-  .specs dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
-  .rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px;margin:0 0 18px}
-  .rate{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:8px;font-size:13px}
+  .specs dd{margin:0;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .rates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;margin:0 0 16px}
+  .rate{display:grid;grid-template-columns:4.3em 1fr;align-items:center;gap:6px;font-size:13px}
   .bar{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
   .bar i{height:9px;border-radius:3px;background:#e4dfd1}
   .bar i.on{background:var(--accent)}
-  .pc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .pc{display:grid;gap:10px;font-size:14px}
   .box{border-radius:12px;padding:12px 14px 14px;border:1px solid var(--line)}
   .box h3{margin:0 0 6px;font-size:14px;letter-spacing:.08em}
   .box ul{margin:0;padding-left:1.15em}
@@ -58,56 +82,70 @@
   .pros h3{color:var(--accent)}
   .cons{background:var(--warn-soft);border-color:#ecc9bc}
   .cons h3{color:var(--warn)}
-  .fit{margin:14px 0 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+  .fit{margin:10px 0 0;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
   .fit b{display:block;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.08em}
-  .cta{display:inline-block;margin-top:16px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;border-radius:10px;padding:10px 16px}
-  .foot{max-width:1180px;margin:0 auto;padding:0 20px 30px;color:var(--muted);font-size:12px}
-  .foot b{color:var(--ink)}
+  .cta{flex:none;display:block;text-align:center;margin:10px 12px 12px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;border-radius:10px;padding:10px 16px}
+  .foot{margin:16px 0 0;color:var(--muted);font-size:12px}
   .err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--warn)}
-  @media (max-width: 860px){
-    main{grid-template-columns:1fr;padding:0 12px 30px;gap:14px}
-    header{padding:12px 12px 8px}
-    .view{position:static}
-    .stage{height:46vh}
-    .types{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
-    .types button{white-space:nowrap}
-    .pc,.rates{grid-template-columns:1fr}
-    .foot{padding:0 12px 24px}
+  @media (max-width: 900px){
+    :root{--strip:calc(58px + env(safe-area-inset-bottom));--sh:44vh}
+    @supports (height:1dvh){ :root{--sh:44dvh} }
+    html,body{touch-action:pan-x pan-y}
+    .m-only{display:block!important} .d-only{display:none!important}
+    .stage{inset:0 0 calc(var(--strip) + var(--sh)) 0}
+    body.peek .stage{bottom:calc(var(--strip) + 74px)}
+    .lst{left:0;right:0;top:auto;bottom:0;width:auto;height:var(--strip);border-radius:0;border-width:1px 0 0;box-shadow:none}
+    .lst header{display:none}
+    .types{flex-direction:row;overflow-x:auto;overflow-y:hidden;align-items:center;gap:6px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));scrollbar-width:none}
+    .types::-webkit-scrollbar{display:none}
+    .types button{white-space:nowrap;background:#fff;border:1px solid var(--line);border-radius:999px;padding:9px 14px} .types button small{display:none}
+    .info{left:0;right:0;top:auto;bottom:var(--strip);width:auto;height:var(--sh);border-width:1px 0 0;border-radius:16px 16px 0 0}
+    .info.tall{height:calc(100vh - var(--strip) - 56px)}
+    @supports (height:1dvh){ .info.tall{height:calc(100dvh - var(--strip) - 56px)} }
+    body.peek .info{height:74px} body.peek .cta{display:none}
+    .ih{padding:15px 16px 7px;touch-action:none;cursor:grab} .ih h2{font-size:18px} .ih .lead{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .grab{display:block;position:absolute;left:50%;top:0;width:120px;height:24px;margin-left:-60px;background:none;border:0;padding:0;touch-action:none;cursor:grab}
+    .grab::before{content:"";display:block;width:44px;height:5px;margin:-8px auto 0;border-radius:3px;background:#bdb08e}
+    .topb{top:8px;right:8px} .topb button{height:36px;font-size:13px;padding:0 12px} .topb .mb{width:44px;padding:0;font-size:20px;line-height:1}
+    .more-pop{top:50px;right:8px;width:min(340px,calc(100% - 16px))} .more-pop .navcards{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .tag{left:8px;top:8px;max-width:calc(100% - 190px);font-size:11px;padding:4px 10px} .tag b{font-size:12px}
+    .credit{left:8px;bottom:8px;font-size:10px;line-height:1.35;padding:3px 8px;border-color:transparent;background:rgba(248,241,227,.78)} .credit .copyr{font-size:10px}
+    .bgm-btn.bgm-inline{width:100%;margin-top:8px;padding:9px;background:#fff;box-shadow:none}
   }
   .fb-link{color:inherit;text-decoration:underline;text-decoration-color:rgba(62,91,58,.45);text-underline-offset:3px}.fb-link:hover{color:#3e5b3a;text-decoration-color:currentColor}
   .views{margin-left:8px;padding-left:8px;border-left:1px solid var(--line,#ddcfb3);font-weight:600;color:var(--ink,#2d2a20);font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
-<header>
-  <h1>帳篷型式 3D 介紹</h1>
-  <p>十一種常見帳型和兩種天幕的概念造型與優缺點，拖曳畫面可以轉著看。</p>
-  /*NAV*/
-</header>
 <main>
-  <section class="view" aria-label="3D 展示">
-    <div class="stage">
-      <canvas id="c" aria-label="帳篷 3D 概念造型，可拖曳旋轉、滾輪縮放"></canvas>
-      <div class="tag" id="tag"></div>
-      <button type="button" class="spin" id="spin" aria-pressed="true">自動旋轉：開</button>
-      <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
-    </div>
-    <div class="types" id="types" role="group" aria-label="帳篷型式"></div>
+  <section class="stage" aria-label="3D 展示">
+    <canvas id="c" aria-label="帳篷 3D 概念造型，可拖曳旋轉、滾輪縮放"></canvas>
+    <div class="tag" id="tag"></div>
+    <div class="topb"><button type="button" class="spin" id="spin" aria-pressed="true">自動旋轉：開</button><button type="button" class="mb" id="bMenu" aria-expanded="false" aria-controls="morePop" aria-label="工具選單"><span class="d-only">工具 ▾</span><span class="m-only" aria-hidden="true">⋯</span></button></div>
+    <div class="credit"><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a> <span>*非營利使用</span><span class="views" aria-live="polite"></span><span class="copyr">版權所有，未經授權請勿重製，侵權必究。</span></div>
+    <div class="err" id="err">3D 元件載入失敗，請重新整理頁面再試一次。</div>
   </section>
-  <section class="info" aria-live="polite">
-    <h2 id="tName"></h2>
-    <p class="lead" id="tLead"></p>
-    <dl class="specs" id="tSpecs"></dl>
-    <div class="rates" id="tRates"></div>
-    <div class="pc">
-      <div class="box pros"><h3>優點</h3><ul id="tPros"></ul></div>
-      <div class="box cons"><h3>缺點</h3><ul id="tCons"></ul></div>
+  <aside class="lst card">
+    <header><h1>帳篷型式 3D 介紹</h1><p>十一種帳型、兩種天幕，拖曳畫面可以轉著看</p></header>
+    <div class="types" id="types" role="group" aria-label="帳篷型式"></div>
+  </aside>
+  <section class="info card" id="info">
+    <div class="ih" id="ih"><button type="button" class="grab" id="grab" aria-label="拉高介紹"></button><h2 id="tName" aria-live="polite"></h2><p class="lead" id="tLead"></p></div>
+    <div class="ib" id="ib">
+      <dl class="specs" id="tSpecs"></dl>
+      <div class="rates" id="tRates"></div>
+      <div class="pc">
+        <div class="box pros"><h3>優點</h3><ul id="tPros"></ul></div>
+        <div class="box cons"><h3>缺點</h3><ul id="tCons"></ul></div>
+      </div>
+      <p class="fit"><b>適合</b><span id="tFit"></span></p>
+      <div class="brands" id="brands"><h3 id="bTitle"></h3><p id="bSub"></p><div class="bl" id="bl"></div><button type="button" class="more-b" id="bMore"></button></div>
+      <p class="foot">優缺點與評分是對整個帳型的一般性比較，同一類型裡不同款式的差異可能很大。3D 是依結構類型製作的概念造型，不是該型號的複刻；品牌款的尺寸取自原廠、店家或露營媒體列出的規格。資訊僅供參考，請依官方資訊為準。</p>
     </div>
-    <p class="fit"><b>適合</b><span id="tFit"></span></p>
     <a class="cta" id="cta" href="index.html">用搭設模擬看放不放得下 →</a>
   </section>
+  <div class="more-pop" id="morePop" hidden>/*NAV*/<span id="mBgm"></span></div>
 </main>
-<p class="foot">優缺點與評分是對整個帳型的一般性比較，同一類型裡不同款式的差異可能很大，選購前請以實際商品規格為準。3D 為依結構類型製作的概念造型，不是特定品牌型號；尺寸為該類型的常見大小。<br><b><a class="fb-link" href="https://www.facebook.com/sleepoutside" target="_blank" rel="noopener">設計/Sleepoutside Camp</a></b> *非營利使用<span class="views" aria-live="polite"></span>　資訊僅供參考，請依官方資訊為準。<br>版權所有，未經授權請勿重製，侵權必究。</p>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="look.js"></script>
