@@ -156,8 +156,9 @@ function hY(x,z){ if(hT(x,z)>=1) return 0; var l=toPart(HP.q,x,z),o=S.zone,y; S.
 function lawnAt(x,z){ return PARTS.some(function(u){ var b=u.bb; return x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&inPoly(x,z,u.out); }); }
 function lawnNear(x,z,d){ if(lawnAt(x,z)) return true; for(var i=0;i<8;i++) if(lawnAt(x+Math.cos(i*.785)*d,z+Math.sin(i*.785)*d)) return true; return false; }
 function GY(x,z){ return ZN?.02+hY(x,z)+(TO?terY(x,z):0):0; }
-/* too steep to walk: banks and walls between the zones */
-function steep(x0,z0,x,z){ if(!TO) return false; var dx=x-x0,dz=z-z0,d=Math.hypot(dx,dz); if(d<1e-5) return false; var k=.45/d,h=GY(x0,z0); return Math.abs(GY(x0+dx*k,z0+dz*k)-h)>.33||Math.abs(GY(x,z)-h)>.72*d+.06; }
+/* no walking where the ground drops: banks and steps between the zones are closed, only roads (and the two hill paths) may climb */
+function steep(x0,z0,x,z){ if(!TO) return false; var dx=x-x0,dz=z-z0,d=Math.hypot(dx,dz); if(d<1e-5) return false;
+  var lim=polyNear(x,z,HP.path,1.4)?.9:polyNear(x,z,ROADS,2.35)&&polyNear(x0,z0,ROADS,2.35)?.7:.2,k=.45/d,h=GY(x0,z0); return Math.abs(GY(x0+dx*k,z0+dz*k)-h)>.45*lim+.03||Math.abs(GY(x,z)-h)>lim*d+.03; }
 function placeProp(){}  /* the camp sets prop positions itself */
 var tentG=new THREE.Group(),personG=new THREE.Group(),propG=new THREE.Group(),tentMeshes=[],outlineMat=null,ropeMat=null,shellMat=null,zoneMat=null,ropeObjs=[];
 var slot2={tent:null,rot:0,tx:0,tz:0,g:new THREE.Group(),meshes:[],shellMat:null,outlineMat:null,ropeMat:null,zoneMat:null,ropeObjs:[]};
@@ -419,7 +420,7 @@ function washHouse(u){
 function walkable(x,z){
   if(!ZN) return true;
   if(HP){ var t=hT(x,z); if(t<.12) return true; if(t<.94) return polyNear(x,z,HP.path,1.15); if(polyNear(x,z,HP.path,1.15)) return true; }
-  if(lawnNear(x,z,1.6)||polyNear(x,z,ROADS,1.9)) return true;
+  if(lawnNear(x,z,1.6)||polyNear(x,z,ROADS,TO?2.35:1.9)) return true;
   if(PARTS.some(function(u){ return hypRect(x,z,u.wc)<1.6||u.sh&&hypRect(x,z,u.sh)<.8; })) return true;
   return LANE?(Math.abs(x-LANE.x)<1.9&&z>LANE.z0-1&&z<LANE.z1)||(Math.abs(z-LANE.z1)<2.4&&Math.abs(x)<ZN.L/2+2):false;
 }

@@ -60,6 +60,11 @@
   body.area .zoned{display:none}
   .ctx{position:absolute;left:0;top:0;z-index:4;display:flex;gap:4px;padding:5px;background:rgba(248,241,227,.97);border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(50,40,22,.24)}
   .ctx button{font:inherit;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:8px;padding:8px 10px;cursor:pointer;white-space:nowrap}
+  .ctx button.del{background:#b3452c}
+  .ctx button[hidden]{display:none}
+  .undo{position:absolute;left:50%;bottom:112px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;background:rgba(43,42,36,.94);color:#fff;border-radius:12px;font-size:14px;white-space:nowrap}
+  .undo[hidden]{display:none}
+  .undo button{font:inherit;font-weight:700;color:#2b2a24;background:#f8f1e3;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}
   .ctx .actsel{width:auto;max-width:130px;font-weight:600;padding:6px}
   body.drag .ctx{visibility:hidden}
   h1{font-size:15px;margin:0 0 2px;letter-spacing:.02em}
@@ -183,7 +188,7 @@
   .aacts{display:flex;gap:6px;margin-top:10px}
   .aacts .danger{color:var(--warn);border-color:#e2b9ab;margin-left:auto}
   @media (min-width: 901px){
-    body.dr .modebar,body.dr .status,body.dr .tools,body.dr .guide{left:calc(50% + 207px)}
+    body.dr .modebar,body.dr .status,body.dr .tools,body.dr .undo,body.dr .guide{left:calc(50% + 207px)}
     body.dr .tools{right:auto;transform:translateX(-50%)}
     body.dr .status{width:min(520px,calc(100% - 440px))}
     body.dr .credit{left:428px}
@@ -192,7 +197,7 @@
   @media (min-width: 901px) and (max-width: 1500px){ .credit{bottom:58px} }
   .ui-back{display:none;position:absolute;top:10px;right:10px;z-index:9;font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:rgba(248,241,227,.72);border:1px solid var(--line);border-radius:999px;padding:6px 12px;cursor:pointer;backdrop-filter:blur(4px)}
   .ui-back:hover{background:rgba(248,241,227,.95)}
-  body.ui-off .rail,body.ui-off .panel,body.ui-off .modebar,body.ui-off .status,body.ui-off .guide,body.ui-off .tools,body.ui-off .menu-b,body.ui-off .ctx,body.ui-off .more-pop{display:none!important}
+  body.ui-off .rail,body.ui-off .panel,body.ui-off .modebar,body.ui-off .status,body.ui-off .guide,body.ui-off .tools,body.ui-off .menu-b,body.ui-off .ctx,body.ui-off .undo,body.ui-off .more-pop{display:none!important}
   body.ui-off .ui-back{display:block}
   body.ui-off .credit{left:14px;bottom:14px}
   :root{--fire:#c4672c}
@@ -242,7 +247,7 @@
     .status .d{font-size:12px}
     .tools{left:auto;right:8px;bottom:8px;padding:0}
     .tools button{padding:9px 14px}
-    .ctx button{padding:10px 11px} .ctx .actsel{max-width:112px;font-size:14px}
+    .ctx{max-width:calc(100vw - 16px)} .ctx button{padding:10px 9px;flex:none} .ctx .actsel{max-width:112px;min-width:0;flex:0 1 auto;font-size:14px}
     .credit{left:8px;bottom:8px;max-width:calc(100% - 186px);font-size:10px;line-height:1.35;letter-spacing:0;padding:3px 8px;border-color:transparent;background:rgba(248,241,227,.78)}
     .credit .copyr{font-size:10px;margin:0} .credit .views{margin-left:5px;padding-left:5px}
     body.ui-off .stage{bottom:0}
@@ -494,7 +499,9 @@
       <button type="button" id="bRot">轉 90°</button>
       <button type="button" id="bRot15">轉 15°</button>
       <button type="button" id="bCenter">置中</button>
+      <button type="button" id="bDel" class="del">刪除</button>
     </div>
+    <div class="undo" id="undo" role="status" hidden><span id="undoT"></span><button type="button" id="bUndo">復原</button></div>
     <div class="tools">
       <button type="button" id="bWalk" title="走進你排好的包區（營地漫遊）">🚶 漫遊</button>
       <button type="button" id="bView">俯視</button>
@@ -1278,13 +1285,13 @@ var ZONES=[
   e:[[-31.0,-8.2],[-27.5,1.4],[-24.6,8.1],[-19.0,20.8],[-8.3,28.8],[8.6,32.3],[22.9,32.6],[-6.4,-7.3],[-6.7,3.4],[3,12],[16.0,14.9],[8.4,2.6]],
   w:[[-31.3,-7.4],[-24.3,8.8],[-8.7,28.5],[20.6,33.0],[-6.6,-6.4],[9.6,2.6]]},
  {"id":"yishi-b","rev":2,"str":1,"camp":"逸視界","name":"B 區","L":34,"W":62,"cap":8,"cnt":"8 帳","wc":[3.6,-18.2],"wcS":[4.2,9.8],"wcR":0.21,"lab":[10.0,30.6],"park":[[-7.8,26.9,-0.98,-0.18,8]],"roads":[[[-29.2,21.6],[-19.6,24.0],[-10.8,26.6],[-4.7,27.5],[-1.8,26.1],[-1.2,22.5]]],"out":[[-2.0,-28.1],[-3.0,-27.9],[-10.0,-23.2],[-10.4,-22.7],[-10.6,-22.3],[-14.5,3.8],[-14.5,4.2],[-10.4,24.4],[-10.1,25.0],[-9.6,25.4],[-2.9,28.4],[-2.5,28.5],[1.8,28.6],[2.2,28.5],[6.8,27.1],[11.9,24.5],[12.4,24.1],[12.6,23.4],[14.2,-16.7],[13.8,-17.7],[7.5,-25.4],[6.9,-25.9],[2.1,-27.4]],"tr":[],"p":[[2.5,20.8,1.571],[-5.6,18.2,1.571],[7.8,7.5,1.571],[-8.2,6.6,1.571],[-0.2,6.6,1.571],[-4.7,-5.0,1.571],[3.3,-5.0,1.571],[-3.8,-16.6,1.571]],"w":[[-11.7,-9.8],[-13.1,0.0]],"e":[[-11.8,-8.6],[-13.3,1.2]],"note":"苗栗泰安。草地 8 帳，包區。畫面上方是北。外形、道路、樹和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再把樹蔭下的範圍往外補到每帳約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
- {"id":"yishi-c","rev":2,"str":1,"camp":"逸視界","name":"C 區","L":62,"W":96,"cap":15,"cnt":"15 帳","wc":[8.8,-36.9],"wcS":[6.2,8.2],"wcR":0.32,"lab":[-21.2,-8.4],"park":[[-29.2,2.2,0.03,1,4],[-18.9,35.0,0.99,0.13,6]],"roads":[[[-27.7,-6.5],[-29.5,6.7],[-29.0,19.9],[-26.3,30.1],[-21.4,34.8],[-12.0,36.9],[-0.3,38.3],[10.6,40.1],[21.6,43.3]],[[-28.4,5.2],[-22.2,1.8],[-14.9,-2.9],[-7.6,-7.4],[2.0,-11.7]]],"out":[[-3.6,-12.8],[-15.8,0.3],[-26.4,16.7],[-26.6,17.2],[-26.6,17.7],[-25.2,23.8],[-23.3,29.2],[-23.0,29.8],[-19.7,32.5],[-19.2,32.9],[-10.5,34.5],[12.9,33.3],[13.6,33.2],[14.0,32.6],[23.8,15.7],[24.0,15.3],[29.3,-9.0],[29.3,-9.7],[19.1,-46.0],[18.7,-46.6],[18.2,-46.9],[17.6,-47.0],[2.7,-44.8],[1.9,-44.5],[1.6,-43.7]],"tr":[[6.7,-0.6,1.25],[-0.6,17.6,0.8]],"p":[[5.9,-18.6,1.571],[13.9,-17.7,1.571],[4.1,-7.0,1.571],[12.1,-6.1,1.571],[20.2,-2.6,1.571],[-3.9,2.8,1.571],[12.1,5.5,1.571],[4.1,11.7,1.571],[-13.7,14.4,1.571],[-5.7,14.4,1.571],[15.7,17.0,1.571],[7.7,23.3,1.571],[-16.4,26.0,1.571],[-8.4,26.0,1.571],[-0.3,26.0,1.571]],"w":[[-6.2,-8.8],[-14.8,0.4],[-20.9,9.8],[2.8,33.1]],"e":[[-7.1,-7.8],[-15.6,1.4],[-21.6,10.8],[3.9,33.0]],"note":"苗栗泰安。草地 15 帳。畫面上方是北。入口在西北側車道。外形、道路、樹和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再把樹蔭下的範圍往外補到每帳約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
+ {"id":"yishi-c","rev":2,"str":1,"camp":"逸視界","name":"C 區","L":62,"W":96,"cap":15,"cnt":"15 帳","wc":[8.8,-36.9],"wcS":[6.2,8.2],"wcR":0.32,"lab":[-21.2,-8.4],"park":[[-29.2,2.2,0.03,1,4],[-18.9,35.0,0.99,0.13,6]],"roads":[[[-27.7,-6.5],[-29.5,6.7],[-29.0,19.9],[-26.3,30.1],[-21.4,34.8],[-12.0,36.9],[-0.3,38.3],[10.6,40.1],[21.6,43.3]],[[-28.9,5.8],[-22.5,0.2],[-14,-7.4],[-5.6,-14.4],[-3.2,-15.4]]],"out":[[-3.6,-12.8],[-15.8,0.3],[-26.4,16.7],[-26.6,17.2],[-26.6,17.7],[-25.2,23.8],[-23.3,29.2],[-23.0,29.8],[-19.7,32.5],[-19.2,32.9],[-10.5,34.5],[12.9,33.3],[13.6,33.2],[14.0,32.6],[23.8,15.7],[24.0,15.3],[29.3,-9.0],[29.3,-9.7],[19.1,-46.0],[18.7,-46.6],[18.2,-46.9],[17.6,-47.0],[2.7,-44.8],[1.9,-44.5],[1.6,-43.7]],"tr":[[6.7,-0.6,1.25],[-0.6,17.6,0.8]],"p":[[5.9,-18.6,1.571],[13.9,-17.7,1.571],[4.1,-7.0,1.571],[12.1,-6.1,1.571],[20.2,-2.6,1.571],[-3.9,2.8,1.571],[12.1,5.5,1.571],[4.1,11.7,1.571],[-13.7,14.4,1.571],[-5.7,14.4,1.571],[15.7,17.0,1.571],[7.7,23.3,1.571],[-16.4,26.0,1.571],[-8.4,26.0,1.571],[-0.3,26.0,1.571]],"w":[[-6.2,-8.8],[-14.8,0.4],[-20.9,9.8],[2.8,33.1]],"e":[[-7.1,-7.8],[-15.6,1.4],[-21.6,10.8],[3.9,33.0]],"note":"苗栗泰安。草地 15 帳。畫面上方是北。入口在西北側車道。外形、道路、樹和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再把樹蔭下的範圍往外補到每帳約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
  {"id":"yishi-d","rev":3,"str":1,"camp":"逸視界","name":"D 區＋雨棚區","L":90,"W":96,"cap":20,"cnt":"草地 13 帳、雨棚 7 帳","wc":[-26.4,38.8],"wcS":[11.7,8.9],"wcR":2.97,"lab":[26.7,-28.4],"park":[[24.1,-20.5,-0.43,0.9,4],[20.7,9.1,0.7,0.71,2],[-2.9,-35.9,-0.92,0.4,5]],"roads":[[[-51.1,7.1],[-42.3,-3.4],[-33.7,-15.5],[-22.0,-27.5],[-13.1,-33.7],[-2.9,-36.0],[7.4,-35.1],[17.6,-35.4]],[[29.2,-28.1],[25.4,-24.8],[24.6,-19.3],[20.7,-12.0],[17.8,-5.2],[18.4,4.1],[20.7,11.4],[28.4,14.4]]],"out":[[-43.4,38.2],[-43.2,38.9],[-40.4,43.1],[-40.0,43.5],[-39.5,43.6],[-8.2,46.3],[-7.5,46.2],[-7.0,45.8],[16.8,5.6],[16.9,4.7],[15.3,-3.0],[15.4,-5.8],[15.9,-7.5],[19.1,-14.2],[21.4,-18.5],[22.2,-20.8],[22.6,-23.5],[22.8,-26.0],[22.7,-27.5],[22.2,-28.5],[21.4,-29.1],[17.7,-30.3],[14.6,-32.1],[13.2,-32.6],[11.9,-32.8],[9.1,-32.5],[7.5,-32.5],[-1.1,-33.3],[-3.6,-33.2],[-9.9,-32.0],[-11.7,-31.4],[-15.4,-29.4],[-31.5,-14.3],[-43.1,1.7],[-43.3,2.4]],"tr":[[8.5,-22.5,1.6],[7.4,-16.7,1.1],[3.2,-8.5,1.4],[-1.4,-2.0,1.1],[-1.4,2.9,0.9],[-7.4,8.8,1.5],[-8.2,14.4,0.9]],"p":[[0.9,-27.4,0],[-13.1,-20.4,0],[-0.1,-18.4,0],[-18.1,-11.4,0],[-5.1,-9.4,0],[7.9,-2.4,0],[-22.1,-2.4,0],[-9.1,-0.4,0],[-28.1,6.6,0],[-15.1,8.6,0],[-34.1,15.6,0],[-21.1,17.6,0],[-34.1,24.6,0],[1.2,19.3,-2.486],[-1.0,22.2,-2.486],[-3.3,25.1,-2.486],[-5.5,28.0,-2.486],[-7.7,30.9,-2.486],[-10.1,33.9,-2.486],[-12.3,36.8,-2.486]],"w":[[-6.1,-32.0],[7.7,-31.8],[-21.8,-22.5],[-33.7,-10.1],[-40.5,-0.7],[-22.4,44.4],[-20.0,44.6],[7.6,19.8]],"e":[[-7.2,-31.8],[6.6,-31.9],[-22.6,-21.7],[-34.3,-9.2],[-41.2,0.2],[-21.3,44.5],[-18.9,44.7],[8.2,18.8]],"note":"苗栗泰安。草地 13 帳、5 × 5 公尺雨棚 7 帳（適合 3 × 3 左右的睡帳，雨棚高度不檢查）。畫面上方是北。外形、道路、樹和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再把樹蔭下的範圍往外補到每帳約 10 × 7 公尺；插座位置是估計，不是營區公告。","sh":{"c":[-6.3,29.0],"s":[7.6,28.7],"r":-0.656}},
- {"id":"yishi-y1","rev":1,"str":1,"camp":"逸視界","name":"逸安 1 區","L":34,"W":44,"cap":4,"cnt":"4 帳","wc":[-8.9,12.6],"wcS":[5,4.6],"wcR":-0.62,"lab":[5.7,-18.7],"park":[[13.9,0.9,0.18,0.98,5]],"roads":[[[4.0,-19.0],[7.5,-16.6],[12.2,-10.8],[13.6,-1.4],[16.0,8.8],[21.2,14.1]]],"out":[[2.5,-17.8],[4.9,-14.9],[9.0,-8.5],[10.7,-0.9],[12.8,8.5],[10.7,14.9],[3.1,17.9],[-7.4,16.7],[-12.7,11.4],[-9.8,5.0],[-4.5,-3.2],[-1.0,-11.4]],"tr":[],"p":[[0.3,-0.4,2.269],[-1.8,8.2,2.269],[6.9,7.4,2.269],[3.8,-7.5,2.269]],"w":[[-4.5,2.9]],"e":[[-3.4,3.4]],"note":"苗栗泰安。草地 4 帳，包區。畫面上方是北。衛浴在衛星圖上被樹擋住，位置照營區圖估的。外形、道路和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再往外補成完整區塊，每帳抓約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
- {"id":"yishi-y2","rev":1,"str":1,"camp":"逸視界","name":"逸安 2 區","L":32,"W":34,"cap":3,"cnt":"3 帳","wc":[7.6,15.4],"wcS":[8.4,4.2],"wcR":3.092,"lab":[12.0,-3.1],"park":[[-13.2,12.1,-1,-0.08,5]],"roads":[[[-27.5,10.7],[-17.3,11.3],[-7.1,12.1],[-0.9,15.4],[0.8,20.9]]],"out":[[-2.7,-12.4],[2.6,-11.5],[5.2,-3.7],[7.3,-0.1],[10.2,8.0],[8.5,12.4],[0.8,12.1],[-6.8,9.5],[-10.9,8.6],[-11.1,6.0],[-7.3,-1.3],[-3.8,-7.5]],"tr":[],"p":[[-3.2,3.2,1.92],[4.4,3.9,1.92],[1.1,-5.2,1.92]],"w":[[-5.6,-2.2],[-8.8,5.7]],"e":[[-4.5,-1.7],[-7.7,6.2]],"note":"苗栗泰安。草地 3 帳，包區。畫面上方是北。三角形的小草地。外形、道路和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再往外補成完整區塊，每帳抓約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
+ {"id":"yishi-y1","rev":1,"str":1,"camp":"逸視界","name":"逸安 1 區","L":34,"W":44,"cap":4,"cnt":"4 帳","wc":[-8.9,12.6],"wcS":[5,4.6],"wcR":-0.62,"lab":[5.7,-18.7],"park":[[13.9,0.9,0.18,0.98,5]],"roads":[[[4.0,-19.0],[7.5,-16.6],[12.2,-10.8],[13.6,-1.4],[16.0,8.8],[21.2,14.1]],[[6.2,-18.6],[3.8,-16.5],[2.1,-14.9]]],"out":[[2.5,-17.8],[4.9,-14.9],[9.0,-8.5],[10.7,-0.9],[12.8,8.5],[10.7,14.9],[3.1,17.9],[-7.4,16.7],[-12.7,11.4],[-9.8,5.0],[-4.5,-3.2],[-1.0,-11.4]],"tr":[],"p":[[0.3,-0.4,2.269],[-1.8,8.2,2.269],[6.9,7.4,2.269],[3.8,-7.5,2.269]],"w":[[-4.5,2.9]],"e":[[-3.4,3.4]],"note":"苗栗泰安。草地 4 帳，包區。畫面上方是北。衛浴在衛星圖上被樹擋住，位置照營區圖估的。外形、道路和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再往外補成完整區塊，每帳抓約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
+ {"id":"yishi-y2","rev":1,"str":1,"camp":"逸視界","name":"逸安 2 區","L":32,"W":34,"cap":3,"cnt":"3 帳","wc":[9.5,10.4],"wcS":[8.4,4.2],"wcR":-1.228,"lab":[12.0,-3.1],"park":[[-13.2,12.1,-1,-0.08,5]],"roads":[[[-27.5,10.7],[-17.3,11.3],[-7.1,12.1],[-0.9,15.4],[0.8,20.9]],[[-9.3,12.0],[-8.8,10.1],[-8.3,7.9]]],"out":[[-2.7,-12.4],[2.6,-11.5],[5.2,-3.7],[7.3,-0.1],[10.2,8.0],[8.5,12.4],[0.8,12.1],[-6.8,9.5],[-10.9,8.6],[-11.1,6.0],[-7.3,-1.3],[-3.8,-7.5]],"tr":[],"p":[[-2.9,2.4,1.92],[4.2,2.3,1.92],[1.1,-6.3,1.92]],"w":[[-5.6,-2.2],[-8.8,5.7]],"e":[[-4.5,-1.7],[-7.7,6.2]],"note":"苗栗泰安。草地 3 帳，包區。畫面上方是北。三角形的小草地。外形、道路和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再往外補成完整區塊，每帳抓約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
  {"id":"yishi-y3","rev":1,"str":1,"camp":"逸視界","name":"逸安 3 區","L":40,"W":56,"cap":5,"cnt":"5 帳","wc":[10.0,-17.8],"wcS":[7,7.6],"wcR":-0.05,"lab":[-2.6,-7.9],"park":[[-21.3,33.1,-0.8,0.6,6]],"roads":[[[-28.3,38.1],[-19.6,31.9],[-16.3,26.1],[-14.3,20.8],[-11.4,17.9]]],"out":[[0.3,-23.7],[14.7,-23.7],[15.5,-13.7],[15.0,-0.6],[12.9,7.3],[8.8,17.3],[5.0,22.8],[-0.3,23.7],[-8.4,21.4],[-14.0,16.1],[-15.2,12.9]],"tr":[],"p":[[2.2,3.4,1.047],[-4.0,-0.2,1.047],[6.3,-6.0,1.047],[8.4,7.0,1.047],[0.0,-9.6,1.047]],"w":[[-2.9,-12.8],[-6.7,-3.5],[-10.5,5.6]],"e":[[-1.8,-12.3],[-5.6,-3.0],[-9.4,6.1]],"note":"苗栗泰安。草地 5 帳，包區。畫面上方是北。整個營區地勢最低的一區。外形、道路和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再往外補成完整區塊，每帳抓約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
  {"id":"yishi-yL","rev":1,"str":1,"camp":"逸視界","name":"逸安大區","L":46,"W":66,"cap":10,"cnt":"10 帳","wc":[11.2,-14.3],"wcS":[6.4,10.4],"wcR":0.04,"lab":[-15.8,-24.6],"park":[[-7.6,24.0,-0.96,-0.2,5]],"roads":[[[-20.1,20.8],[-14.6,19.9],[-7.6,21.7],[-1.1,24.0],[3.0,23.4]]],"out":[[-19.0,-28.4],[-9.0,-27.8],[2.7,-28.1],[13.5,-24.6],[15.5,-9.9],[16.1,4.7],[15.2,16.4],[12.6,26.3],[7.1,28.1],[1.8,25.2],[-0.8,21.1]],"tr":[],"p":[[3.1,-1.7,1.571],[-4.1,-2.5,1.571],[3.1,-11.9,1.571],[10.3,-3.3,1.571],[-4.1,-12.7,1.571],[3.1,8.5,1.571],[10.3,6.9,1.571],[3.1,-22.1,1.571],[-4.1,-22.9,1.571],[10.3,17.1,1.571]],"w":[[-3.8,9.7],[-0.8,17.3]],"e":[[-2.7,10.2],[0.3,17.8]],"note":"苗栗泰安。草地 10 帳。畫面上方是北。外形、道路和洗手台照衛星圖描繪，尺寸由 A 區的量測距離換算；草地再往外補成完整區塊，每帳抓約 10 × 7 公尺；插座位置是估計，不是營區公告。"},
- {"id":"yishi-all","rev":1,"camp":"逸視界","name":"全區","L":172,"W":262,"cap":77,"cnt":"A～D＋雨棚＋逸安，77 帳","parts":[{"id":"yishi-a","x":36.7,"z":54.9,"t":1,"lab":[-13,9]},{"id":"yishi-b","x":60.2,"z":-16.4,"t":0,"lab":[0,4]},{"id":"yishi-c","x":19.9,"z":-33.9,"t":0,"lab":[4,6]},{"id":"yishi-d","x":-38.9,"z":-37.1,"t":0,"lab":[-13,5]},{"id":"yishi-y1","x":-23.0,"z":-12.6,"t":0,"lab":[0.3,-0.4]},{"id":"yishi-y2","x":-14.3,"z":-84.1,"t":0,"lab":[-3.2,3.2]},{"id":"yishi-y3","x":-32.5,"z":-102.7,"t":0,"lab":[2.2,3.4]},{"id":"yishi-yL","x":2.3,"z":-86.0,"t":0,"lab":[3.1,-1.7]}],"roads":[[[-90.1,-30.1],[-81.3,-40.4],[-72.5,-52.6],[-60.8,-64.6],[-52.1,-70.8],[-41.8,-73.4],[-31.6,-72.8],[-21.4,-72.5],[-13.5,-68.7],[-10.5,-63.2]],[[-10.5,-63.2],[-14.3,-56.2],[-17.8,-49.1],[-20.8,-42.4],[-19.9,-35.1],[-15.5,-29.2],[-10.8,-23.4],[-9.4,-14.0],[-7.0,-3.8],[-1.8,1.5],[7.9,3.5],[19.6,5.0],[30.4,6.7],[40.1,10.2],[51.2,13.5],[57.9,13.5],[59.3,9.4]],[[-10.2,-25.7],[-7.9,-28.7],[-2.3,-32.2],[5.0,-36.9],[12.3,-41.2],[18.7,-44.8]],[[34.2,7.9],[36.9,12.3],[38.6,18.1],[38.9,24.6]],[[-52.1,-70.8],[-48.8,-76.6],[-46.8,-81.9],[-44.2,-84.5]],[[-13.5,-66.1],[-6.7,-64.1],[1.2,-61.7],[5.3,-62.3]]],"hq":[[-11.7,-44.8,7.104000000000001,10.767,-0.573],[-5.6,-54.4,6.66,9.546000000000001,-0.6]],"park":[[-12.6,-59.1,-0.45,0.89,6],[-9.4,-17.0,0.1,0.99,4],[3.5,2.9,0.99,0.12,8],[-40.4,-73.1,-0.93,0.3,6],[-84.2,-36.9,-0.65,0.76,40]],"note":"把 A、B、C、D 區、雨棚和逸安 1、2、3 區、逸安大區接在一起看，一共 77 帳，畫面上方是北。相對位置照衛星圖，B 區往東移了約 6 公尺，才不會和擴大後的 C 區重疊。各區的高低差是依 Google 地圖量的海拔做的，每區當成一塊平地，坡面是示意。第一次選的時候，會把各區已經排好的配置一起帶進來。帳篷很多時，手機可能會比較慢。"}
+ {"id":"yishi-all","rev":1,"camp":"逸視界","name":"全區","L":172,"W":262,"cap":77,"cnt":"A～D＋雨棚＋逸安，77 帳","parts":[{"id":"yishi-a","x":36.7,"z":54.9,"t":1,"lab":[-13,9]},{"id":"yishi-b","x":60.2,"z":-16.4,"t":0,"lab":[0,4]},{"id":"yishi-c","x":19.9,"z":-33.9,"t":0,"lab":[4,6]},{"id":"yishi-d","x":-38.9,"z":-37.1,"t":0,"lab":[-13,5]},{"id":"yishi-y1","x":-23.0,"z":-12.6,"t":0,"lab":[0.3,-0.4]},{"id":"yishi-y2","x":-14.3,"z":-84.1,"t":0,"lab":[-3.2,3.2]},{"id":"yishi-y3","x":-32.5,"z":-102.7,"t":0,"lab":[2.2,3.4]},{"id":"yishi-yL","x":2.3,"z":-86.0,"t":0,"lab":[3.1,-1.7]}],"roads":[[[-90.1,-30.1],[-81.3,-40.4],[-72.5,-52.6],[-60.8,-64.6],[-52.1,-70.8],[-41.8,-73.4],[-31.6,-72.8],[-21.4,-72.5],[-13.5,-68.7],[-10.5,-63.2]],[[-10.5,-63.2],[-14.3,-56.2],[-17.8,-49.1],[-20.8,-42.4],[-19.9,-35.1],[-15.5,-29.2],[-10.8,-23.4],[-9.4,-14.0],[-7.0,-3.8],[-1.8,1.5],[7.9,3.5],[19.6,5.0],[30.4,6.7],[40.1,10.2],[51.2,13.5],[57.9,13.5],[59.3,9.4]],[[-10.2,-25.7],[-7.9,-29.2],[-2.6,-33.7],[5.9,-41.3],[14.3,-48.3],[16.7,-49.3]],[[34.2,7.9],[36.9,12.3],[38.6,18.1],[38.9,24.6]],[[-52.1,-70.8],[-48.8,-76.6],[-46.8,-81.9],[-44.2,-84.5]],[[-13.5,-66.1],[-6.7,-64.1],[1.2,-61.7],[5.3,-62.3]],[[-23.6,-72.1],[-23.1,-74.0],[-22.6,-76.2]],[[-16.8,-31.2],[-19.2,-29.1],[-20.9,-27.5]]],"hq":[[-11.7,-44.8,7.104000000000001,10.767,-0.573],[-5.6,-54.4,6.66,9.546000000000001,-0.6]],"park":[[-12.6,-59.1,-0.45,0.89,6],[-9.4,-17.0,0.1,0.99,4],[3.5,2.9,0.99,0.12,8],[-40.4,-73.1,-0.93,0.3,6],[-84.2,-36.9,-0.65,0.76,40]],"note":"把 A、B、C、D 區、雨棚和逸安 1、2、3 區、逸安大區接在一起看，一共 77 帳，畫面上方是北。相對位置照衛星圖，B 區往東移了約 6 公尺，才不會和擴大後的 C 區重疊。各區的高低差是依 Google 地圖量的海拔做的，每區當成一塊平地，坡面是示意。帳篷很多時，手機可能會比較慢。"}
 ];
 function zoneBy(id){ return ZONES.filter(function(z){ return z.id===id; })[0]||null; }
 function zoneOn(){ return isArea()&&!!S.zone; }
@@ -1425,21 +1432,15 @@ function fitLabels(){
     if(G===AREA.g&&!o.userData.own){ var own=o.parent.children.some(function(c){ return c.userData.own; }); o.visible=k<1.7||(!own&&!phone()&&!(S.zone&&S.zone.parts&&k>3)); } }); });
 }
 var LBV=new THREE.Vector3();
-function areaKey(z){ z=z===undefined?S.zone:z; return 'tentPlannerArea_v1'+(z?'_'+z.id+z.rev:''); }
+function areaKey(z){ z=z===undefined?S.zone:z; return 'tentPlannerArea_v1'+(z?'_'+z.id+z.rev+'n':''); }
 function areaCap(t){ return t==='tent'?S.zone?S.zone.cap:10:t==='car'?Math.max(10,S.zone?S.zone.cap:0):t==='tarp'&&S.zone&&S.zone.parts?12:AREA.LIM[t]; }
 function areaSize(){ S.sL=S.zone?S.zone.L:S.aL; S.sW=S.zone?S.zone.W:S.aW; if(S.zone) S.siteType='grass'; }
 function zoneUI(){ var z=S.zone; $('aZone').value=z?z.id:''; $('aFree').style.display=z?'none':''; $('aZoneNote').textContent=z?z.note:'選一個營區區域，會直接換成那一區的形狀。'; $('siteTypeBox').classList.toggle('zoned',!!z); }
-/* switch place: each place remembers its own layout; a new one takes the current tents along */
+/* switch place: each place remembers its own layout; a new one starts empty */
 function zonePick(id){
-  areaStore(); var keep=AREA.items.map(function(it){ return {t:it.type,x:it.x,z:it.z,r:it.rot,c:areaCfg(it)}; });
-  AREA.items.slice().forEach(areaRemove); S.zone=zoneBy(id); try{ localStorage.setItem('tentPlannerZone',id||''); }catch(e){}
+  areaStore(); AREA.items.slice().forEach(areaRemove); S.zone=zoneBy(id); try{ localStorage.setItem('tentPlannerZone',id||''); }catch(e){}
   areaSize(); var d=null; try{ d=JSON.parse(localStorage.getItem(areaKey())||'null'); }catch(e){}
-  if(!(d&&d.items&&d.items.length)&&S.zone&&S.zone.parts){ d={items:[]}; S.zone.parts.forEach(function(q){ var o=null; try{ o=JSON.parse(localStorage.getItem(areaKey(zoneBy(q.id)))||'null'); }catch(e){} (o&&o.items||[]).forEach(function(a){ var g=fromPart(q,+a.x||0,+a.z||0); d.items.push({t:a.t,x:g[0],z:g[1],r:(+a.r||0)+(q.t?Math.PI:0),c:a.c}); }); }); d.items.sort(function(a,b){ return (b.t==='tent')-(a.t==='tent'); }); }
   if(d&&d.items&&d.items.length) areaPut(d.items);
-  else{ var tents=keep.filter(function(q){ return q.t==='tent'; }),to=[];
-    tents.forEach(function(q){ if(areaCount('tent')>=areaCap('tent')) return; var sp=areaSpot('tent',q.c); to.push([q,sp]); areaMake('tent',q.c,sp.x,sp.z,sp.rot||q.r); });
-    keep.forEach(function(q){ if(q.t==='tent') return; if(q.t==='car'){ var cs=areaSpot('car',q.c); areaMake('car',q.c,cs.x,cs.z,cs.rot); return; }
-      var best=null,bd=1e9; to.forEach(function(p){ var dd=Math.hypot(p[0].x-q.x,p[0].z-q.z); if(dd<bd){ bd=dd; best=p; } }); if(best) areaMake(q.t,q.c,q.x+best[1].x-best[0].x,q.z+best[1].z-best[0].z,q.r); }); }
   zoneUI(); renderSiteUI(); buildSite(); AREA.items.forEach(areaPlace); buildLabels(); setActive(null); fitCam(); areaFit(); areaSave();
 }
 function areaPut(items){ (items||[]).slice(0,500).forEach(function(q){ if(q&&ATYPE[q.t]&&areaCount(q.t)<(areaCap(q.t)||110)) areaMake(q.t,q.c,+q.x||0,+q.z||0,+q.r||0); }); }
@@ -2087,7 +2088,7 @@ Object.keys(PROPS).forEach(function(k){
 function initPropsUI(){
   var root=$('propsUI');
   Object.keys(PROPS).forEach(function(k){
-    var p=PROPS[k],lab=document.createElement('label'),cb=document.createElement('input'),box=document.createElement('div'),sel=null;
+    var p=PROPS[k],lab=document.createElement('label'),cb=document.createElement('input'),box=document.createElement('div'),sel=null; p.cb=cb;
     lab.className='check'; cb.type='checkbox'; lab.appendChild(cb); lab.appendChild(document.createTextNode(' '+p.name+(k==='chair1'?'（克米特椅型）':k==='table'?'（四腳方桌）':k==='lamp'?'（夜晚、黃昏會發光）':k==='fire'?'（顯示 3 m／4.5 m 安全圈）':'')));
     box.style.cssText='display:none;margin:0 0 10px 24px';
     var sizes=p.kind==='chair'?CHAIR_SIZE:p.kind==='table'?TABLE_SIZE:null;
@@ -2182,6 +2183,21 @@ function fireGap(x,z,R){ if(inPoly(x,z,R)) return 0; var m=1e9; R.forEach(functi
 function areaBuildAll(type){ AREA.items.forEach(function(it){ if(!type||it.type===type) areaBuild(it); }); }
 function areaRemove(it){
   var i=AREA.items.indexOf(it); if(i<0) return; AREA.items.splice(i,1); delete MOVERS['a'+it.id]; AREA.g.remove(it.g); dispose(it.g);
+}
+/* delete the picked object; the area mode can take it back for a few seconds */
+var undoIt=null,undoTm=0;
+function undoHide(){ undoIt=null; clearTimeout(undoTm); $('undo').hidden=true; }
+function areaDelete(it){
+  undoIt={t:it.type,x:it.x,z:it.z,r:it.rot,c:areaCfg(it),k:areaKey()}; $('undoT').textContent='已刪除 '+areaName(it);
+  areaRemove(it); setActive(null); ctxShow(false); areaFit(); areaSave(); $('undo').hidden=false; clearTimeout(undoTm); undoTm=setTimeout(undoHide,7000);
+}
+function delActive(){
+  var k=S.active,set=function(id,v){ $(id).value=v; $(id).dispatchEvent(new Event('change')); },off=function(c){ c.checked=false; c.dispatchEvent(new Event('change')); };
+  if(!avail(k)) return;
+  if(isArea()){ var it=AREA.items.filter(function(i){ return 'a'+i.id===k; })[0]; if(it) areaDelete(it); return; }
+  if(k==='tent') return;
+  if(k==='tent2') set('tent2Sel',''); else if(k==='tarp') set('tarpSel',''); else if(k==='car') set('car','none'); else if(k==='pet') set('petKind','none'); else if(k==='person') off($('person')); else if(PROPS[k]) off(PROPS[k].cb);
+  setActive('tent'); ctxShow(false);
 }
 function areaSpot(type,c){
   var hl=S.sL/2,hw=S.sW/2,x,z;
@@ -2441,7 +2457,7 @@ function renderAreaList(){
       var cp=document.createElement('button'); cp.type='button'; cp.textContent='複製一個'; cp.disabled=areaCount(it.type)>=areaLimit(it.type);
       cp.addEventListener('click',function(){ var cf=areaCfg(it); delete cf.o; var sp=it.type==='tent'?areaSpot('tent',cf):{x:it.x+1,z:it.z+1}; if(sp.full){ noRoom(); return; } var n=areaMake(it.type,cf,sp.x,sp.z,it.rot); setActive('a'+n.id); areaFit(); areaSave(); });
       var rm=document.createElement('button'); rm.type='button'; rm.textContent='刪除'; rm.className='danger';
-      rm.addEventListener('click',function(){ areaRemove(it); setActive(null); areaFit(); areaSave(); });
+      rm.addEventListener('click',function(){ areaDelete(it); });
       acts.appendChild(cp); acts.appendChild(rm); wrap.appendChild(acts);
     }
   });
@@ -2672,7 +2688,7 @@ var ctxOn=false,ctxV=new THREE.Vector3();
 function ctxShow(v){ ctxOn=!!v; if(!v) $('ctx').hidden=true; redraw(); }
 function ctxPlace(){
   var m=MOVERS[S.active],c=$('ctx'); if(!ctxOn||!m||!avail(S.active)){ c.hidden=true; return; }
-  c.hidden=false;
+  c.hidden=false; $('bDel').hidden=!isArea()&&S.active==='tent';
   var it=isArea()?AREA.items.filter(function(i){ return 'a'+i.id===S.active; })[0]:null,q=m.pos(),t=S.active==='tent'?S.tent:S.active==='tent2'?slot2.tent:S.active==='tarp'?S.tarp:it&&it.slot&&(it.type==='tarp'?it.slot.tarp:it.slot.tent),
     r=t&&t.L?Math.max(t.L,t.W)/200:S.active==='car'||it&&it.type==='car'?2.2:.7;
   ctxV.set(q.x+Math.sin(cam.az)*r,siteY+hillY(q.x,q.z),q.z+Math.cos(cam.az)*r).project(camera);
@@ -2833,6 +2849,9 @@ $('labels').addEventListener('change',function(){ S.labels=this.checked; buildTe
 function turn(a){ if(MOVERS[S.active]) MOVERS[S.active].turn(a); }
 $('bRot').addEventListener('click',function(){ turn(Math.PI/2); });
 $('bRot15').addEventListener('click',function(){ turn(Math.PI/12); });
+$('bDel').addEventListener('click',delActive);
+$('bUndo').addEventListener('click',function(){ var u=undoIt; undoHide(); if(!u||!isArea()||u.k!==areaKey()||areaCount(u.t)>=areaLimit(u.t)) return; var n=areaMake(u.t,u.c,u.x,u.z,u.r); setActive('a'+n.id); ctxShow(true); areaFit(); areaSave(); });
+document.addEventListener('keydown',function(e){ var t=e.target&&e.target.tagName; if((e.key!=='Delete'&&e.key!=='Backspace')||t==='INPUT'||t==='SELECT'||t==='TEXTAREA'||$('ctx').hidden||$('modal').classList.contains('on')||document.body.classList.contains('ui-off')) return; e.preventDefault(); delActive(); });
 $('bCenter').addEventListener('click',function(){ if(MOVERS[S.active]) MOVERS[S.active].center(); });
 $('bView').addEventListener('click',function(){ if(cam.el<1.4){ cam.el=1.56; cam.az=0; } else { cam.el=0.44; cam.az=0.78; fitCam(); } redraw(); });
 (function(){ var mb=$('bMenu'),mp=$('morePop');

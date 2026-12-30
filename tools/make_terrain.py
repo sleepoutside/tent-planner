@@ -35,11 +35,11 @@ for a in ks: # keep them apart: the lower one gives way, never inside a lawn
         if a!=b and ALT[a]<ALT[b]: P[a]=P[a].difference(P[b].buffer(.35))
     if P[a].geom_type!='Polygon': P[a]=max(P[a].geoms,key=lambda v:v.area)
 # road heights by satellite pixel
-RH=[[(0,335,911),(30,300,911.5),(60,258,912),(100,217,912.6),(130,196,913.3),(165,187,915),(200,189,916),(235,190,916.8),(262,203,918),(272,222,918.2)],
- [(272,222,918.2),(259,246,918.3),(247,270,918.4),(237,293,918.6),(240,318,919.4),(255,338,920.8),(271,358,922.3),(276,390,924.4),(284,425,926.6),(302,443,928),(335,450,929.6),(375,455,931.6),(412,461,933.4),(445,473,934.4),(481,484,934.6),(506,484,934.6),(511,470,934.5)],
- [(273,350,921.6),(281,340,922.6),(300,328,924.8),(325,312,927.4),(350,297,929.5),(372,285,930)],
- [(425,465,934),(434,480,935.8),(440,500,938.4),(441,522,940.4)],
- [(130,196,913.3),(141,176,913),(148,158,913),(157,149,913)],[(262,212,918),(285,219,919.6),(312,227,921.6),(326,225,922)]]
+RH=[[(0,335,911),(30,300,911.5),(60,258,912),(100,217,912.6),(130,196,913.3),(165,187,915),(200,189,916),(235,190,916.6),(262,203,917.4),(272,222,917.6)],
+ [(272,222,917.6),(259,246,917.6),(247,270,917.7),(237,293,918.1),(240,318,919.2),(255,338,920.8),(271,358,922.3),(276,390,924.4),(284,425,926.6),(302,443,928),(335,450,929.6),(375,455,931.6),(412,461,933.4),(445,473,934.4),(481,484,934.6),(506,484,934.6),(511,470,934.5)],
+ [(273,350,921.6),(281,338,922.6),(299.1,322.8,924.8),(328.2,296.8,927.8),(357,272.9,929.9),(365.2,269.5,930)],
+ [(425,465,934.2),(434,480,936.4),(440,500,939),(441,522,941.7)],
+ [(130,196,913.3),(141,176,913),(148,158,913),(157,149,913)],[(262,212,917.5),(285,219,919.6),(312,227,921.6),(326,225,922)],[(227.3,191.5,916.5),(229,185,916.5),(230.8,177.5,916.5)],[(250.5,331.5,920.2),(242.5,338.6,920),(236.5,344,920)]]
 print('roads',len(al['roads']),[ (len(r),len(q)) for r,q in zip(al['roads'],RH)])
 pr=[(p,h) for r,q in zip(al['roads'],RH) for p,(x,y,h) in zip(r,q)]
 print('road pt mismatch',max(math.hypot(p[0]-g(x,y)[0],p[1]-g(x,y)[1]) for r,q in zip(al['roads'],RH) for p,(x,y,h) in zip(r,q)))
@@ -58,11 +58,11 @@ def roadh(x,y):
         d=L.distance(Point(x,y))
         if d<best[0]+1.2: wt=1/(d+.05)**2; W+=wt; H+=wt*np.interp(L.project(Point(x,y)),at,h)
     return H/W
-plat=unary_union(list(P.values())); road=unary_union([L.buffer(1.75,cap_style=2) for L,_,_ in cl]).buffer(.1).buffer(-.1)
+plat=unary_union(list(P.values())); road=unary_union([L.buffer(2.3,cap_style=2) for L,_,_ in cl]).buffer(.1).buffer(-.1)
 for k in P: print(k,'road gap',round(P[k].distance(road),2),'overlap',round(P[k].intersection(road).area,1))
 hqp=unary_union([rect(q[:2],(q[2],q[3]),q[4]).buffer(.5) for q in al['hq']])
 road=road.difference(plat.buffer(.3)).difference(hqp); road=unary_union([v for v in getattr(road,'geoms',[road]) if v.area>4]).simplify(.08)
-HQH=918.8; hqp=hqp.difference(plat.buffer(.3))
+HQH=918; hqp=hqp.difference(plat.buffer(.3))
 outer=unary_union([plat,road]).convex_hull.buffer(42).simplify(1.5)
 V=[];VI={};S=[]
 def vid(p):
