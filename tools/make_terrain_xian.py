@@ -20,7 +20,7 @@ def loop(P,n=6):
         for t in np.arange(n)/n: r.append(tuple(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t**3)))
     return r
 # heights along roads[] and pth[], one per point
-RH=[[3,3,3,3.1,3.3,3.9,6,8.1,9.2,10.4,12.2,14,15.2],[0,0,-.1,0,.65,1.5,2,2.2],[10.9,9.6,8.7,8.3],[3.75,3,2.35,2.3]]
+RH=[[5,5,4.8,4.3,3.7,3.9,6,8.1,9.2,10.4,12.2,14,15.2],[0,0,-.1,0,.65,1.5,2,2.2],[10.9,9.6,8.7,8.3],[3.75,3,2.35,2.3]]
 PH=[[3.7,2.9,1.7,.5,0]]
 assert [len(r) for r in z['roads']]==[len(r) for r in RH] and [len(r) for r in z['pth']]==[len(r) for r in PH],([len(r) for r in z['roads']],[len(r) for r in z['pth']])
 cl=[(LineString(curve(r)),r,h) for r,h in zip(z['roads']+z['pth'],RH+PH)]; cl=[(L,[L.project(Point(p)) for p in r],h) for L,r,h in cl]
@@ -86,7 +86,7 @@ for n,(x,y) in enumerate(v):
     p=Point(x,y)
     for k in P:
         if pb[k].distance(p)<.03: H[n]=HH[k]
-    if np.isnan(H[n]) and outer.boundary.distance(p)<.05: u=min(1,max(0,road.distance(p)-.5)/16) if x<0 else float(road.distance(p)>2); H[n]=edgeh(x,y)*u+(lineh(x,y) if x<0 else min(edgeh(x,y),lineh(x,y)))*(1-u)  # the west end of the road lies 3 m above the pitches, whatever the coarse data say
+    if np.isnan(H[n]) and outer.boundary.distance(p)<.05: u=min(1,max(0,road.distance(p)-.5)/16) if x<0 else float(road.distance(p)>2); H[n]=edgeh(x,y)*u+(lineh(x,y) if x<0 else min(edgeh(x,y),lineh(x,y)))*(1-u)  # the west end of the road lies 5 m above the pitches, whatever the coarse data say
     if np.isnan(H[n]) and road.distance(p)<.03: H[n]=lineh(x,y)
     if np.isnan(H[n]) and yard.distance(p)<.03: u=min(1,road.distance(p)/3.5); H[n]=lineh(x,y)*(1-u)+yardh(x,y)*u
 free=[n for n in range(len(v)) if np.isnan(H[n])]
