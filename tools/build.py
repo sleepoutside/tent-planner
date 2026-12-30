@@ -108,3 +108,13 @@ t = t.replace('/*BUILDERS*/', NOTE + funcs(BASE + ['buildPerson', 'car', 'tree',
 t = t.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + views('wander') + '<script src="charroom.js" defer></script>\n<script src="bgm.js" data-pos="bl" data-m-pos="tr" data-m-css="top:180px" defer></script>\n</body>', 1)
 wr('wander.html', t)
 print('generated types.html, fire.html, sleep.html, tarps.html, weather.html, wander.html')
+
+# version stamps: a page never runs with a data or style file of another release left in the browser cache
+import glob, hashlib
+def ver(f): return hashlib.md5(open(os.path.join(ROOT, f), 'rb').read()).hexdigest()[:8]
+def stamp(f):
+    p = os.path.join(ROOT, f); s = open(p, encoding='utf-8').read()
+    n = re.sub(r'(src|href)="([a-z_]+\.(?:js|css))(?:\?v=[0-9a-f]*)?"', lambda m: f'{m.group(1)}="{m.group(2)}?v={ver(m.group(2))}"', s)
+    if f == 'index.html': n = re.sub(r"var WANDER_V='[0-9a-f]*'", "var WANDER_V='%s'" % ver('wander.html'), n)
+    if n != s: open(p, 'w', encoding='utf-8').write(n)
+for f in sorted((os.path.basename(x) for x in glob.glob(os.path.join(ROOT, '*.html'))), key=lambda x: x == 'index.html'): stamp(f)
