@@ -1412,6 +1412,7 @@ function washHouse(u){
 /* can you stand here? the lawns and a little around them, the shelter, the roads, the hilltop and its two paths; never the steep sides */
 function walkable(x,z){
   if(!ZN) return true;
+  if(HOST&&onApron(x,z)) return true;
   if(HP){ var t=hT(x,z); if(t<.12) return true; if(t<.94) return polyNear(x,z,HP.path,1.15); if(polyNear(x,z,HP.path,1.15)) return true; }
   if(lawnNear(x,z,1.6)||polyNear(x,z,ROADS,TO?2.35:1.9)) return true;
   if(PARTS.some(function(u){ return hypRect(x,z,u.wc)<1.6||u.sh&&hypRect(x,z,u.sh)<.8; })) return true;
@@ -2292,23 +2293,31 @@ function buildOffice(q){
   var sg=zoneSign('營本部','#8a3b2a'); sg.children.slice().forEach(function(o){ if(o.position.x) sg.remove(o); }); sg.scale.setScalar(.8); sg.rotation.y=-Math.PI/2; sg.position.set(-hx-.62,1.36,.1); G.add(sg);
   var A=W(U,-hx+.5,dz),B=W(U,-hx-3.1,dz),yw=Math.atan2(B[0]-A[0],B[1]-A[1]),cfg=charPreset('casual','f'); cfg.tp='tee'; cfg.c1=0xd01f2b; cfg.hr='pony'; cfg.hc=0x33231c; cfg.ac=0xd01f2b; cfg.bt='pants'; cfg.c2=0x3b5272; cfg.c3=0xe9e4d6; cfg.bl=1;
   var nc=CIRC.length,n=camper({cfg:cfg,pg:'f',ph:162,x:A[0],z:A[1],yaw:yw,turn:false}); CIRC.length=nc;
-  n.g.visible=false; HOST={n:n,hinge:hinge,A:A,B:B,yw:yw,st:'in',t:0,cd:0,open:0,y:y,v:0};
+  n.g.visible=false; HOST={n:n,hinge:hinge,A:A,B:B,yw:yw,st:'in',t:0,cd:0,times:0,last:'',open:0,y:y,v:0};
 }
 var ZWAY={'yishi-a':'沿車道一直往上，快到 B 區前右轉上坡就是','yishi-b':'沿車道一直往上走到底就是','yishi-c':'車道往前走，左邊那條岔路上去就是','yishi-d':'車道對面那一大片就是','yishi-y1':'就在旁邊，車道往前走右手邊','yishi-y2':'車道往回走，過了岔路右手邊就是','yishi-y3':'車道往回走，右邊那條小路進去就是','yishi-yL':'營本部後面那條岔路上去就是'};
 var ZCOLN={'yishi-a':'紅色','yishi-b':'橘色','yishi-c':'綠色','yishi-d':'藍色','yishi-y1':'紫色','yishi-y2':'藍綠色','yishi-y3':'桃紅色','yishi-yL':'靛藍色'};
 function askShow(on){ askEl.classList.toggle('on',on); }
-function hostAnswer(id){ if(!HOST||HOST.st!=='ask') return; askShow(false); var n=HOST.n,u=id&&PARTS.filter(function(p){ return p.z.id===id; })[0]; n.wave=1.5; say(n,u?u.z.name+'喔！'+ZWAY[id]+'，看'+ZCOLN[id]+'的牌子～':'沒關係，慢慢逛，注意車子喔～',6.5); HOST.st='bye'; HOST.t=0; }
-function hostInit(){ if(!HOST) return; PARTS.forEach(function(p){ var b=document.createElement('button'); b.type='button'; b.textContent=p.z.name; b.style.background=p.q.col; b.addEventListener('click',function(){ hostAnswer(p.z.id); this.blur(); }); askEl.appendChild(b); });
+function hostAnswer(id){ if(!HOST||HOST.st!=='ask') return; askShow(false); var n=HOST.n,u=id&&PARTS.filter(function(p){ return p.z.id===id; })[0]; if(u) HOST.last=u.z.name; n.wave=1.5; say(n,u?u.z.name+'喔！'+ZWAY[id]+'，看'+ZCOLN[id]+'的牌子～':'沒關係，慢慢逛，注意車子喔～',6.5); HOST.st='bye'; HOST.t=0; }
+/* the strip between the office door and the road */
+function onApron(x,z){ var A=HOST.A,B=HOST.B,dx=B[0]-A[0],dz=B[1]-A[1],L=Math.hypot(dx,dz),u=((x-A[0])*dx+(z-A[1])*dz)/L,v=Math.abs((x-A[0])*dz-(z-A[1])*dx)/L; return u>.6&&u<5.5&&v<1.6; }
+function hostOut(){ HOST.st='out'; HOST.t=0; HOST.n.g.visible=true; }
+function hostInit(){ if(!HOST) return;
+  var A=HOST.A,B=HOST.B,L=Math.hypot(B[0]-A[0],B[1]-A[1]),dx=(B[0]-A[0])/L,dz=(B[1]-A[1])/L,kp=[A[0]+dx*1.5,A[1]+dz*1.5];
+  HOST.knock={label:'敲門',r:1.7,at:function(){ return [A[0]+dx*.6,1.5,A[1]+dz*.6]; },pos:function(){ return kp; },go:function(){ if(HOST.st==='in'){ toast('叩叩叩～',1.2); hostOut(); } }}; SPOTS.push(HOST.knock); PARTS.forEach(function(p){ var b=document.createElement('button'); b.type='button'; b.textContent=p.z.name; b.style.background=p.q.col; b.addEventListener('click',function(){ hostAnswer(p.z.id); this.blur(); }); askEl.appendChild(b); });
   var b=document.createElement('button'); b.type='button'; b.className='no'; b.textContent='只是路過'; b.addEventListener('click',function(){ hostAnswer(''); this.blur(); }); askEl.appendChild(b); }
 function hostStep(dt){
   var H=HOST; if(!H) return; var n=H.n,dd=Math.hypot(pl.x-H.B[0],pl.z-H.B[1]),v=0,go=null; H.t+=dt; H.cd=Math.max(0,H.cd-dt);
-  if(H.st==='in'){ if(dd>17) H.away=true; if(dd<8&&!act&&(H.away!==false)&&!H.cd){ H.st='out'; H.t=0; n.g.visible=true; } }
-  if(H.st==='out'){ if(H.t>.55){ go=H.B; if(Math.hypot(pl.x-n.x,pl.z-n.z)<1.7&&Math.hypot(n.x-H.A[0],n.z-H.A[1])>1.3||Math.hypot(n.x-H.B[0],n.z-H.B[1])<.12){ go=null; H.st='ask'; H.t=0; n.wave=1.4; say(n,'你是哪一區的？',12); askShow(true); } } }
+  if(H.st==='in'){ if(dd>11) H.away=true; if(dd<8&&!act&&(H.away!==false)&&!H.cd) hostOut(); }
+  if(H.st==='out'){ if(H.t>.55){ go=H.B; if(Math.hypot(pl.x-n.x,pl.z-n.z)<1.7&&Math.hypot(n.x-H.A[0],n.z-H.A[1])>1.3||Math.hypot(n.x-H.B[0],n.z-H.B[1])<.12){ go=null; H.st='ask'; H.t=0; n.wave=1.4; say(n,!H.times++?'你是哪一區的？':H.last?H.last+'的朋友，又見面了～這次要去哪一區？':'又是你呀～你是哪一區的？',12); askShow(true); } } }
   else if(H.st==='ask'){ if(dd>10||act){ askShow(false); say(n,'有問題再來找我喔～',2.5); H.st='bye'; H.t=3; } }
   else if(H.st==='bye'){ if(H.t>7||dd>12){ H.st='back'; } }
-  else if(H.st==='back'){ go=H.A; if(Math.hypot(n.x-H.A[0],n.z-H.A[1])<.15){ go=null; H.st='in'; H.cd=25; H.away=false; n.g.visible=false; n.x=H.A[0]; n.z=H.A[1]; } }
+  else if(H.st==='back'){ go=H.A; if(Math.hypot(n.x-H.A[0],n.z-H.A[1])<.15){ go=null; H.st='in'; H.cd=6; H.away=false; n.g.visible=false; n.x=H.A[0]; n.z=H.A[1]; } }
+  /* you stand right in front of the door: step back to let her out */
+  if(H.st==='out'&&!act&&Math.hypot(pl.x-n.x,pl.z-n.z)<1.3){ var sx=H.B[0]-H.A[0],sz=H.B[1]-H.A[1],sl=Math.hypot(sx,sz),sp={x:pl.x+sx/sl*dt*1.6,z:pl.z+sz/sl*dt*1.6}; collide(sp); if(walkable(sp.x,sp.z)){ pl.x=sp.x; pl.z=sp.z; } }
   var yaw=n.g.rotation.y; if(go){ var tx=go[0]-n.x,tz=go[1]-n.z,L=Math.hypot(tx,tz)||1,near=Math.hypot(pl.x-n.x,pl.z-n.z)<.75&&H.st==='out'; yaw=Math.atan2(tx,tz); v=near?0:Math.min(H.st==='out'?2.7:1.2,L*3+.25); n.x+=tx/L*Math.min(L,v*dt); n.z+=tz/L*Math.min(L,v*dt); } else if(H.st==='ask'||H.st==='bye') yaw=faceYaw(n.x,n.z,pl.x,pl.z);
   H.v+=(v-H.v)*Math.min(1,dt*8); n.g.rotation.y=angLerp(n.g.rotation.y,yaw,dt*6); n.g.position.set(n.x,H.y+.02+(GY(n.x,n.z)-H.y)*(Math.hypot(n.x-H.A[0],n.z-H.A[1])>1.2?1:0),n.z); if(n.g.visible) npcGait(n,H.v,dt);
+  H.knock.r=H.st==='in'?1.7:-1;
   var op=H.st==='in'?0:H.st==='out'||H.st==='back'?1:.0; if((H.st==='ask'||H.st==='bye')) op=1; H.open+=(op-H.open)*Math.min(1,dt*5); H.hinge.rotation.y=-H.open*1.75;
 }
 
