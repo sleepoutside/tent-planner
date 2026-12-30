@@ -70,6 +70,11 @@
   h1{font-size:15px;margin:0 0 2px;letter-spacing:.02em}
   h2{font-size:12px;margin:20px 0 8px;color:var(--muted);font-weight:600;letter-spacing:.08em}
   .sub{color:var(--muted);font-size:12px;margin:0 0 12px}
+  .z3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .z3c{min-width:0}
+  .z3c label{display:block;font-size:12px;margin:0 0 3px}
+  .z3c select{width:100%;text-overflow:ellipsis}
+  .z3w{grid-column:1/-1}
   input[type=search],input[type=number],input[type=text],select{
     width:100%;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;
   }
@@ -393,8 +398,13 @@
     </section>
     <section class="sec" data-s="site" hidden>
     <div class="area-only">
-      <h2 style="margin-top:0">營區／區域</h2>
-      <select id="aZone" aria-label="營區／區域"><option value="">自訂場地</option></select>
+      <h2 style="margin-top:0">營區</h2>
+      <div class="z3">
+        <div class="z3c"><label for="aReg">區域</label><select id="aReg"><option value="">自訂場地</option></select></div>
+        <div class="z3c z3z"><label for="aCamp">營地</label><select id="aCamp"></select></div>
+        <div class="z3c z3z z3w"><label for="aSub">分區</label><select id="aSub"></select></div>
+      </div>
+      <select id="aZone" hidden aria-hidden="true" tabindex="-1"><option value=""></option></select>
       <p class="note" id="aZoneNote"></p>
     </div>
     <div id="siteTypeBox"><h2>營位地面</h2>
@@ -1524,7 +1534,17 @@ function areaKey(z){ z=z===undefined?S.zone:z; return 'tentPlannerArea_v1'+(z?'_
 function areaCap(t){ return t==='tent'?S.zone?S.zone.cap:10:t==='car'?Math.max(10,S.zone?S.zone.cap:0):t==='tarp'&&S.zone&&S.zone.parts?12:AREA.LIM[t]; }
 function areaSize(){ S.sL=S.zone?S.zone.L:S.aL; S.sW=S.zone?S.zone.W:S.aW; if(S.zone) S.siteType='grass'; }
 var CAMPAREA={'逸視界':'苗栗泰安','幸福的仙園':'新竹五峰'};  /* groups in the campsite menu */
-function zoneUI(){ var z=S.zone; $('aZone').value=z?z.id:''; $('aFree').style.display=z?'none':''; $('aZoneNote').textContent=z?z.note:'選一個營區區域，會直接換成那一區的形狀。'; $('siteTypeBox').classList.toggle('zoned',!!z); }
+function campArea(c){ return CAMPAREA[c]||'其他'; }
+/* three linked menus: area, campsite, zone. #aZone (hidden) keeps the id of the chosen zone */
+function zoneMenus(){ var z=S.zone,camps=[]; function fill(e,L,v){ e.innerHTML=''; L.forEach(function(q){ var o=document.createElement('option'); o.value=q[0]; o.textContent=q[1]; e.appendChild(o); }); e.value=v; }
+  $('aReg').value=z?campArea(z.camp):''; document.querySelectorAll('.z3z').forEach(function(e){ e.style.display=z?'':'none'; }); if(!z) return;
+  ZONES.forEach(function(q){ if(campArea(q.camp)===campArea(z.camp)&&camps.indexOf(q.camp)<0) camps.push(q.camp); });
+  fill($('aCamp'),camps.map(function(c){ return [c,c]; }),z.camp);
+  fill($('aSub'),ZONES.filter(function(q){ return q.camp===z.camp; }).map(function(q){ return [q.id,q.name+'（'+q.cnt+'）']; }),z.id); zoneMenus.last[z.camp]=z.id; }
+zoneMenus.last={};
+/* a campsite opens on the zone used last in it, or on its first zone */
+function campPick(c){ var L=ZONES.filter(function(q){ return q.camp===c; }); if(L.length) zonePick(zoneMenus.last[c]||L[0].id); }
+function zoneUI(){ var z=S.zone; $('aZone').value=z?z.id:''; zoneMenus(); $('aFree').style.display=z?'none':''; $('aZoneNote').textContent=z?z.note:'選一個區域，會直接換成那個營地的形狀。'; $('siteTypeBox').classList.toggle('zoned',!!z); }
 /* switch place: each place remembers its own layout; a new one starts empty */
 function zonePick(id){
   areaStore(); AREA.items.slice().forEach(areaRemove); S.zone=zoneBy(id); try{ localStorage.setItem('tentPlannerZone',id||''); }catch(e){}
@@ -2583,8 +2603,10 @@ function initAreaUI(){
   }
   ['aShape','aCutL','aCutW','aCutC'].forEach(function(id){ $(id).addEventListener('change',cutChange); });
   cutUI();
-  var zs=$('aZone'),og={}; ZONES.forEach(function(z){ var ar=CAMPAREA[z.camp]||z.camp; if(!og[ar]){ og[ar]=document.createElement('optgroup'); og[ar].label=ar; zs.appendChild(og[ar]); } var o=document.createElement('option'); o.value=z.id; o.textContent=z.camp+' '+z.name+'（'+z.cnt+'）'; og[ar].appendChild(o); });
-  zs.addEventListener('change',function(){ zonePick(this.value); }); zoneUI();
+  var zs=$('aZone'); ZONES.forEach(function(z){ var o=document.createElement('option'); o.value=z.id; zs.appendChild(o); var ar=campArea(z.camp); if(![].some.call($('aReg').options,function(q){ return q.value===ar; })){ o=document.createElement('option'); o.value=o.textContent=ar; $('aReg').appendChild(o); } });
+  zs.addEventListener('change',function(){ zonePick(this.value); });
+  $('aReg').addEventListener('change',function(){ var v=this.value; if(!v) return zonePick(''); for(var i=0;i<ZONES.length;i++) if(campArea(ZONES[i].camp)===v) return campPick(ZONES[i].camp); });
+  $('aCamp').addEventListener('change',function(){ campPick(this.value); }); $('aSub').addEventListener('change',function(){ zonePick(this.value); }); zoneUI();
   $('areaClear').addEventListener('click',function(){ var b=this; if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='再按一次確定清除全部'; setTimeout(function(){ b.dataset.sure=''; b.textContent='全部清除'; },4000); return; }
     AREA.items.slice().forEach(areaRemove); b.dataset.sure=''; b.textContent='全部清除'; setActive(null); areaFit(); areaSave(); });
   $('mSingle').addEventListener('click',function(){ setMode('single'); }); $('mArea').addEventListener('click',function(){ setMode('area'); });
