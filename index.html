@@ -1388,7 +1388,7 @@ function zoneSign(name,col){
   c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(name,384,134); t=new THREE.CanvasTexture(cv); t.anisotropy=4;
   [-1,1].forEach(function(k){ var p=new THREE.Mesh(new THREE.BoxGeometry(.12,2.5,.12),wood); p.position.set(k*1.2,1.25,0); p.castShadow=true; G.add(p);
     var f=new THREE.Mesh(new THREE.PlaneGeometry(w-.16,h-.12),new THREE.MeshStandardMaterial({map:t,roughness:.8,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.38})); f.userData.sign=1; f.position.set(0,1.95,k*.075); f.rotation.y=k<0?Math.PI:0; G.add(f); });
-  var b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.13),wood); b.position.y=1.95; b.castShadow=true; G.add(b); return G;
+  var b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.13),wood); b.position.y=1.95; b.castShadow=true; G.add(b); G.scale.setScalar(.55); return G;
 }
 function buildSiteAll(type){
   var z=S.zone,rn=rnd(31),i,top=siteG;
@@ -1850,7 +1850,7 @@ function buildLabels(){
   while(labelG.children.length){ var o=labelG.children[0]; labelG.remove(o); dispose(o); }
   personG.visible=S.person&&!isArea();
   if(!S.labels&&!(zoneOn()&&S.zone.parts)) return;
-  if(zoneOn()&&S.zone.parts){ partsOf(function(q){ var u=S.zone,a=fromPart(q,q.lab[0],q.lab[1]),b=fromPart(q,u.wc[0],u.wc[1]),n=label(u.name,1.75,q.col),w=label('衛浴',.95,'rgba(92,102,96,.92)'); n.position.set(a[0],5+hillY(a[0],a[1]),a[1]); w.position.set(b[0],4+hillY(b[0],b[1]),b[1]); labelG.add(n); labelG.add(w); }); var hq=label('營本部',.95,'rgba(92,102,96,.92)'); hq.position.set(S.zone.hq[0][0],5+hillY(S.zone.hq[0][0],S.zone.hq[0][1]),S.zone.hq[0][1]); labelG.add(hq); return; }
+  if(zoneOn()&&S.zone.parts){ partsOf(function(q){ var u=S.zone,a=fromPart(q,q.lab[0],q.lab[1]),b=fromPart(q,u.wc[0],u.wc[1]),n=label(u.name,1.2,q.col),w=label('衛浴',.95,'rgba(92,102,96,.92)'); n.position.set(a[0],5+hillY(a[0],a[1]),a[1]); w.position.set(b[0],4+hillY(b[0],b[1]),b[1]); labelG.add(n); labelG.add(w); }); var hq=label('營本部',.95,'rgba(92,102,96,.92)'); hq.position.set(S.zone.hq[0][0],5+hillY(S.zone.hq[0][0],S.zone.hq[0][1]),S.zone.hq[0][1]); labelG.add(hq); return; }
   if(zoneOn()){ var zl=label(S.zone.camp+' '+S.zone.name+'（重繪示意）',1,'rgba(62,91,58,.92)'); S.zone.lab?zl.position.set(S.zone.lab[0],.8,S.zone.lab[1]):zl.position.set(S.zone.gate,.8,S.zone.lane[1]+4); labelG.add(zl); var wl=label('衛浴',.9,'rgba(92,102,96,.92)'); wl.position.set(S.zone.wc[0],4,S.zone.wc[1]); labelG.add(wl); return; }
   var a=label('長 '+fmt(S.sL)+' m',1,'rgba(62,91,58,.92)'); a.position.set(0,siteY+.25,S.sW/2+.45); labelG.add(a);
   var b=label('寬 '+fmt(S.sW)+' m',1,'rgba(62,91,58,.92)'); b.position.set(S.sL/2+.45,siteY+.25,0); labelG.add(b);

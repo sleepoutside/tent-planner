@@ -475,8 +475,8 @@ function buildZone(){
     u.z.e.forEach(function(q){ var p=u.fp(q); cCirc(p[0],p[1],.2); }); u.z.w.forEach(function(q){ var p=u.fp([q[0],q[1]+.12]),b=u.fp([q[0],q[1]+.2]); cBox(p[0],p[1],.35,.34,0); TAPS.push({x:b[0],z:b[1]}); });
     if(u.sh) for(i=0;i<=7;i++) [-1,1].forEach(function(k){ var p=W({x:u.sh.c[0],z:u.sh.c[1],a:u.sh.r},k*(u.sh.s[0]/2-.1),(i/7-.5)*(u.sh.s[1]-.2)); cCirc(p[0],p[1],.1); });
     washHouse(u);
-    if(all&&u.q.sg){ var g=u.q.sg,gy=GY(g[0],g[1]),S0=zoneSign(u.z.name,u.q.col),tg=label(u.z.name,3.2,u.q.col); S0.position.set(g[0],gy,g[1]); S0.rotation.y=g[2]; top.add(S0);
-      [-1.2,1.2].forEach(function(k){ cCirc(g[0]+Math.cos(g[2])*k,g[1]-Math.sin(g[2])*k,.12); });
+    if(all&&u.q.sg){ var g=u.q.sg,gy=GY(g[0],g[1]),S0=zoneSign(u.z.name,u.q.col),tg=label(u.z.name,2,u.q.col); S0.position.set(g[0],gy,g[1]); S0.rotation.y=g[2]; top.add(S0);
+      [-.66,.66].forEach(function(k){ cCirc(g[0]+Math.cos(g[2])*k,g[1]-Math.sin(g[2])*k,.12); });
       var ce=u.fp(u.q.lab); tg.position.set(ce[0],GY(ce[0],ce[1])+6.5,ce[1]); tg.userData.b=[tg.scale.x,tg.scale.y]; scene.add(tg); ZTAG.push({s:tg,u:u}); } });
   if(z.lane){ LANE={x:z.lane[0],z0:z.lane[1],z1:rz}; siteG.add(ribbon([[z.lane[0],z.lane[1]-1],[z.lane[0],(z.lane[1]+rz)/2],[z.lane[0],rz]],3.6,.012)); siteG.add(ribbon([[-hl-34,rz+2],[-hl/2,rz],[hl/2,rz],[hl+34,rz-2]],4.6,.016)); }
   if(TO) terMesh(siteG,'grass'); else ROADS.forEach(function(P,k){ siteG.add(ribbon(P,3.6,.010+k*.002)); });
