@@ -68,7 +68,7 @@ def line(start):
     i = js.index(start); j = js.index('\n', i)
     return js[i:j]
 # character options + helpers that buildPerson() needs (換裝間)
-CHARJS = '\n' + block('var CHAR=') + ';\n' + line('var OUTFITS=') + '\n' + line('var PC_KEYS=') + '\n' + funcs(['charPreset', 'charCfg', 'pcEnc', 'pcDec', 'partOf', 'jointsOf', 'qBody']) + '\n'
+CHARJS = '\n' + block('var CHAR=') + ';\n' + line('var OUTFITS=') + '\n' + line('var PC_KEYS=') + '\n' + funcs(['charPreset', 'charCfg', 'pcEnc', 'pcDec', 'partOf', 'jointsOf', 'qBody', 'heroGeo', 'heroFace', 'heroBody']) + '\n'
 
 
 def arr(start):

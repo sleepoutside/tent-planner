@@ -86,11 +86,12 @@
     var b0=sec('身形'),row=el('div','cr-row');
     [['m','男性'],['f','女性']].forEach(function(g){ var b=el('button','cr-chip',g[1]); b.type='button'; b.addEventListener('click',function(){ pg=g[0]; rebuild(); sync(); });
       refresh.push(function(){ b.setAttribute('aria-pressed',String(pg===g[0])); }); row.appendChild(b); });
-    [[0,'一般體型'],[1,'Q 版體型']].forEach(function(g){ var b=el('button','cr-chip',g[1]); b.type='button'; b.addEventListener('click',function(){ C.bb=g[0]; rebuild(); sync(); });
-      refresh.push(function(){ b.setAttribute('aria-pressed',String((C.bb?1:0)===g[0])); }); row.appendChild(b); });
+    [[0,'一般體型'],[1,'Q 版體型']].concat(window.YHERO?[[2,'Q 版立體']]:[]).forEach(function(g){ var b=el('button','cr-chip',g[1]); b.type='button'; b.addEventListener('click',function(){ C.bb=g[0]; rebuild(); sync(); });
+      refresh.push(function(){ b.setAttribute('aria-pressed',String((C.bb||0)===g[0])); }); row.appendChild(b); });
     var hl=el('label'),hi=el('input'),hv=el('span'); hl.appendChild(document.createTextNode('身高')); hi.type='range'; hi.min=90; hi.max=210; hi.step=1; hi.setAttribute('aria-label','身高'); hi.style.width='120px';
     hi.addEventListener('input',function(){ ph=+hi.value; hv.textContent=ph+' cm'; rebuild(); }); refresh.push(function(){ hi.value=ph; hv.textContent=ph+' cm'; });
     hl.appendChild(hi); hl.appendChild(hv); row.appendChild(hl); b0.s.appendChild(row);
+    var bn=el('p','cr-note','「Q 版立體」的模型以 Tripo AI 生成，由 Sleepoutside Camp 改製。'); b0.s.appendChild(bn); refresh.push(function(){ bn.hidden=C.bb!==2; });
     var sk=el('div','cr-row'); sk.style.marginTop='8px'; sk.appendChild(el('span',null,'膚色'));
     SC.CHAR.skins.forEach(function(c){ var b=el('button','cr-sw'); b.type='button'; b.style.background=hex(c); b.setAttribute('aria-label','膚色');
       b.addEventListener('click',function(){ C.sk=c; rebuild(); sync(); }); refresh.push(function(){ b.setAttribute('aria-pressed',String(C.sk===c)); }); sk.appendChild(b); });
