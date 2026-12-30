@@ -551,21 +551,24 @@ function buildCamp(){
 
 /* ---------- the player: the simulator's person, re-rigged with hips, knees and shoulders ---------- */
 var rig=null;
+/* joints: hips, knees, ankles, waist (chest), neck (head), shoulders and elbows. A pivot whose content keeps its body coordinates has an inner group shifted back. */
 function splitRig(G0,f){
   var SC=G0.scale.x; G0.scale.setScalar(1); G0.position.set(0,0,0); G0.rotation.set(0,0,0); G0.updateMatrixWorld(true);
-  var G=function(){ return new THREE.Group(); },hipX=f?.095:.09,sw=f?.172:.2,body=G(),th=[G(),G()],sh=[G(),G()],arms=[G(),G()];
-  th[0].position.set(hipX,.93,0); th[1].position.set(-hipX,.93,0); sh[0].position.set(0,-.45,0); sh[1].position.set(0,-.45,0);
-  arms[0].position.set(sw,1.365,0); arms[1].position.set(-sw,1.365,0);
+  var G=function(x,y,z){ var g=new THREE.Group(); if(x!=null) g.position.set(x,y,z); return g; },hipX=f?.095:.09,sw=f?.172:.2,body=G(),V=function(x,y,z){ return new THREE.Vector3(x,y,z); };
+  var th=[G(hipX,.93,0),G(-hipX,.93,0)],sh=[G(0,-.45,0),G(0,-.45,0)],ft=[G(0,-.41,0),G(0,-.41,0)],arms=[G(sw,1.365,0),G(-sw,1.365,0)],fa=[G(.04,-.275,.015),G(-.04,-.275,.015)];
+  var chest=G(0,1,0),up=G(0,-1,0),head=G(0,1.5,0),hd=G(0,-1.5,0); chest.add(up); head.add(hd); up.add(head,arms[0],arms[1]);
   G0.children.slice().forEach(function(o){
-    var c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()),tgt=body,off=null,i=c.x>0?0:1;
-    if(Math.abs(c.x)>.15&&c.y>.7&&c.y<1.42){ tgt=arms[i]; off=arms[i].position; }  /* arms first: the hands hang below the hips */
-    else if(c.y<.9&&Math.abs(c.x)>.03){ if(c.y<.5){ tgt=sh[i]; off=th[i].position.clone().add(sh[i].position); } else { tgt=th[i]; off=th[i].position; } }
+    var c=new THREE.Box3().setFromObject(o).getCenter(V()),tgt=body,off=null,i=c.x>0?0:1,k=i?-1:1;
+    if(Math.abs(c.x)>.15&&c.y>.7&&c.y<1.42){ if(c.y<1.06){ tgt=fa[i]; off=V(k*(sw+.04),1.09,.015); } else { tgt=arms[i]; off=arms[i].position; } }  /* arms first: the hands hang below the hips */
+    else if(c.y<.9&&Math.abs(c.x)>.03){ if(c.y<.13){ tgt=ft[i]; off=V(k*hipX,.07,0); } else if(c.y<.5){ tgt=sh[i]; off=V(k*hipX,.48,0); } else { tgt=th[i]; off=th[i].position; } }
+    else if(c.y>=1.495) tgt=hd; else if(c.y>1.02) tgt=up;
     G0.remove(o); if(off) o.position.sub(off); tgt.add(o);
   });
-  th[0].add(sh[0]); th[1].add(sh[1]);
-  var hand=G(); hand.position.set(.03,-.6,.09); arms[0].add(hand);
-  body.add(th[0],th[1],arms[0],arms[1]); G0.add(body); G0.scale.setScalar(SC);
-  return {th:th,sh:sh,arms:arms,body:body,hand:hand};
+  var hand=G(-.01,-.325,.075); fa[0].add(hand);
+  [0,1].forEach(function(i){ th[i].add(sh[i]); sh[i].add(ft[i]); arms[i].add(fa[i]); });
+  body.add(th[0],th[1],chest); G0.add(body); G0.scale.setScalar(SC);
+  var skirt=null; body.children.forEach(function(o){ if(o.userData.skirt) skirt=o; });
+  return {skirt:skirt,th:th,sh:sh,ft:ft,arms:arms,fa:fa,chest:chest,head:head,hd:hd,body:body,hand:hand};
 }
 function buildPlayer(){ buildPerson(); rig=splitRig(personG,S.pg==='f'); }
 /* poses: h hip, k knee, a/a2 right/left arm (negative = forward), y body height, rx body tilt, bz body shift */
@@ -575,6 +578,32 @@ var POSE={stand:{},sit:{h:-1.45,k:1.45,a:-.25,a2:-.25,y:-.41},sitLog:{h:-1.35,k:
 var pz={h:0,k:0,a:0,a2:0,y:0,rx:0,bz:0},poseName='stand';
 var held=null;
 function hold(m){ if(held){ rig.hand.remove(held); dispose(held); } held=m||null; if(held) rig.hand.add(held); }
+
+/* ---------- walking and running: the feet are placed first, then hip, knee and ankle follow (two-bone reach) ----------
+   One cycle is two steps. A foot stands still on the ground for the `duty` part of it (heel first, flat, then up on the toes)
+   and swings forward for the rest. Units are the unscaled person: thigh .45, shin .41, ankle .07 above the ground. */
+var LEGV=new THREE.Vector3(),LEGM=new THREE.Matrix4(),GA={th:.45,sh:.41,an:.07,toe:.15,heel:.08};
+function mixN(a,b,t){ return a+(b-a)*t; }
+function smooth(x){ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
+/* smooth curve through keys [u,value] */
+function keyC(K,u){ var n=K.length,i=0; while(i<n-2&&u>K[i+1][0]) i++; var a=K[i],b=K[i+1],h=b[0]-a[0],t=(u-a[0])/h,s=(b[1]-a[1])/h,
+  m0=i?(b[1]-K[i-1][1])/(b[0]-K[i-1][0]):s,m1=i<n-2?(K[i+2][1]-a[1])/(K[i+2][0]-a[0]):s,t2=t*t,t3=t2*t;
+  return (2*t3-3*t2+1)*a[1]+(t3-2*t2+t)*h*m0+(-2*t3+3*t2)*b[1]+(t3-t2)*h*m1; }
+/* everything that depends on speed: stride length, share of the cycle on the ground, first touch ahead of the hip */
+function gaitOf(v){ var r=smooth((v-1.7)/1.5); return {r:r,S:mixN(.5+.62*v,.7+.5*v,r),duty:mixN(.6,.34,r),front:mixN(.31,.27,r),p0:mixN(-.3,-.06,r),p1:mixN(.98,1.0,r)}; }
+/* ankle when the foot, whose flat spot is z, is tipped by p: over the toes (p>0) or on the heel (p<0) */
+function ankleAt(z,p){ var c=Math.cos(p),s=Math.sin(p); return p>0?[z+GA.toe-GA.toe*c+GA.an*s,GA.toe*s+GA.an*c]:[z-GA.heel+GA.heel*c+GA.an*s,-GA.heel*s+GA.an*c]; }
+function legAt(g,q){ /* q 0..1, 0 = first touch */
+  q-=Math.floor(q); var tr=g.S*g.duty,p,a;
+  if(q<g.duty){ var u=q/g.duty; p=u<.16?g.p0*(1-smooth(u/.16)):u<.5?0:g.p1*Math.pow((u-.5)/.5,1.7); a=ankleAt(g.front-tr*u,p); return {z:a[0],y:a[1],p:p,st:u}; }
+  var w=(q-g.duty)/(1-g.duty),A=ankleAt(g.front-tr,g.p1),B=ankleAt(g.front,g.p0),m=-g.S*(1-g.duty)*mixN(.55,.3,g.r),w2=w*w,w3=w2*w,r=g.r;
+  return {z:(2*w3-3*w2+1)*A[0]+(w3-2*w2+w)*m+(-2*w3+3*w2)*B[0]+(w3-w2)*m,
+    y:keyC([[0,A[1]],[.3,mixN(.2,.46,r)],[.68,mixN(.115,.3,r)],[1,B[1]]],w),p:keyC([[0,g.p1],[.3,mixN(.62,1.55,r)],[.7,mixN(-.08,.55,r)],[1,g.p0]],w),st:-1};
+}
+/* hip and knee angles that put the ankle at z,y with the hip at height hy */
+function reach(z,y,hy){ var d=hy-y,D=Math.min(.8585,Math.hypot(z,d)),a=Math.atan2(z,d),b=Math.acos(Math.max(-1,Math.min(1,(GA.th*GA.th+D*D-GA.sh*GA.sh)/(2*GA.th*D)))),
+  k=Math.PI-Math.acos(Math.max(-1,Math.min(1,(GA.th*GA.th+GA.sh*GA.sh-D*D)/(2*GA.th*GA.sh)))); return {h:-(a+b),k:k,over:Math.hypot(z,d)-.8585}; }
+function hipDrop(g,q){ return mixN(-.024-.016*Math.cos(4*Math.PI*(q-.06)),-.085-.038*Math.cos(4*Math.PI*(q-.15)),g.r); }
 
 /* ---------- collision ---------- */
 function collide(p){
@@ -1039,12 +1068,12 @@ $('clk').addEventListener('click',function(){ var pre=[[6,'清晨'],[12,'中午'
 /* ---------- headlamp: band + lamp on the forehead, a spotlight that follows the head (also when sitting or lying) ---------- */
 var HL={on:false,light:null,lens:null,beam:null,hinted:false},lampBtn=$('bLamp');
 function buildHeadlamp(){
-  var f=S.pg==='f',band=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,6,24),std(0x2d2a20)); band.rotation.x=Math.PI/2; band.position.set(0,1.63,-.005); band.scale.set(f?.92:.97,1.05,1); rig.body.add(band);
-  var box=new THREE.Mesh(new THREE.BoxGeometry(.06,.04,.03),std(0x3a3d40,{metalness:.4})); box.position.set(0,1.635,.1); rig.body.add(box);
-  HL.lens=new THREE.Mesh(new THREE.CircleGeometry(.014,12),new THREE.MeshBasicMaterial({color:0x55524a})); HL.lens.position.set(0,1.635,.1155); rig.body.add(HL.lens);
-  var L=new THREE.SpotLight(0xfff3d6,0,16,.42,.55,1.4); L.position.set(0,1.64,.12); var tg=new THREE.Object3D(); tg.position.set(0,.9,4); rig.body.add(L,tg); L.target=tg; HL.light=L;
+  var f=S.pg==='f',band=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,6,24),std(0x2d2a20)); band.rotation.x=Math.PI/2; band.position.set(0,1.63,-.005); band.scale.set(f?.92:.97,1.05,1); rig.hd.add(band);
+  var box=new THREE.Mesh(new THREE.BoxGeometry(.06,.04,.03),std(0x3a3d40,{metalness:.4})); box.position.set(0,1.635,.1); rig.hd.add(box);
+  HL.lens=new THREE.Mesh(new THREE.CircleGeometry(.014,12),new THREE.MeshBasicMaterial({color:0x55524a})); HL.lens.position.set(0,1.635,.1155); rig.hd.add(HL.lens);
+  var L=new THREE.SpotLight(0xfff3d6,0,16,.42,.55,1.4); L.position.set(0,1.64,.12); var tg=new THREE.Object3D(); tg.position.set(0,.9,4); rig.hd.add(L,tg); L.target=tg; HL.light=L;
   var cg=new THREE.ConeGeometry(.9,5,20,1,true); cg.translate(0,-2.5,0); cg.rotateX(-Math.PI/2+.16);
-  HL.beam=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false})); HL.beam.position.set(0,1.64,.12); HL.beam.raycast=function(){}; rig.body.add(HL.beam);
+  HL.beam=new THREE.Mesh(cg,new THREE.MeshBasicMaterial({color:0xfff1c8,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false})); HL.beam.position.set(0,1.64,.12); HL.beam.raycast=function(){}; rig.hd.add(HL.beam);
 }
 function setLamp(on){ HL.on=on; lampBtn.setAttribute('aria-pressed',String(on)); lampBtn.textContent='頭燈：'+(on?'開':'關'); }
 lampBtn.addEventListener('click',function(){ setLamp(!HL.on); this.blur(); });
@@ -1197,27 +1226,37 @@ function step(dt){
   if(mag>1e-3){ var n=Math.hypot(ix,iy); ix=ix/n*mag; iy=iy/n*mag; }
   if(act){ actStep(dt,mag); pl.spd=0; }
   else{
-  var run=keys.run||(joy.id!=null&&mag>.92),want=mag<.08?0:(run?4.0:1.5)*(joy.id!=null?Math.min(1,mag*1.15):1);
-  pl.spd+=(want-pl.spd)*Math.min(1,dt*(want>pl.spd?7:10));
+  var run=keys.run||(joy.id!=null&&mag>.92),want=mag<.08?0:(run?3.9:1.4)*(joy.id!=null?Math.min(1,mag*1.15):1);
+  pl.spd+=(want-pl.spd)*Math.min(1,dt*(want>pl.spd?4.5:7));
   if(mag>.08){ var sa=Math.sin(cam.az),ca=Math.cos(cam.az),mx=-sa*iy+ca*ix,mz=-ca*iy-sa*ix; pl.yaw=angLerp(pl.yaw,Math.atan2(mx,mz),dt*6); }
   var p={x:pl.x+Math.sin(pl.yaw)*pl.spd*dt,z:pl.z+Math.cos(pl.yaw)*pl.spd*dt}; collide(p); if(ZN) zoneMove(pl.x,pl.z,p); pl.x=p.x; pl.z=p.z;
   }
   var gy=GY(pl.x,pl.z); pl.y=pl.y==null?gy:pl.y+(gy-pl.y)*Math.min(1,dt*14); personG.position.set(pl.x,pl.y,pl.z); personG.rotation.y=pl.yaw;
   /* pose blend + walk cycle */
   var tp=POSE[poseName]||{},bl=Math.min(1,dt*7); var SCL=personG.scale.x; for(var kk in pz){ var tv=tp[kk]||0; if(kk==='y'){ if(poseName.indexOf('sit')===0) tv=(.93+tv)/SCL-.93; else if(poseName==='lie'&&act&&act.by) tv+=act.by/SCL; } pz[kk]+=(tv-pz[kk])*bl; }
-  /* walk cycle: cadence follows speed so the feet don't slide; knee bends while the leg swings forward,
-     the body bobs twice a cycle and rolls a little over the standing leg; running swings wider and leans in */
-  var k=act?0:Math.min(1,pl.spd/1.2),rn=act?0:Math.max(0,Math.min(1,(pl.spd-1.8)/1.9)),A=.32+.44*rn,stepL=2*.9*Math.sin(A);
-  pl.ph+=dt*Math.max(2.5,Math.PI*pl.spd/stepL);
-  var sP=Math.sin(pl.ph),cP=Math.cos(pl.ph),sw=sP*A*k,aw=sP*(.24+.5*rn)*k;
+  /* the walk cycle (see gaitOf): k blends it in from standing, F is +1 when the left leg is furthest forward */
+  var vs=act?0:pl.spd/SCL,k=smooth(vs/.75),g=gaitOf(vs),rn=g.r,W2=Math.PI*2; pl.ph=(pl.ph+dt*vs/g.S)%1; var q0=pl.ph,F=Math.cos(W2*(q0-.02)),i,st=1-k;
   var yr=act?0:((pl.yaw-(pl.yPrev==null?pl.yaw:pl.yPrev))%TAU+TAU*1.5)%TAU-Math.PI; pl.yPrev=pl.yaw; pl.turn=(pl.turn||0)+((dt>0?yr/dt:0)-(pl.turn||0))*Math.min(1,dt*6);
-  function knee(c){ return Math.max(0,-c)*(.55+.8*rn)*k+(.05+.12*rn)*k*Math.max(0,c); }  /* big bend in swing (leg coming forward), slight give in stance */
-  rig.th[0].rotation.x=pz.h+sw; rig.th[1].rotation.x=pz.h-sw; rig.sh[0].rotation.x=pz.k+knee(cP); rig.sh[1].rotation.x=pz.k+knee(-cP);
-  rig.th[0].rotation.z=rig.th[1].rotation.z=0;
-  rig.arms[0].rotation.x=pz.a-aw-.06*k; rig.arms[1].rotation.x=pz.a2+aw-.06*k; rig.arms[0].rotation.z=.05*k; rig.arms[1].rotation.z=-.05*k;
-  var bob=(Math.abs(cP)-.5)*(.032+.05*rn)*k;
-  rig.body.position.set(0,pz.y+bob+(act?0:(1-k)*Math.sin(clock*2)*.006),pz.bz);
-  rig.body.rotation.x=pz.rx+(.02+.17*rn)*k; rig.body.rotation.y=-sP*.045*k; rig.body.rotation.z=sP*.022*k*(1-rn*.5)+Math.max(-.1,Math.min(.1,-pl.turn*.04*pl.spd/2));
+  var idle=act?0:st,br=Math.sin(clock*1.7),sway=Math.sin(clock*.55)*.012*idle,drop=hipDrop(g,q0)*k,list=mixN(.035,.03,rn)*Math.sin(W2*(q0-.05))*k,shift=mixN(.02,.012,rn)*Math.sin(W2*(q0-.05))*k+sway;
+  var bank=Math.max(-.13,Math.min(.13,-pl.turn*.045*pl.spd/2)),yB=-mixN(.09,.13,rn)*F*k,cy=Math.cos(pl.yaw),sy=Math.sin(pl.yaw);
+  rig.body.position.set(shift+.93*list,pz.y+drop+br*.002*idle,pz.bz); rig.body.rotation.x=pz.rx; rig.body.rotation.y=yB; rig.body.rotation.z=list+bank;
+  rig.body.updateMatrix(); LEGM.copy(rig.body.matrix).invert();
+  for(i=0;i<2;i++){ var L=legAt(g,q0+i*.5),hx=i?-.09:.09,ty=L.y;
+    /* each foot looks for its own ground on a slope */
+    if(k>.05&&(ZN||HP)){ var fz=L.z*SCL,fx=hx*SCL,e=GY(pl.x+sy*fz+cy*fx,pl.z+cy*fz-sy*fx)-pl.y; pl.ge=pl.ge||[0,0]; pl.ge[i]+=(Math.max(-.22,Math.min(.22,e/SCL))-pl.ge[i])*Math.min(1,dt*16); ty+=pl.ge[i]; }
+    /* the ankle goes exactly where the foot was placed, whatever the hips do (roll outside, bend inside) */
+    LEGV.set((i?-1:1)*mixN(.07,.045,rn),ty,L.z).applyMatrix4(LEGM); var dx=LEGV.x-rig.th[i].position.x,dy=.93-LEGV.y,R=reach(LEGV.z,0,Math.hypot(dx,dy));
+    rig.th[i].rotation.order='ZXY'; rig.th[i].rotation.set(mixN(pz.h,R.h,k),0,Math.atan2(dx,dy)*k-(list+shift/.93)*(1-k)); rig.sh[i].rotation.x=mixN(pz.k,R.k,k); rig.ft[i].rotation.set((L.p-R.h-R.k)*k,-yB,0);
+    /* arms swing against the legs from the shoulder; the elbow gives a little on the way forward, and stays bent when running */
+    var o=i?-F:F,sg=i?-1:1; o=o*.92+.08*o*o*o; rig.arms[i].rotation.x=(i?pz.a2:pz.a)+(o*mixN(.36,.6,rn)+mixN(.02,.12,rn))*k+br*.012*idle; rig.arms[i].rotation.y=-sg*.28*rn*k; rig.arms[i].rotation.z=sg*(.035+.06*rn*k+br*.006*idle);
+    rig.fa[i].rotation.x=-(.1*idle+(mixN(.24,1.5,rn)-o*mixN(.17,.22,rn))*k); }
+  /* a skirt opens with the stride */
+  if(rig.skirt){ var h0=rig.th[0].rotation.x,h1=rig.th[1].rotation.x,fo=Math.max(0,-Math.min(h0,h1)),ba=Math.max(0,h0,h1); rig.skirt.scale.z=.78+Math.min(.85,(fo+ba)*.62)*k; rig.skirt.rotation.x=-Math.min(.2,Math.max(0,fo-ba)*.4)*k; rig.skirt.position.z=Math.min(.09,Math.max(0,fo-ba)*.13)*k; }
+  var lean=mixN(.045,.17,rn)*k,yC=mixN(.17,.3,rn)*F*k; if(act) rig.arms[0].rotation.z=rig.arms[1].rotation.z=0;
+  rig.chest.rotation.set(lean+br*.012*idle+mixN(.012,.03,rn)*Math.cos(2*W2*(q0-.1))*k,yC,-list*1.3-sway*1.5);
+  /* the head stays level, looks where you turn, and glances around now and then when you stand */
+  var look=Math.max(-.4,Math.min(.4,pl.turn*.12)),gl=Math.sin(clock*.31)*Math.sin(clock*.13+1); pl.look=(pl.look||0)+(look*k+(Math.abs(gl)>.45?(gl>0?1:-1)*(Math.abs(gl)-.45)*.9:0)*idle-(pl.look||0))*Math.min(1,dt*5);
+  rig.head.rotation.set(-lean*.75,-(yB+yC)*.85+pl.look,list*.3-bank*.6);
   if(act&&act.arm) act.arm(act);
   /* camera: follow; drift back behind the player when walking and not dragging */
   /* gentle: only while walking mostly forward (not sideways, not toward the camera), 2.5 s after a drag, at most ~30 degrees a second */
@@ -1256,7 +1295,7 @@ $('bChar').addEventListener('click',function(){ this.blur(); if(!window.CharRoom
 personG.userData.noSnow=true; buildCamp(); if(!LINKP) loadChar(); buildPlayer(); buildHeadlamp(); buildInteractions(); buildAmbience(); buildPrecip(); resize();
 pl.x=SPAWN.x; pl.z=SPAWN.z; pl.yaw=SPAWN.yaw; cam.az=pl.yaw+Math.PI; cam.tgt.set(pl.x,1.25,pl.z);
 if(LAYOUT&&LAYOUT.bad) setTimeout(function(){ toast('配置連結讀不到，先顯示預設營地',3.5); },900); else if(GREET) setTimeout(function(){ toast(GREET,3); },900);
-window.__wander={lamp:function(v){ setLamp(v); },setHour:function(h){ hour=h; },cat:CAT,pl:pl,cam:cam,keys:keys,joy:joy,step:step,press:press,spots:SPOTS,act:function(){ return act; },cook:cookAct,render:function(){ renderer.render(scene,camera); },GY:GY,steep:steep,free:function(x,z){ return walkable(x,z)&&clearAt(x,z)>PR; },info:function(){ return renderer.info.render; }};
+window.__wander={camera:camera,dress:function(c,pg,ph){ S.pc=c; S.pg=pg; S.ph=ph; hold(null); buildPlayer(); buildHeadlamp(); },rig:function(){ return rig; },lamp:function(v){ setLamp(v); },setHour:function(h){ hour=h; },cat:CAT,pl:pl,cam:cam,keys:keys,joy:joy,step:step,press:press,spots:SPOTS,act:function(){ return act; },cook:cookAct,render:function(){ renderer.render(scene,camera); },GY:GY,steep:steep,free:function(x,z){ return walkable(x,z)&&clearAt(x,z)>PR; },info:function(){ return renderer.info.render; }};
 var lastT=0,paused=false;
 (function loop(t){ if(paused) return; var dt=Math.min(.05,((t||0)-lastT)/1000); lastT=t||0; step(dt); renderer.render(scene,camera);
   fpsN++; fpsT+=dt; if(fpsT>=.5){ var f=Math.round(fpsN/fpsT); fpsEl.textContent='FPS '+f; fpsEl.style.color=f>=45?'#3e5b3a':f>=28?'#8a6a12':'#b8472a'; fpsN=0; fpsT=0; }

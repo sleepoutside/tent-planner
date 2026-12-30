@@ -933,6 +933,7 @@ function buildPerson(){
     var ft=add(new THREE.Mesh(new THREE.BoxGeometry(f?.085:.095,.07,f?.23:.25),sh)); ft.position.set(s*hipX,.035,.045);
     add(limb(P(s*hipX,.06,0),P(s*hipX,.48,0),f?.04:.045,f?.053:.058,short?skin:pt,10));
     add(limb(P(s*hipX,.48,0),P(s*(hipX-.005),.92,0),f?.055:.058,f?.085:.082,bt==='skirt'?skin:pt,10));
+    if(bt==='skirt') add(limb(P(s*(hipX-.001),.64,0),P(s*(hipX-.005),.925,0),f?.068:.068,f?.088:.085,pt,10));  /* under the skirt, seen when the legs move */
     ball(f?.054:.058,short?skin:pt,s*hipX,.48,0);
     if(bt==='shorts'){ var cf=add(new THREE.Mesh(new THREE.CylinderGeometry(f?.07:.074,f?.07:.074,.05,12),pt)); cf.position.set(s*hipX,.6,0); }
     if(bt==='cargo'){ var pk=add(new THREE.Mesh(new THREE.BoxGeometry(.03,.1,.09),M(shade(c2,.8)))); pk.position.set(s*(hipX+.065),.66,0); }
@@ -951,7 +952,7 @@ function buildPerson(){
   var top=add(new THREE.Mesh(new THREE.SphereGeometry((f?.162:.19)*puff,16,8,0,Math.PI*2,0,Math.PI/2),jk)); top.position.y=1.42; top.scale.set(1,.32,.62*(puff>1?1.1:1));
   add(limb(P(0,1.42,0),P(0,1.52,0),f?.043:.05,f?.04:.046,skin,10));
   var head=ball(.105,skin,0,1.5845,0,f?.86:.9,1.1,f?.96:1);
-  if(bt==='skirt'){ var sk=add(new THREE.Mesh(new THREE.CylinderGeometry(.15,.235,.34,18),pt)); sk.position.y=.78; sk.scale.z=.78; }
+  if(bt==='skirt'){ var sk=add(new THREE.Mesh(new THREE.CylinderGeometry(.15,.235,.34,18),pt)); sk.position.y=.78; sk.scale.z=.78; sk.userData.skirt=1; }
   /* tops */
   var dk=M(shade(c1,.72));
   if(tp==='fleece'||tp==='rain'||tp==='flannel'){ var col=add(new THREE.Mesh(new THREE.CylinderGeometry(.068,.08,.07,14),tp==='flannel'?dk:jk)); col.position.y=1.45; col.scale.z=.85; }
