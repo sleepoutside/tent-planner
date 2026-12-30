@@ -1051,7 +1051,7 @@ var TARPS=[
 ];
 var CUSTOM2={id:'custom2',brand:'自訂',name:'自訂尺寸',sku:'',L:300,W:250,H:170,shape:'dome',cap:'',color:0x4f7896};
 var ZONES=[
- {id:'yishi-a',rev:4,walk:1,south:1,camp:'逸視界',name:'A 區',L:68,W:68,pl:7,pw:5.4,cap:12,cnt:'12 帳',gate:-2,lane:[-2,30],wc:[-23.5,-22.5],wcS:[7,11],wcR:.22,
+ {id:'yishi-a',rev:4,south:1,camp:'逸視界',name:'A 區',L:68,W:68,pl:7,pw:5.4,cap:12,cnt:'12 帳',gate:-2,lane:[-2,30],wc:[-23.5,-22.5],wcS:[7,11],wcR:.22,
   note:'苗栗泰安，海拔約 940 公尺，草地 12 帳，山丘頂可搭一帳，有兩條通道上去。外形依衛星圖描繪，再把樹蔭下的範圍往外補到每帳約 10 × 7 公尺，尺寸依地圖量測（入口到衛浴約 49 公尺、入口到另一端約 30 公尺）；山丘高度、樹、插座和水槽的位置是估計，不是營區公告。',
   out:[[-31.9,-6.9],[-30.2,-3.0],[-28.5,0.9],[-26.8,4.8],[-25.1,8.7],[-23.4,12.6],[-21.8,16.5],[-20.2,20.4],[-17.3,23.3],[-13.8,25.8],[-10.3,28.2],[-6.8,30.7],[-3.3,32.8],[1.0,32.6],[5.2,32.8],[9.5,33.0],[13.7,33.2],[18.0,33.4],[22.2,33.6],[25.7,31.8],[29.1,29.3],[31.6,25.8],[32.2,21.7],[30.2,18.0],[26.9,15.3],[23.2,13.6],[19.0,14.2],[14.7,14.2],[10.5,14.2],[6.2,14.2],[2.1,13.3],[-1.8,11.6],[-4.7,8.5],[-5.8,4.4],[-6.2,0.2],[-6.2,-4.1],[-5.5,-8.2],[-4.5,-12.4],[-5.9,-16.4],[-6.6,-20.5],[-8.8,-24.1],[-12.5,-26.1],[-16.8,-26.3],[-20.9,-25.5],[-24.9,-24.1],[-28.6,-22.1],[-31.7,-19.1],[-32.9,-15.2],[-32.5,-10.9]],
   hill:{H:4,top:[7,-5.5,19,3.5],w:[13,8,10.5,8],tr:[[2.4,7.6,1.29],[-1.4,4,1.44],[11,9,1.44],[17,8.4,1.52],[22.6,5,1.52],[23,-1,1.37],[15.4,12.8,1.29],[-5.4,-3.6,0.99],[22,-7,1.29]],path:[[[-7,-10.4],[-2,-8.4],[3,-6],[8,-3.9]],[[24.6,17],[22.6,12.6],[20.4,8],[18,3]]],fence:[[-5.5,-11.5],[3,-11.4],[11,-10],[18.4,-7.6],[21,-2]]},
@@ -1087,8 +1087,8 @@ scene.background=new THREE.Color(0xd7dccb); scene.fog=new THREE.Fog(0xdcdccb,34,
 var hemi=new THREE.HemisphereLight(0xfff1dc,0x6f7a55,.78); scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffe4bd,.95); sun.castShadow=true; sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
 var sc=sun.shadow.camera; sc.left=-13; sc.right=13; sc.top=13; sc.bottom=-13; sc.near=1; sc.far=60; sun.shadow.bias=-0.0006; scene.add(sun,sun.target);
-var GROUNDM=null;
-(function(){ var t=tex('grass'); t.repeat.set(50,50); GROUNDM=std(0xb9c7a6,{map:t}); var m=new THREE.Mesh(new THREE.CircleGeometry(100,48),GROUNDM); m.rotation.x=-Math.PI/2; m.receiveShadow=true; scene.add(m); })();
+var GROUNDM=null,GROUNDO=null;
+(function(){ var t=tex('grass'); t.repeat.set(50,50); GROUNDM=std(0xb9c7a6,{map:t}); var m=new THREE.Mesh(new THREE.CircleGeometry(100,48),GROUNDM); m.rotation.x=-Math.PI/2; m.receiveShadow=true; scene.add(m); GROUNDO=m; })();
 function redraw(){}
 
 /* state the borrowed builders expect */
@@ -1099,7 +1099,19 @@ function updateFit(){}
 /* a campsite zone from the simulator (包區 with a zone picked): the ground can rise, GY is its height */
 var ZN=null,siteG=new THREE.Group(); S.zone=null; S.ownWc=true; scene.add(siteG);
 function zoneOn(){ return !!S.zone; }
-function GY(x,z){ return ZN?.02+hillY(x,z):0; }
+/* PARTS: every zone that is in view (one, or all of them for 全區) with its outline, wash house and shelter in world coordinates */
+var PARTS=[],HP=null,ROADS=[],WASHES=[],BLDS=[],LOD=[],WLIGHT=null;
+function zoneParts(){
+  (ZN.parts||[{id:ZN.id,x:0,z:0,t:0}]).forEach(function(q){ var z=zoneBy(q.id),da=q.t?Math.PI:0,fp=function(a){ return fromPart(q,a[0],a[1]); },out=asZone(z,zoneGeo).out.map(fp),bb=[1e9,-1e9,1e9,-1e9];
+    out.forEach(function(p){ bb[0]=Math.min(bb[0],p[0]); bb[1]=Math.max(bb[1],p[0]); bb[2]=Math.min(bb[2],p[1]); bb[3]=Math.max(bb[3],p[1]); });
+    var u={z:z,q:q,fp:fp,da:da,out:out,bb:bb,wc:{c:fp(z.wc),s:z.wcS,r:z.wcR+da},sh:z.sh?{c:fp(z.sh.c),s:z.sh.s,r:z.sh.r+da}:null}; PARTS.push(u); if(z.hill){ HP=u; u.path=(z.hill.path||[]).map(function(P){ return P.map(fp); }); } });
+  ROADS=(ZN.roads||[]).slice();
+}
+function hT(x,z){ if(!HP) return 9; var b=HP.bb; if(x<b[0]-6||x>b[1]+6||z<b[2]-6||z>b[3]+6) return 9; var l=toPart(HP.q,x,z),o=S.zone,t; S.zone=HP.z; t=hillT(l[0],l[1]); S.zone=o; return t; }
+function hY(x,z){ if(hT(x,z)>=1) return 0; var l=toPart(HP.q,x,z),o=S.zone,y; S.zone=HP.z; y=hillY(l[0],l[1]); S.zone=o; return y; }
+function lawnAt(x,z){ return PARTS.some(function(u){ var b=u.bb; return x>=b[0]&&x<=b[1]&&z>=b[2]&&z<=b[3]&&inPoly(x,z,u.out); }); }
+function lawnNear(x,z,d){ if(lawnAt(x,z)) return true; for(var i=0;i<8;i++) if(lawnAt(x+Math.cos(i*.785)*d,z+Math.sin(i*.785)*d)) return true; return false; }
+function GY(x,z){ return ZN?.02+hY(x,z):0; }
 function placeProp(){}  /* the camp sets prop positions itself */
 var tentG=new THREE.Group(),personG=new THREE.Group(),propG=new THREE.Group(),tentMeshes=[],outlineMat=null,ropeMat=null,shellMat=null,zoneMat=null,ropeObjs=[];
 var slot2={tent:null,rot:0,tx:0,tz:0,g:new THREE.Group(),meshes:[],shellMat:null,outlineMat:null,ropeMat:null,zoneMat:null,ropeObjs:[]};
@@ -1135,7 +1147,7 @@ var LAYOUT=null;
   else if(h.indexOf('#a=')===0){ LAYOUT={k:'a',d:JSON.parse(unb64u(h.slice(3)))}; if(!LAYOUT.d||typeof LAYOUT.d!=='object') LAYOUT=null; } }catch(e){ LAYOUT=null; }
   if(h&&(h.indexOf('#s=')===0||h.indexOf('#a=')===0)&&!LAYOUT) LAYOUT={bad:true}; })();
 /* campground geometry: the road, the creek and the bounds move outward when your area is big */
-(function(){ if(!LAYOUT||LAYOUT.k!=='a'||!LAYOUT.d.n) return; var z=zoneBy(LAYOUT.d.n); if(z&&z.walk) ZN=S.zone=z; })();
+(function(){ if(!LAYOUT||LAYOUT.k!=='a'||!LAYOUT.d.n) return; var z=zoneBy(LAYOUT.d.n); if(z){ ZN=S.zone=z; zoneParts(); } })();
 /* OWN: you walked in with your own layout, so only the things you placed are shown (plus the campsite itself) */
 var OWN=!!LAYOUT&&!LAYOUT.bad;
 var GEO={roadX:-10.5,creek:16,x0:-27,z1:27,site:{x:0,z:-.5,L:16,W:12},neigh:true,dW:0,dE:0};
@@ -1308,10 +1320,10 @@ function campSingle(d){
 }
 /* #a= : the whole area. People in it become campers standing where you put them; a campfire is added in the most open spot */
 function campArea(d){
-  var C=GEO.site,items=Array.isArray(d.items)?d.items.slice(0,ZN?200:80):[],cnt={},LIM={tent:ZN?ZN.cap:10,tarp:3,car:ZN?Math.max(10,ZN.cap):10},nf=0,firstCar=true,nt=0;
-  function ok(q){ if(!q||typeof q!=='object') return false; cnt[q.t]=(cnt[q.t]||0)+1; return cnt[q.t]<=(LIM[q.t]||(ZN?24:20)); }
+  var C=GEO.site,items=Array.isArray(d.items)?d.items.slice(0,ZN?ZN.parts?700:200:80):[],cnt={},LIM={tent:ZN?ZN.cap:10,tarp:ZN&&ZN.parts?12:3,car:ZN?Math.max(10,ZN.cap):10},nf=0,firstCar=true,nt=0;
+  function ok(q){ if(!q||typeof q!=='object') return false; cnt[q.t]=(cnt[q.t]||0)+1; return cnt[q.t]<=(LIM[q.t]||(ZN?ZN.parts?80:24:20)); }
   var order=['tent','tarp','car','table','chair','lamp','person','pet','fire'];
-  order.forEach(function(type){ items.forEach(function(q){ if(!q||q.t!==type||!ok(q)) return; var c=q.c&&typeof q.c==='object'?q.c:{},x=C.x+cl(q.x,ZN?-99:-30,ZN?99:30,0),z=C.z+cl(q.z,ZN?-99:-25,ZN?99:25,0),r=cl(q.r,-7,7,0);
+  order.forEach(function(type){ items.forEach(function(q){ if(!q||q.t!==type||!ok(q)) return; var c=q.c&&typeof q.c==='object'?q.c:{},x=C.x+cl(q.x,ZN?-140:-30,ZN?140:30,0),z=C.z+cl(q.z,ZN?-140:-25,ZN?140:25,0),r=cl(q.r,-10,10,0),n0=scene.children.length,m0=MYT.length;
     if(type==='tent'){ var t=null; TENTS.forEach(function(k){ if(k.id===c.id&&k.id!=='custom') t=k; });
       if(!t) t={id:'customA',brand:'自訂',name:'',L:cl(c.L,100,1200,300),W:cl(c.W,80,800,250),H:cl(c.H,60,400,170),shape:['dome','domeVest','tworoom','tunnel','bell','cabin','carside','pyramid','air'].indexOf(c.shape)>=0?c.shape:'dome',color:c.color==null?0xc98a55:cl(c.color,0,0xffffff,0)|0};
       myTent(t,x,z,r); nt++; if(c.o){ var tg=label(String(c.o).slice(0,16),1.5,'rgba(184,71,42,.94)'); tg.position.set(x,GY(x,z)+t.H/100+.6,z); tg.userData.b=[tg.scale.x,tg.scale.y]; tg.userData.noSnow=true; scene.add(tg); TAGS.push(tg); } }
@@ -1321,7 +1333,8 @@ function campArea(d){
     else if(type==='fire'){ firePit(x,z); nf++; }
     else if(type==='person'){ var fg=c.pg==='f'?'f':'m'; camper({cfg:charPreset(OUTFITS.some(function(o){ return o[0]===c.po; })?c.po:'casual',fg),pg:fg,ph:Math.round(cl(c.ph,90,210,170)),x:x,z:z,yaw:-r,lines:['嗨！你來啦','這個位置選得真好','等等一起煮點東西吃吧','晚上來看星星']}); }
     else if(type==='pet') pet(c.kind==='dog'?'dog':'cat',c.coat||'orange',c.size||'m',x,z,-r);
-    else prop(type,c.size,c.color==null?(type==='chair'?0x6f7d4f:type==='table'?0xb98d5e:0x8c3b3b):cl(c.color,0,0xffffff,0)|0,x,z,-r); }); });
+    else prop(type,c.size,c.color==null?(type==='chair'?0x6f7d4f:type==='table'?0xb98d5e:0x8c3b3b):cl(c.color,0,0xffffff,0)|0,x,z,-r);
+    if(ZN){ if(type==='tent'){ var sl=MYT[m0].sl; LOD.push({x:x,z:z,g:sl.g,sl:sl,d:30,far:false}); } else if(type!=='tarp') scene.children.slice(n0).forEach(function(o){ if(!o.isLight&&o!==fire.g) LOD.push({x:x,z:z,g:o,d:type==='car'?75:42,far:false}); }); } }); });
   if(ZN){ GREET='歡迎來到'+ZN.camp+' '+ZN.name+(nt?'（'+nt+' 頂帳篷）':''); return; }
   SPAWN={x:GEO.roadX+2.4,z:C.z,yaw:Math.PI/2}; GREET='歡迎來到你們的包區'+(nt?'（'+nt+' 頂帳篷）':'');
 }
@@ -1339,29 +1352,29 @@ function siteSurface(C){
     [-1,1].forEach(function(q){ scene.add(limb(P(C.x-hx,H,C.z+q*(hz-.1)),P(C.x+hx,H,C.z+q*(hz-.1)),.05,.05,pm,6)); }); }
 }
 /* ---------- a campsite zone: lawn, hill, trees and lane from the simulator, with a wash house you can walk into ---------- */
-var TAGS=[],TREES=[],LANE=null,WCB=null,TAPS=[],LEAFMESH=null;
-function treeAt(g,x,z,sc,solid){ g.position.set(x,GY(x,z)-(solid&&hillY(x,z)>.1?.15:0),z); siteG.add(g); TREES.push({x:x,z:z,r:1.75*sc,y0:GY(x,z)+1.1*sc,y1:GY(x,z)+4.6*sc}); if(solid) cCirc(x,z,.24*sc); }
-function washHouse(z){
-  var a=z.wcR,o={x:z.wc[0],z:z.wc[1],a:a},hw=z.wcS[0]/2,hb=z.wcS[1]/2,g=new THREE.Group(),roof=new THREE.Group(),ua=a-Math.PI/2,uz=hb-4.1;
+var TAGS=[],TREES=[],LANE=null,TAPS=[],LEAFMESH=null;
+function treeAt(g,x,z,sc,solid){ g.position.set(x,GY(x,z)-(solid&&hY(x,z)>.1?.15:0),z); siteG.add(g); TREES.push({x:x,z:z,r:1.75*sc,y0:GY(x,z)+1.1*sc,y1:GY(x,z)+4.6*sc}); if(solid) cCirc(x,z,.24*sc); }
+/* two toilets and two showers under one roof. A narrow building is entered from its long side, a shallow one has no porch */
+function washHouse(u){
+  var a=u.wc.r,o={x:u.wc.c[0],z:u.wc.c[1],a:a},sw=u.wc.s[0],sd=u.wc.s[1],g=new THREE.Group(),roof=new THREE.Group();
+  if(sw<6.2&&sd>=7){ var t0=sw; sw=sd; sd=t0; o.a=a+Math.PI/2; var f=W(o,0,sd/2+3),b0=W(o,0,-sd/2-3); if(!lawnAt(f[0],f[1])&&lawnAt(b0[0],b0[1])) o.a=a-Math.PI/2; a=o.a; }
+  sw=Math.max(sw,6.5); var hw=sw/2,hb=sd/2,ua=a-Math.PI/2,po=Math.min(2.1,Math.max(.12,sd-4.05)),uz=hb-po-2;
   function bx(p,sx,sy,sz,c,x,y,zz){ var m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),std(c,{roughness:.85})); m.position.set(x,y,zz); m.castShadow=true; m.receiveShadow=true; p.add(m); return m; }
-  var back=uz-2+hb-.4; bx(g,2*hw-.8,2.6,back,0xe3dccb,0,1.3,uz-2-back/2);                       /* closed part behind the rooms */
-  bx(g,2*hw,.06,4,0xb9b4a6,0,.0,hb-1.9);
-  bx(roof,2*hw,.16,2*hb,0xb9b7ac,0,2.75,0); bx(roof,2*hw+.1,.12,1.9,0x55606a,0,2.86,hb-1); g.add(roof);
-  [-1,1].forEach(function(q){ bx(g,.12,2.7,.12,0x6b6f6d,q*(hw-.2),1.35,hb-.2); var w=W(o,q*(hw-.2),hb-.2); cCirc(w[0],w[1],.12); });
+  var back=uz-2+hb-.4; if(back>.3) bx(g,2*hw-.8,2.6,back,0xe3dccb,0,1.3,uz-2-back/2);       /* closed part behind the rooms */
+  if(po>1){ bx(g,2*hw,.06,4,0xb9b4a6,0,.0,hb-1.9); [-1,1].forEach(function(q){ bx(g,.12,2.7,.12,0x6b6f6d,q*(hw-.2),1.35,hb-.2); var w=W(o,q*(hw-.2),hb-.2); cCirc(w[0],w[1],.12); }); }
+  bx(roof,2*hw,.16,2*hb+(po>1?0:.7),0xb9b7ac,0,2.75,po>1?0:.35); bx(roof,2*hw+.1,.12,1.5,0x55606a,0,2.86,hb-(po>1?.8:.1)); g.add(roof);
   function see(on){ roof.visible=!on; }
-  var t=W(o,-1.55,uz),s=W(o,1.55,uz); toilets(t[0],t[1],{a:ua,see:see}); showers(s[0],s[1],{a:ua,see:see});
+  var t=W(o,-1.55,uz),s=W(o,1.55,uz); toilets(t[0],t[1],{a:ua,see:see}); showers(s[0],s[1],{a:ua,see:see}); WASHES.push({toi:TOI,shw:SHW,lamp:W(o,0,Math.max(hb-.6,uz+2.3)),x:o.x,z:o.z});
   [[-1.55,'洗手間','#3d5a80'],[1.55,'淋浴間','#5d7a86']].forEach(function(q){ var m=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.42),new THREE.MeshBasicMaterial({map:canvasTex(256,84,function(c,w,h){ c.fillStyle=q[2]; c.fillRect(0,0,w,h); c.fillStyle='#fff'; c.font='700 48px -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(q[1],w/2,h/2+2); })})); m.position.set(q[0],2.36,uz+2.07); g.add(m); });
   g.position.set(o.x,.02,o.z); g.rotation.y=a; scene.add(g);
-  var d=uz+2+hb-.4,mid=W(o,0,uz+2-d/2); cBox(mid[0],mid[1],hw-.35,d/2,a);
-  WCB={x:mid[0],z:mid[1],hx:hw,hz:d/2,a:a}; WCB.lamp=W(o,0,hb-.6);
+  var d=uz+2+hb-(back>.3?.4:0),mid=W(o,0,uz+2-d/2); cBox(mid[0],mid[1],hw-.35,d/2,a); BLDS.push({x:mid[0],z:mid[1],hx:hw,hz:d/2,a:a,h:3});
 }
-/* can you stand here? the lawn and a little around it, the lane, the road with the cars, the hilltop and the two paths; never the steep sides */
+/* can you stand here? the lawns and a little around them, the shelter, the roads, the hilltop and its two paths; never the steep sides */
 function walkable(x,z){
   if(!ZN) return true;
-  var g=zoneGeo(),h=ZN.hill,i; if(h){ var t=hillT(x,z); if(t<.12) return true; if(t<.94) return !!h.path&&polyNear(x,z,h.path,1.15); }
-  if(inPoly(x,z,g.out)) return true; if(h&&h.path&&polyNear(x,z,h.path,1.15)) return true;
-  for(i=0;i<8;i++) if(inPoly(x+Math.cos(i*.785)*1.6,z+Math.sin(i*.785)*1.6,g.out)) return true;
-  if(hypRect(x,z,{c:ZN.wc,s:ZN.wcS,r:ZN.wcR})<1.6) return true;
+  if(HP){ var t=hT(x,z); if(t<.12) return true; if(t<.94) return polyNear(x,z,HP.path,1.15); if(polyNear(x,z,HP.path,1.15)) return true; }
+  if(lawnNear(x,z,1.6)||polyNear(x,z,ROADS,1.9)) return true;
+  if(PARTS.some(function(u){ return hypRect(x,z,u.wc)<1.6||u.sh&&hypRect(x,z,u.sh)<.8; })) return true;
   return LANE?(Math.abs(x-LANE.x)<1.9&&z>LANE.z0-1&&z<LANE.z1)||(Math.abs(z-LANE.z1)<2.4&&Math.abs(x)<ZN.L/2+2):false;
 }
 /* walk along an edge instead of stopping dead */
@@ -1372,43 +1385,55 @@ function zoneMove(x0,z0,p){
 }
 /* how far back the camera may go before a tree crown, the wash house or the hill gets in the way */
 function camClear(tx,ty,tz,dx,dy,dz,R){
-  for(var s=1.4;s<R;s+=.35){ var x=tx+dx*s,y=ty+dy*s,z=tz+dz*s,i; if(y<GY(x,z)+.3&&hillY(x,z)>.2) return Math.max(1.4,s-.5);
+  for(var s=1.4;s<R;s+=.35){ var x=tx+dx*s,y=ty+dy*s,z=tz+dz*s,i; if(HP&&y<6&&y<GY(x,z)+.3&&hY(x,z)>.2) return Math.max(1.4,s-.5);
     for(i=0;i<TREES.length;i++){ var q=TREES[i]; if(y>q.y0&&y<q.y1&&Math.hypot(x-q.x,z-q.z)<q.r) return Math.max(1.4,s-.5); }
-    if(WCB&&y<3){ var c=Math.cos(WCB.a),n=Math.sin(WCB.a),wx=x-WCB.x,wz=z-WCB.z; if(Math.abs(wx*c-wz*n)<WCB.hx+.2&&Math.abs(wx*n+wz*c)<WCB.hz+.2) return Math.max(1.4,s-.4); } }
+    for(i=0;i<BLDS.length;i++){ var B=BLDS[i]; if(y>=B.h) continue; var wx=x-B.x,wz=z-B.z; if(Math.abs(wx)>14||Math.abs(wz)>14) continue; var c=Math.cos(B.a),n=Math.sin(B.a); if(Math.abs(wx*c-wz*n)<B.hx+.2&&Math.abs(wx*n+wz*c)<B.hz+.2) return Math.max(1.4,s-.4); } }
   return R;
 }
-/* one mesh for the leaves and one for the other plain pieces, so a phone draws a handful of objects instead of hundreds */
+/* plain pieces are merged per 36 m square, leaves apart from the rest: few objects to draw, and squares out of view are skipped */
 function mergeSite(G){
-  var B=[{p:[],n:[],c:[]},{p:[],n:[],c:[]}],gone=[]; G.updateMatrixWorld(true);
+  var B={},gone=[],c=new THREE.Vector3(),ms=[0,1].map(function(){ return new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}); }); LEAFMESH=ms[0]; G.updateMatrixWorld(true);
   G.traverse(function(o){ var m=o.material; if(!o.isMesh||Array.isArray(m)||m.map||m.transparent||m.vertexColors||!m.isMeshStandardMaterial) return;
-    var q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); q.applyMatrix4(o.matrixWorld); var b=B[m.color.g>m.color.r*1.08&&m.color.g>m.color.b?0:1],a=q.attributes.position.array,n=q.attributes.normal.array,i;
+    var q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone(); q.applyMatrix4(o.matrixWorld); c.setFromMatrixPosition(o.matrixWorld);
+    var lf=m.color.g>m.color.r*1.08&&m.color.g>m.color.b?0:1,ky=Math.floor(c.x/36)+'_'+Math.floor(c.z/36)+'_'+lf,b=B[ky]||(B[ky]={lf:lf,p:[],n:[],c:[]}),a=q.attributes.position.array,n=q.attributes.normal.array,i;
     for(i=0;i<a.length;i++){ b.p.push(a[i]); b.n.push(n[i]); } for(i=0;i<a.length;i+=3) b.c.push(m.color.r,m.color.g,m.color.b); q.dispose(); gone.push(o); });
   gone.forEach(function(o){ o.parent.remove(o); o.geometry.dispose(); o.material.dispose(); });
-  B.forEach(function(b,k){ if(!b.p.length) return; var g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));
-    var m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95})); m.castShadow=true; m.receiveShadow=k===1; G.add(m); if(!k) LEAFMESH=m.material; });
+  Object.keys(B).forEach(function(k){ var b=B[k],g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3)); g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));
+    var m=new THREE.Mesh(g,ms[b.lf]); m.castShadow=true; m.receiveShadow=b.lf===1; G.add(m); });
 }
+/* far things in a big campsite: a tent keeps only its outer shell, small things disappear, a car goes last */
+var LODT=0,LODK=Math.min(innerWidth,innerHeight)<700?.62:1;
+function lodStep(dt){ if(!LOD.length||(LODT-=dt)>0) return; LODT=.35;
+  LOD.forEach(function(q){ var ld=Math.max(18,q.d*(ZN.parts?LODK:1)),far=Math.hypot(q.x-pl.x,q.z-pl.z)>(q.far?ld-3:ld); if(far===q.far) return; q.far=far;
+    if(!q.sl){ q.g.visible=!far; return; } var sh=q.sl.meshes[0]; q.g.children.forEach(function(o){ if(o===sh) return; if(far){ o.userData.lv=o.visible; o.visible=false; } else if(o.userData.lv!=null){ o.visible=o.userData.lv; o.userData.lv=null; } }); }); }
 function buildZone(){
-  var z=ZN,g=zoneGeo(),rn=rnd(23),i,hl=z.L/2,hw=z.W/2,rz=hw+3.1;
-  siteY=.02; S.siteType='grass'; buildSiteZone('grass',tex('grass'),true); siteY=0;
-  siteG.children.slice().forEach(function(o){ if(o.type==='LineLoop'||o.type==='Line'){ siteG.remove(o); dispose(o); } });
+  var z=ZN,all=!!z.parts,rn=rnd(23),i,hl=z.L/2,hw=z.W/2,rz=hw+3.1,top=siteG;
+  /* the ground reaches past the fog from every lawn */
+  var gk=(Math.hypot(hl,hw)+100)/100; GROUNDO.scale.set(gk,gk,1); GROUNDM.map.repeat.set(50*gk,50*gk);
+  S.siteType='grass';
+  PARTS.forEach(function(u){ var G=new THREE.Group(); G.position.set(u.q.x,0,u.q.z); G.rotation.y=u.da; top.add(G); siteG=G; siteY=.02; try{ asZone(u.z,function(){ buildSiteZone('grass',tex('grass'),true); }); } finally{ siteG=top; siteY=0; }
+    var ln=[]; G.children.forEach(function(o){ if(o.type==='LineLoop'||o.type==='Line') ln.push(o); }); ln.forEach(function(o){ G.remove(o); dispose(o); });
+    /* the trees the simulator planted on the lawn and round the hill: solid trunks, and known to the camera */
+    u.z.tr.concat(u.z.hill?u.z.hill.tr:[]).forEach(function(q){ var p=u.fp(q),y=GY(p[0],p[1]); TREES.push({x:p[0],z:p[1],r:1.75*q[2],y0:y+1.1*q[2],y1:y+4.6*q[2]}); cCirc(p[0],p[1],.24*q[2]); });
+    u.z.e.forEach(function(q){ var p=u.fp(q); cCirc(p[0],p[1],.2); }); u.z.w.forEach(function(q){ var p=u.fp([q[0],q[1]+.12]),b=u.fp([q[0],q[1]+.2]); cBox(p[0],p[1],.35,.34,0); TAPS.push({x:b[0],z:b[1]}); });
+    if(u.sh) for(i=0;i<=7;i++) [-1,1].forEach(function(k){ var p=W({x:u.sh.c[0],z:u.sh.c[1],a:u.sh.r},k*(u.sh.s[0]/2-.1),(i/7-.5)*(u.sh.s[1]-.2)); cCirc(p[0],p[1],.1); });
+    washHouse(u); });
   if(z.lane){ LANE={x:z.lane[0],z0:z.lane[1],z1:rz}; siteG.add(ribbon([[z.lane[0],z.lane[1]-1],[z.lane[0],(z.lane[1]+rz)/2],[z.lane[0],rz]],3.6,.012)); siteG.add(ribbon([[-hl-34,rz+2],[-hl/2,rz],[hl/2,rz],[hl+34,rz-2]],4.6,.016)); }
-  /* the trees the simulator planted on the lawn and round the hill: solid trunks, and known to the camera */
-  z.tr.concat(z.hill?z.hill.tr:[]).forEach(function(q){ TREES.push({x:q[0],z:q[1],r:1.75*q[2],y0:GY(q[0],q[1])+1.1*q[2],y1:GY(q[0],q[1])+4.6*q[2]}); cCirc(q[0],q[1],.24*q[2]); });
-  z.e.forEach(function(q){ cCirc(q[0],q[1],.2); }); z.w.forEach(function(q){ cBox(q[0],q[1]+.12,.35,.34,0); TAPS.push({x:q[0],z:q[1]+.2}); });
-  washHouse(z);
+  ROADS.forEach(function(P,k){ siteG.add(ribbon(P,3.6,.010+k*.002)); });
+  (z.hq||[]).forEach(function(q,k){ var b=new THREE.Group(),m=new THREE.Mesh(new THREE.BoxGeometry(q[2]-.8,3,q[3]-.8),std(0xe3dccb)),c=new THREE.Mesh(new THREE.BoxGeometry(q[2],.2,q[3]),std(k?0xd9d3c4:0xf3f1ea)); m.position.y=1.5; c.position.y=3.1; b.add(m); b.add(c); b.position.set(q[0],0,q[1]); b.rotation.y=q[4]; siteG.add(b); cBox(q[0],q[1],q[2]/2-.3,q[3]/2-.3,q[4]); BLDS.push({x:q[0],z:q[1],hx:q[2]/2,hz:q[3]/2,a:q[4],h:3.3}); });
+  if(all){ var hs=label('營本部',.8,'rgba(62,91,58,.94)'); hs.position.set(z.hq[0][0],4.1,z.hq[0][1]); hs.userData.noSnow=true; hs.userData.b=[hs.scale.x,hs.scale.y]; scene.add(hs); TAGS.push(hs); }
   campArea(LAYOUT.d);
-  /* hammock between two trees where the lawn has room near its edge */
-  var best=null,bs=-1,x,zz,k; for(x=-hl;x<=hl;x+=.8) for(zz=-hw;zz<=hw;zz+=.8){ if(!inPoly(x,zz,g.out)||!inPoly(x,zz-2.2,g.out)||!inPoly(x,zz+2.2,g.out)||z.hill&&hillT(x,zz)<1.12) continue; var c=Math.min(clearAt(x,zz),clearAt(x,zz-2.1),clearAt(x,zz+2.1),clearAt(x-1.4,zz)); if(c<1.5||Math.hypot(x-z.lane[0],zz-z.lane[1])<6) continue;
-      var ed=9; for(k=0;k<8;k++) if(!inPoly(x+Math.cos(k*.785)*3,zz+Math.sin(k*.785)*3,g.out)) ed=0; var sc0=Math.min(c,2.4)-ed*.2-Math.hypot(x+12,zz-6)*.02; if(best==null||sc0>bs){ bs=sc0; best=[x,zz]; } }
-  if(best&&!OWN){ HAM.x=best[0]; HAM.z=best[1]; HAM.on=true; }
-  /* woods around the lawn */
-  function near(x,zz,d){ for(var a=0;a<8;a++) if(inPoly(x+Math.cos(a*.785)*d,zz+Math.sin(a*.785)*d,g.out)) return true; return inPoly(x,zz,g.out); }
-  for(i=0;i<430;i++){ var tx=(rn()*2-1)*(hl+16),tz=(rn()*2-1)*(hw+20); if(Math.abs(tx-z.lane[0])<4.4&&tz>z.lane[1]-3&&tz<rz) continue; if(Math.abs(tz-rz)<5.2) continue; if(z.hill&&hillT(tx,tz)<1.12) continue; if(hypRect(tx,tz,{c:z.wc,s:z.wcS,r:z.wcR})<3) continue; if(near(tx,tz,3.4)) continue;
-    if(z.hill&&z.hill.path&&polyNear(tx,tz,z.hill.path,3)) continue; var k1=(tz>rz?1.1:.95)+rn()*.6; if(i%4) treeAt(tree(rn()>.55,k1,rn),tx,tz,k1,false); else{ var b=new THREE.Mesh(new THREE.IcosahedronGeometry(.4+rn()*.4,1),std(rn()>.4?0x4c7f4a:0x5e9052,{flatShading:true})); b.scale.y=.75; b.position.set(tx,.25,tz); siteG.add(b); } }
-  if(HAM.on) buildHammock(true);
+  /* woods around the lawns */
+  for(i=0;i<(all?1050:430);i++){ var tx=(rn()*2-1)*(hl+16),tz=(rn()*2-1)*(hw+(all?8:20)); if(LANE&&(Math.abs(tx-LANE.x)<4.4&&tz>LANE.z0-3&&tz<rz||Math.abs(tz-rz)<5.2)) continue; if(polyNear(tx,tz,ROADS,4)) continue;
+    if(HP&&(hT(tx,tz)<1.12||polyNear(tx,tz,HP.path,3))) continue; if(PARTS.some(function(u){ return hypRect(tx,tz,u.wc)<3||u.sh&&hypRect(tx,tz,u.sh)<2.6; })||(z.hq||[]).some(function(q){ return hypRect(tx,tz,{c:q,s:[q[2],q[3]],r:q[4]})<3; })) continue; if(lawnNear(tx,tz,3.4)||clearAt(tx,tz)<1.6) continue;
+    var k1=1+rn()*.6; if(i%4) treeAt(tree(rn()>.55,k1,rn),tx,tz,k1,false); else{ var b=new THREE.Mesh(new THREE.IcosahedronGeometry(.4+rn()*.4,1),std(rn()>.4?0x4c7f4a:0x5e9052,{flatShading:true})); b.scale.y=.75; b.position.set(tx,.25,tz); siteG.add(b); } }
   mergeSite(siteG);
   siteG.traverse(function(o){ (o.isMesh?[].concat(o.material):[]).forEach(function(m){ if(m.map&&SNOWM.indexOf(m)<0){ m.userData.base=m.color.clone(); SNOWM.push(m); } }); });
-  SPAWN={x:z.lane[0],z:z.lane[1]+3.6,yaw:Math.PI};
+  if(LANE) SPAWN={x:z.lane[0],z:z.lane[1]+3.6,yaw:Math.PI};
+  else{ /* start on the road, at the point nearest to the lawn (whole campsite: at the entrance), looking in */
+    var b0=PARTS[0].bb,cx=(b0[0]+b0[1])/2,cz=(b0[2]+b0[3])/2,best=null,bd=1e9; if(all){ cx=z.hq[0][0]; cz=z.hq[0][1]; best=[-31.6,-72.8]; }
+    else ROADS.forEach(function(P){ for(var k=1;k<P.length;k++) for(var f=0;f<=1;f+=.1){ var x=P[k-1][0]+(P[k][0]-P[k-1][0])*f,zz=P[k-1][1]+(P[k][1]-P[k-1][1])*f,d=Math.hypot(x-cx,zz-cz); if(d<bd&&!lawnAt(x,zz)&&clearAt(x,zz)>2.6){ bd=d; best=[x,zz]; } } });
+    best=openSpot(best||[cx,cz]); SPAWN={x:best[0],z:best[1],yaw:faceYaw(best[0],best[1],cx,cz)}; }
 }
 function buildHammock(site){
   var hA=P(HAM.x,0,HAM.z-2),hB=P(HAM.x,0,HAM.z+2);
@@ -1597,10 +1622,10 @@ function buildInteractions(){
   if(!OWN) cookSpot(COOK,true);
   else{ /* cook at the tables you placed, wash up at the taps round the lawn */
     TABLES.forEach(function(t){ var s=null,m=-1; for(var k=0;k<4;k++){ var a=t.ry+k*Math.PI/2,d=(k%2?t.w:t.d)/2+.42,q=W({x:t.x,z:t.z,a:a},0,d),c=clearAt(q[0],q[1]); if(c>m&&walkable(q[0],q[1])){ m=c; s={x:t.x,z:t.z,a:a,h:t.h,s:d,r:.95,tb:true}; } } if(s) cookSpot(s,false); });
-    TAPS.forEach(function(t){ var s=null,m=-1; for(var k=0;k<4;k++){ var q=W({x:t.x,z:t.z,a:k*Math.PI/2},0,.75),c=clearAt(q[0],q[1])+(inPoly(q[0],q[1],zoneGeo().out)?1:0); if(c>m&&walkable(q[0],q[1])){ m=c; s={x:t.x,z:t.z,a:k*Math.PI/2,h:.8,s:.75,tap:true}; } } if(!s) return;
+    TAPS.forEach(function(t){ var s=null,m=-1; for(var k=0;k<4;k++){ var q=W({x:t.x,z:t.z,a:k*Math.PI/2},0,.75),c=clearAt(q[0],q[1])+(lawnAt(q[0],q[1])?1:0); if(c>m&&walkable(q[0],q[1])){ m=c; s={x:t.x,z:t.z,a:k*Math.PI/2,h:.8,s:.75,tap:true}; } } if(!s) return;
       SPOTS.push({label:'洗碗',r:.95,at:function(){ return [s.x,1.35,s.z]; },pos:function(){ return W(s,0,s.s); },go:function(){ COOK=s; cookAct('wash'); }}); }); }
   /* 6 toilets: each stall has its own spot */
-  if(TOI) TOI.stalls.forEach(function(st){ SPOTS.push({label:'上廁所',r:1.0,at:function(){ var q=st.p(2.05); return [q[0],2.15,q[1]]; },pos:function(){ return st.p(2.7); },go:function(){ toiletAct(st); }}); });
+  (ZN?WASHES.map(function(w){ return w.toi; }):[TOI]).forEach(function(T0){ if(T0) T0.stalls.forEach(function(st){ SPOTS.push({label:'上廁所',r:1.0,at:function(){ var q=st.p(2.05); return [q[0],2.15,q[1]]; },pos:function(){ return st.p(2.7); },go:function(){ TOI=T0; toiletAct(st); }}); }); });
   /* 7 skipping stones anywhere on the bank */
   if(!ZN) SPOTS.push({label:'打水漂',r:.75,at:function(){ return [creekX(pl.z),.55,pl.z]; },ok:function(){ return Math.abs(pl.z)<23; },pos:function(){ return [creekX(pl.z)-CREEK_W-.45,pl.z]; },go:skipAct});
   /* 8 car boot */
@@ -1851,10 +1876,6 @@ function buildCampers(){
     gt.g.children[0].add(gtr); gt.play=0;
   }
   var sx=RX-2.4,sz=9,cq=[PAV.x+3.3,PAV.z-1.3,-Math.PI/2];
-  if(ZN){ /* one by the lane, one in front of the wash house, and one enjoying the view from the hilltop if nobody camps there */
-    var o={x:ZN.wc[0],z:ZN.wc[1],a:ZN.wcR},f=openSpot(W(o,2.6,ZN.wcS[1]/2+2.4)),l=openSpot([ZN.lane[0]-4.5,ZN.lane[1]-4]); sx=l[0]; sz=l[1]; cq=[f[0],f[1],o.a];
-    if(ZN.hill){ var T=ZN.hill.top,hq=openSpot([T[0]+1,T[1]+4]); if(hillT(hq[0],hq[1])<.05) camper({cfg:npcCfg(r,'f',{tp:'fleece',c1:0x6fa8c7,ht:'bucket'}),pg:'f',ph:160,x:hq[0],z:hq[1],yaw:-Math.PI/2,lines:['從山丘上看下去，整個營區都看得到','傍晚上來看夕陽最棒了','兩邊都有步道可以下去喔']}); }
-  }
   /* morning stretches */
   var st=camper({cfg:npcCfg(r,'f',{tp:'long',c1:0xd98aa0,bt:'pants',c2:0x3a4a63,ht:'none'}),pg:'f',ph:163,x:sx,z:sz,yaw:Math.PI/2,lines:['早安！一起伸展一下？','深呼吸～吸～吐～','伸展完整個人都醒了'],
     idle:function(n,t,dt){ if(n.str>0){ n.str-=dt; n.rig.arms[0].rotation.x=n.rig.arms[1].rotation.x=-2.9; n.rig.body.rotation.z=Math.sin(t*1.6)*.18; } else if(n.wave<=0){ n.rig.arms[1].rotation.x=0; n.rig.body.rotation.z*=.9; } },
@@ -1872,7 +1893,7 @@ var NOTET=null; function noteTex(){ return NOTET||(NOTET=canvasTex(64,64,functio
 function notesStep(dt){ for(var i=NOTES.length-1;i>=0;i--){ var s=NOTES[i]; s.userData.t+=dt; s.position.y+=dt*.45; s.position.x+=Math.sin(s.userData.t*3)*dt*.2; s.material.opacity=Math.max(0,1-s.userData.t/2.2); if(s.userData.t>2.2){ scene.remove(s); s.material.dispose(); NOTES.splice(i,1); } } }
 function stage6Spots(){
   NPCS.forEach(function(n){ if(n.bath) return; SPOTS.push({label:n.label,r:1.7,at:function(){ return [n.x,n.head+.3,n.z]; },pos:function(){ return [n.x,n.z]; },go:function(){ n.talk(); }}); });
-  if(SHW) SHW.stalls.forEach(function(st){ SPOTS.push({label:'洗澡',r:1.0,at:function(){ var q=st.p(2.05); return [q[0],2.15,q[1]]; },pos:function(){ return st.p(2.7); },go:function(){ showerAct(st); }}); });
+  (ZN?WASHES.map(function(w){ return w.shw; }):[SHW]).forEach(function(T0){ if(T0) T0.stalls.forEach(function(st){ SPOTS.push({label:'洗澡',r:1.0,at:function(){ var q=st.p(2.05); return [q[0],2.15,q[1]]; },pos:function(){ return st.p(2.7); },go:function(){ SHW=T0; showerAct(st); }}); }); });
   if(SPA) ['m','f'].forEach(function(gd){ var P0=SPA.pools[gd];
     SPOTS.push({label:gd==='m'?'泡男湯':'泡女湯',r:1.2,at:function(){ return [P0.door[0]-.8,2.3,P0.door[1]]; },pos:function(){ return P0.door; },
       go:function(){ if((S.pg==='f'?'f':'m')!==gd){ toast(gd==='m'?'這邊是男湯喔，女湯在隔壁':'這邊是女湯喔，男湯在隔壁'); return; } bathAct(gd); }}); });
@@ -1905,7 +1926,7 @@ function buildAmbience(){
   /* lamps: tarp lantern, kitchen, toilets (real lights), road lamps and neighbours' lanterns (glow only) */
   if(!OWN) TLAMP.forEach(function(q,k){ lamp(q[0],q[1],q[2],{hang:true,light:k===0,dist:8,amt:1.4}); }); LAMPPTS.forEach(function(q){ lamp(q[0],q[1],q[2],{bare:true}); if(OWN&&!LAMPPTS.lit){ LAMPPTS.lit=true; var pl0=new THREE.PointLight(0xffc27a,0,9,1.6); pl0.position.set(q[0],q[1]+.3+GY(q[0],q[2]),q[2]); scene.add(pl0); LAMPS[LAMPS.length-1].light=pl0; LAMPS[LAMPS.length-1].amt=1.3; } });
   if(!fire.light) fire.light=new THREE.PointLight(0xff9a40,0,9,1.6);  /* no fire placed: a stand-in that lights nothing */
-  if(ZN){ lamp(WCB.lamp[0],2.45,WCB.lamp[1],{light:true,dist:11,amt:1.4}); }
+  if(ZN){ WASHES.forEach(function(w,k){ lamp(w.lamp[0],2.45,w.lamp[1],{}); if(!k){ WLIGHT=new THREE.PointLight(0xffc27a,0,11,1.6); scene.add(WLIGHT); LAMPS[LAMPS.length-1].light=WLIGHT; LAMPS[LAMPS.length-1].amt=1.4; } }); }
   else if(!OWN){ lamp(PAV.x,2.2,PAV.z,{hang:true,light:true,dist:9,amt:1.3}); lamp(TOI.x+2.25,2.3,TOI.z,{light:true,dist:7,amt:1.1}); }
   if(!OWN) for(var lz=-GEO.z1+6;lz<GEO.z1-3;lz+=12) lamp(GEO.roadX-2,2.7,lz,{post:true});
   if(GEO.neigh) [[2.8,-12.8],[3.6,10.9],[-16.4,-12.2]].forEach(function(q){ lamp(q[0],.25,q[1],{}); });
@@ -1917,8 +1938,8 @@ function buildAmbience(){
   MOON=new THREE.Sprite(new THREE.SpriteMaterial({map:canvasTex(64,64,function(c){ var g=c.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,'#fffbe8'); g.addColorStop(.42,'#f6efd2'); g.addColorStop(.48,'rgba(246,239,210,.25)'); g.addColorStop(1,'rgba(246,239,210,0)'); c.fillStyle=g; c.fillRect(0,0,64,64); }),transparent:true,opacity:0,fog:false,depthWrite:false}));
   MOON.scale.setScalar(16); scene.add(MOON);
   /* fireflies along the creek and the camp edges */
-  var fn=46,fp=new Float32Array(fn*3),fc=new Float32Array(fn*3);
-  for(i=0;i<fn;i++){ var z=-GEO.z1+5+r()*(2*GEO.z1-10),x=i<30?creekX(z)-CREEK_W-1-r()*5:BOUND.x0+1+r()*10; if(ZN){ var eg=ZN.out[Math.floor(r()*ZN.out.length)]; x=eg[0]+(r()-.5)*6; z=eg[1]+(r()-.5)*6; } FLY.push({x:x,z:z,y:.5+r()*1.2+GY(x,z),p:r()*6,s:.4+r()*.6}); }
+  var fn=ZN&&ZN.parts?150:46,fp=new Float32Array(fn*3),fc=new Float32Array(fn*3);
+  for(i=0;i<fn;i++){ var z=-GEO.z1+5+r()*(2*GEO.z1-10),x=i<30?creekX(z)-CREEK_W-1-r()*5:BOUND.x0+1+r()*10; if(ZN){ var eo=PARTS[Math.floor(r()*PARTS.length)].out,eg=eo[Math.floor(r()*eo.length)]; x=eg[0]+(r()-.5)*6; z=eg[1]+(r()-.5)*6; } FLY.push({x:x,z:z,y:.5+r()*1.2+GY(x,z),p:r()*6,s:.4+r()*.6}); }
   var fg=new THREE.BufferGeometry(); fg.setAttribute('position',new THREE.BufferAttribute(fp,3)); fg.setAttribute('color',new THREE.BufferAttribute(fc,3));
   FLIES=new THREE.Points(fg,new THREE.PointsMaterial({size:.16,map:HALO,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})); FLIES.frustumCulled=false; scene.add(FLIES);
   buildCat();
@@ -1977,8 +1998,9 @@ function lampStep(dt){
 /* ---------- 石虎: low-poly leopard cat. Comes out from dusk to dawn, wanders near the forest edge, runs off if you get close ---------- */
 var CAT={g:null,legs:[],st:'hidden',wait:6,x:0,z:0,tx:0,tz:0,yaw:0,ph:0,met:false,eye:null};
 var CAT_DENS=[[GEO.x0+1.6,-GEO.z1+13],[5+GEO.dE,-GEO.z1+2.5],[GEO.creek-3.6,-14],[GEO.x0+2,GEO.z1-8],[7+GEO.dE,GEO.z1-3.5],[GEO.creek-3.4,12],[GEO.x0+2.2,0]];
+function catOk(x,z){ return !(HP&&hT(x,z)<1.1)&&!BLDS.some(function(b){ return Math.hypot(b.x-x,b.z-z)<Math.hypot(b.hx,b.hz)+1; }); }
 function buildCat(){
-  if(ZN){ CAT_DENS=[]; var GZ=zoneGeo().out,n0=GZ.length; for(var k=0;k<n0;k+=Math.ceil(n0/16)){ var a=GZ[k],b=GZ[(k+1)%n0],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=(b[1]-a[1])/l,nz=-(b[0]-a[0])/l; if(inPoly(a[0]+nx*.5,a[1]+nz*.5,GZ)){ nx=-nx; nz=-nz; } var x=a[0]+nx*2.6,z=a[1]+nz*2.6; if((!ZN.hill||hillT(x,z)>1.1)&&hypRect(x,z,{c:ZN.wc,s:ZN.wcS,r:ZN.wcR})>3) CAT_DENS.push([x,z]); } }
+  if(ZN){ CAT_DENS=[]; PARTS.forEach(function(u){ var GZ=u.out,n0=GZ.length,st=Math.ceil(n0/(ZN.parts?5:16)); for(var k=0;k<n0;k+=st){ var a=GZ[k],b=GZ[(k+1)%n0],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=(b[1]-a[1])/l,nz=-(b[0]-a[0])/l; if(inPoly(a[0]+nx*.5,a[1]+nz*.5,GZ)){ nx=-nx; nz=-nz; } var x=a[0]+nx*2.6,z=a[1]+nz*2.6; if(catOk(x,z)) CAT_DENS.push([x,z]); } }); }
   var g=new THREE.Group(),fur=std(0xc49a5e,{roughness:.95}),dark=std(0x3b2c1f),white=std(0xf2ebdc),i;
   var body=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),fur); body.scale.set(.13,.12,.28); body.position.y=.3; body.castShadow=true; g.add(body);
   var r=rnd(9); for(i=0;i<14;i++){ var a=r()*Math.PI*1.2-.1,zz=(r()-.5)*.42,sp=new THREE.Mesh(new THREE.SphereGeometry(.024+r()*.01,6,5),dark); var ca=Math.cos(a)*(i%2?1:-1),sa=Math.sin(a),k=Math.sqrt(Math.max(0,1-Math.pow(zz/.28,2)))*.9; sp.position.set(ca*.13*k,.3+sa*.12*k,zz); sp.scale.set(.9,.5,.9); g.add(sp); }
@@ -1994,7 +2016,7 @@ function buildCat(){
   [[.07,.17],[-.07,.17],[.07,-.17],[-.07,-.17]].forEach(function(q){ var lg=new THREE.Group(); lg.position.set(q[0],.27,q[1]); lg.add(limb(P(0,0,0),P(0,-.26,0),.03,.025,fur,6)); var paw=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),fur); paw.position.y=-.26; lg.add(paw); g.add(lg); CAT.legs.push(lg); });
   g.visible=false; scene.add(g); CAT.g=g; CAT.tail=tl;
 }
-function catPick(){ var d=CAT_DENS[CAT.den]; CAT.tx=d[0]+(Math.random()-.5)*7; CAT.tz=d[1]+(Math.random()-.5)*7; if(ZN){ if(ZN.hill&&hillT(CAT.tx,CAT.tz)<1.1||hypRect(CAT.tx,CAT.tz,{c:ZN.wc,s:ZN.wcS,r:ZN.wcR})<1.5){ CAT.tx=d[0]; CAT.tz=d[1]; } return; } CAT.tx=Math.max(BOUND.x0+1,Math.min(creekX(CAT.tz)-CREEK_W-.4,CAT.tx)); CAT.tz=Math.max(-GEO.z1+1,Math.min(GEO.z1-1,CAT.tz)); }
+function catPick(){ var d=CAT_DENS[CAT.den]; CAT.tx=d[0]+(Math.random()-.5)*7; CAT.tz=d[1]+(Math.random()-.5)*7; if(ZN){ if(!catOk(CAT.tx,CAT.tz)){ CAT.tx=d[0]; CAT.tz=d[1]; } return; } CAT.tx=Math.max(BOUND.x0+1,Math.min(creekX(CAT.tz)-CREEK_W-.4,CAT.tx)); CAT.tz=Math.max(-GEO.z1+1,Math.min(GEO.z1-1,CAT.tz)); }
 function catStep(dt){
   var c=CAT,out=hour>=17.3||hour<5.8,spd=0;
   if(c.st==='hidden'){ c.wait-=dt; if(c.wait<=0&&out){ var best=-1,bd=0; CAT_DENS.forEach(function(d,k){ var dd=Math.hypot(d[0]-pl.x,d[1]-pl.z); if(dd>9&&dd<30&&Math.random()<.7&&dd>bd){ bd=dd; best=k; } });
@@ -2004,7 +2026,7 @@ function catStep(dt){
     if(c.pause>0) c.pause-=dt; else if(d<.2){ c.pause=1+Math.random()*3; catPick(); } else spd=.55;
     if(dp<7&&!c.met){ c.met=true; toast('遇到石虎了！牠很怕人，遠遠看就好',3.2); }
     if(dp<3.6||c.life<0||!out){ c.st='flee'; var ax=c.x-pl.x,az=c.z-pl.z,al=Math.hypot(ax,az)||1; c.tx=c.x+ax/al*14; c.tz=c.z+az/al*14; if(dp<3.6) toast('石虎溜走了',1.8); } }
-  if(c.st==='flee'){ spd=3.4; if(Math.hypot(c.tx-c.x,c.tz-c.z)<.4||Math.hypot(c.x,c.z)>GEO.z1+30||(dp>16&&!c.g.visible)){ c.st='hidden'; c.g.visible=false; c.wait=18+Math.random()*25; return; } }
+  if(c.st==='flee'){ spd=3.4; if(Math.hypot(c.tx-c.x,c.tz-c.z)<.4||Math.hypot(c.x,c.z)>GEO.z1+60||(dp>16&&!c.g.visible)){ c.st='hidden'; c.g.visible=false; c.wait=18+Math.random()*25; return; } }
   if(spd>0){ var ex=c.tx-c.x,ez=c.tz-c.z,el=Math.hypot(ex,ez)||1; c.yaw=angLerp(c.yaw,Math.atan2(ex,ez),dt*6); c.x+=Math.sin(c.yaw)*spd*dt; c.z+=Math.cos(c.yaw)*spd*dt;
     if(c.st==='flee'&&Math.hypot(c.x-pl.x,c.z-pl.z)>13) c.g.visible=false; }
   c.ph+=dt*(spd>1?16:7)*(spd>0?1:0); var sw=spd>0?Math.sin(c.ph)*(spd>1?.7:.45):0;
@@ -2146,7 +2168,9 @@ function step(dt){
   var cx=cam.tgt.x+CR*ce*Math.sin(cam.az),cz=cam.tgt.z+CR*ce*Math.cos(cam.az); camera.position.set(cx,Math.max(.4+GY(cx,cz),cam.tgt.y+CR*Math.sin(cam.el)),cz); camera.lookAt(cam.tgt);
   timeStep(dt); var sf=ZN&&ZN.south?-1:1; sun.position.set(pl.x+NOW.sun.x*sf,pl.y+NOW.sun.y,pl.z+NOW.sun.z*sf); sun.target.position.set(pl.x,pl.y,pl.z);
   /* name tags: never bigger than a small sign when you stand next to the tent */
-  TAGS.forEach(function(o){ var k=Math.max(.22,Math.min(1.25,camera.position.distanceTo(o.position)/13)); o.scale.set(o.userData.b[0]*k,o.userData.b[1]*k,1); o.visible=!(act&&poseName==='lie'); });
+  TAGS.forEach(function(o){ var k=Math.max(.22,Math.min(1.25,camera.position.distanceTo(o.position)/13)); o.scale.set(o.userData.b[0]*k,o.userData.b[1]*k,1); o.visible=!(act&&poseName==='lie')&&k<1.25*4&&camera.position.distanceTo(o.position)<70; });
+  lodStep(dt);
+  if(WLIGHT){ var wb=null,wd=1e9; WASHES.forEach(function(w){ var d=Math.hypot(w.x-pl.x,w.z-pl.z); if(d<wd){ wd=d; wb=w; } }); WLIGHT.position.set(wb.lamp[0],2.4,wb.lamp[1]); }
   /* the one fire light goes to the pit nearest to you */
   if(OWN){ var nf=null,nd=1e9; FIRES.forEach(function(f){ var d=Math.hypot(f.x-pl.x,f.z-pl.z); if(d<nd){ nd=d; nf=f; } }); if(nf) fire.g.position.set(nf.x,GY(nf.x,nf.z),nf.z); }
   /* fire flicker */
@@ -2166,7 +2190,7 @@ $('bChar').addEventListener('click',function(){ this.blur(); if(!window.CharRoom
 personG.userData.noSnow=true; buildCamp(); if(!LINKP) loadChar(); buildPlayer(); buildHeadlamp(); buildInteractions(); buildAmbience(); buildPrecip(); resize();
 pl.x=SPAWN.x; pl.z=SPAWN.z; pl.yaw=SPAWN.yaw; cam.az=pl.yaw+Math.PI; cam.tgt.set(pl.x,1.25,pl.z);
 if(LAYOUT&&LAYOUT.bad) setTimeout(function(){ toast('配置連結讀不到，先顯示預設營地',3.5); },900); else if(GREET) setTimeout(function(){ toast(GREET,3); },900);
-window.__wander={lamp:function(v){ setLamp(v); },setHour:function(h){ hour=h; },cat:CAT,pl:pl,cam:cam,keys:keys,joy:joy,step:step,press:press,spots:SPOTS,act:function(){ return act; },cook:cookAct,render:function(){ renderer.render(scene,camera); },info:function(){ return renderer.info.render; }};
+window.__wander={lamp:function(v){ setLamp(v); },setHour:function(h){ hour=h; },cat:CAT,pl:pl,cam:cam,keys:keys,joy:joy,step:step,press:press,spots:SPOTS,act:function(){ return act; },cook:cookAct,render:function(){ renderer.render(scene,camera); },free:function(x,z){ return walkable(x,z)&&clearAt(x,z)>PR; },info:function(){ return renderer.info.render; }};
 var lastT=0,paused=false;
 (function loop(t){ if(paused) return; var dt=Math.min(.05,((t||0)-lastT)/1000); lastT=t||0; step(dt); renderer.render(scene,camera);
   fpsN++; fpsT+=dt; if(fpsT>=.5){ var f=Math.round(fpsN/fpsT); fpsEl.textContent='FPS '+f; fpsEl.style.color=f>=45?'#3e5b3a':f>=28?'#8a6a12':'#b8472a'; fpsN=0; fpsT=0; }
