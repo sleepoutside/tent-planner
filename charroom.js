@@ -59,7 +59,7 @@
     var flo=new T.Mesh(new T.CircleGeometry(.75,40),new T.MeshStandardMaterial({color:0x9c8d68,roughness:1})); flo.rotation.x=-Math.PI/2; scene.add(flo); scene.add(grp);
     function size(){ if(!R) return; var w=pv.clientWidth||300,h=pv.clientHeight||300; R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
     function frame(){ raf=requestAnimationFrame(frame); if(!R) return; if(auto) yaw+=.006; grp.rotation.y=yaw;
-      var s=ph/170,ty=zoom?1.6*s:.9*s,d=zoom?.85*s/Math.min(1,cam.aspect*1.1):(4.3*s+.7)/Math.min(1,cam.aspect*1.25); cam.position.set(0,ty+(zoom?.03:.3)*s,d); cam.lookAt(0,ty,0); R.render(scene,cam); }
+      var s=ph/170,ty=zoom?(C.bb?1.4:1.6)*s:.9*s,d=zoom?(C.bb?1.75:.85)*s/Math.min(1,cam.aspect*1.1):(4.3*s+.7)/Math.min(1,cam.aspect*1.25); cam.position.set(0,ty+(zoom?.03:.3)*s,d); cam.lookAt(0,ty,0); R.render(scene,cam); }
     cv.addEventListener('pointerdown',function(e){ drag={x:e.clientX,y:yaw}; auto=false; try{ cv.setPointerCapture(e.pointerId); }catch(_){} });
     cv.addEventListener('pointermove',function(e){ if(drag) yaw=drag.y+(e.clientX-drag.x)*.012; });
     function up(){ drag=null; }
@@ -80,12 +80,14 @@
     var p0=sec('套裝','點一下換整套，之後還能再改'),pb=el('div','cr-chips');
     var rnd=el('button','cr-chip rnd','🎲 隨機'); rnd.type='button'; rnd.addEventListener('click',function(){ random(); }); pb.appendChild(rnd);
     SC.CHAR.presets.forEach(function(p){ var b=el('button','cr-chip'+(FUN.test(p[0])?' fun':''),p[1]); b.type='button';
-      b.addEventListener('click',function(){ C=SC.preset(p[0],pg); rebuild(); sync(); }); pb.appendChild(b); });
+      b.addEventListener('click',function(){ var bb=C.bb; C=SC.preset(p[0],pg); C.bb=bb||0; rebuild(); sync(); }); pb.appendChild(b); });
     p0.s.appendChild(pb);
     /* body */
     var b0=sec('身形'),row=el('div','cr-row');
     [['m','男性'],['f','女性']].forEach(function(g){ var b=el('button','cr-chip',g[1]); b.type='button'; b.addEventListener('click',function(){ pg=g[0]; rebuild(); sync(); });
       refresh.push(function(){ b.setAttribute('aria-pressed',String(pg===g[0])); }); row.appendChild(b); });
+    [[0,'一般體型'],[1,'Q 版體型']].forEach(function(g){ var b=el('button','cr-chip',g[1]); b.type='button'; b.addEventListener('click',function(){ C.bb=g[0]; rebuild(); sync(); });
+      refresh.push(function(){ b.setAttribute('aria-pressed',String((C.bb?1:0)===g[0])); }); row.appendChild(b); });
     var hl=el('label'),hi=el('input'),hv=el('span'); hl.appendChild(document.createTextNode('身高')); hi.type='range'; hi.min=90; hi.max=210; hi.step=1; hi.setAttribute('aria-label','身高'); hi.style.width='120px';
     hi.addEventListener('input',function(){ ph=+hi.value; hv.textContent=ph+' cm'; rebuild(); }); refresh.push(function(){ hi.value=ph; hv.textContent=ph+' cm'; });
     hl.appendChild(hi); hl.appendChild(hv); row.appendChild(hl); b0.s.appendChild(row);
@@ -114,7 +116,7 @@
     function sync(){ refresh.forEach(function(f){ f(); }); }
     function random(){
       var su=Math.random()<.22?pick(SC.CHAR.su.slice(1))[0]:'';
-      C={sk:pick(SC.CHAR.skins),hr:pick(SC.CHAR.hr)[0],hc:pick([0x2b2320,0x3a2a22,0x6b4a2e,0xb08850,0x8a8a8a,0xe8e0d0,0x7a3b2a,0x2d3a6b]),ht:Math.random()<.4?'none':pick(SC.CHAR.ht)[0],tc:pick(PAL),
+      C={bb:C.bb||0,sk:pick(SC.CHAR.skins),hr:pick(SC.CHAR.hr)[0],hc:pick([0x2b2320,0x3a2a22,0x6b4a2e,0xb08850,0x8a8a8a,0xe8e0d0,0x7a3b2a,0x2d3a6b]),ht:Math.random()<.4?'none':pick(SC.CHAR.ht)[0],tc:pick(PAL),
         tp:pick(SC.CHAR.tp)[0],c1:pick(PAL),bt:pick(SC.CHAR.bt)[0],c2:pick(PAL),c3:pick([0x393939,0x5a3d26,0x6b4a2e,0xf2efe6,0x2a6b8a,0xa83a32]),
         gl:Math.random()<.3?1:0,bd:pg==='m'&&Math.random()<.25?1:0,bp:Math.random()<.3?1:0,sc:Math.random()<.25?1:0,ac:pick(PAL),su:su,ey:pick(SC.CHAR.ey.slice(0,5))[0],mo:pick(SC.CHAR.mo.slice(0,5))[0],ec:pick([0x2a2018,0x3b2a1a,0x2d4a6b,0x3e5b3a]),bw:Math.random()<.5?1:0,bl:Math.random()<.35?1:0,fr:Math.random()<.2?1:0};
       if(su==='bee'){ C.c1=0xf2c230; C.c2=0x2a2520; } else if(su==='snowman') C.c1=0xf6f6f2;

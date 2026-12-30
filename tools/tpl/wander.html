@@ -572,21 +572,22 @@ var rig=null;
 /* joints: hips, knees, ankles, waist (chest), neck (head), shoulders and elbows. A pivot whose content keeps its body coordinates has an inner group shifted back. */
 function splitRig(G0,f){
   var SC=G0.scale.x; G0.scale.setScalar(1); G0.position.set(0,0,0); G0.rotation.set(0,0,0); G0.updateMatrixWorld(true);
-  var G=function(x,y,z){ var g=new THREE.Group(); if(x!=null) g.position.set(x,y,z); return g; },hipX=f?.095:.09,sw=f?.172:.2,body=G(),V=function(x,y,z){ return new THREE.Vector3(x,y,z); };
-  var th=[G(hipX,.93,0),G(-hipX,.93,0)],sh=[G(0,-.45,0),G(0,-.45,0)],ft=[G(0,-.41,0),G(0,-.41,0)],arms=[G(sw,1.365,0),G(-sw,1.365,0)],fa=[G(.04,-.275,.015),G(-.04,-.275,.015)];
-  var chest=G(0,1,0),up=G(0,-1,0),head=G(0,1.5,0),hd=G(0,-1.5,0); chest.add(up); head.add(hd); up.add(head,arms[0],arms[1]);
+  var J=jointsOf(f,G0.userData.q),V=function(x,y,z){ return new THREE.Vector3(x,y,z); },G=function(x,y,z){ var g=new THREE.Group(); if(x!=null) g.position.set(x,y,z); return g; },body=G();
+  var th=[G(J.hx,J.hip,0),G(-J.hx,J.hip,0)],sh=[G(0,-J.kn,0),G(0,-J.kn,0)],ft=[G(0,-J.an,0),G(0,-J.an,0)],arms=[G(J.sx,J.sy,0),G(-J.sx,J.sy,0)],fa=[G(J.ex,J.ey,J.ez),G(-J.ex,J.ey,J.ez)];
+  var chest=G(0,J.ch,0),up=G(0,-J.ch,0),head=G(0,J.nk,0),hd=G(0,-J.nk,0),hl=hd; chest.add(up); head.add(hd); up.add(head,arms[0],arms[1]);
+  if(J.q){ hl=G(0,1.12-1.4775*2.2,0); hl.scale.set(2.3,2.2,2.25); hd.add(hl); }  /* things worn on the head are given in the measures of the standard body */
   G0.children.slice().forEach(function(o){
-    var c=new THREE.Box3().setFromObject(o).getCenter(V()),tgt=body,off=null,i=c.x>0?0:1,k=i?-1:1;
-    if(Math.abs(c.x)>.15&&c.y>.7&&c.y<1.42){ if(c.y<1.06){ tgt=fa[i]; off=V(k*(sw+.04),1.09,.015); } else { tgt=arms[i]; off=arms[i].position; } }  /* arms first: the hands hang below the hips */
-    else if(c.y<.9&&Math.abs(c.x)>.03){ if(c.y<.13){ tgt=ft[i]; off=V(k*hipX,.07,0); } else if(c.y<.5){ tgt=sh[i]; off=V(k*hipX,.48,0); } else { tgt=th[i]; off=th[i].position; } }
-    else if(c.y>=1.495) tgt=hd; else if(c.y>1.02) tgt=up;
+    var p=o.userData.part||partOf(o),i=/1$/.test(p)?1:0,k=i?-1:1,n=p.replace(/\d$/,''),tgt=body,off=null;
+    if(n==='fore'){ tgt=fa[i]; off=V(k*(J.sx+J.ex),J.sy+J.ey,J.ez); } else if(n==='arm'){ tgt=arms[i]; off=arms[i].position; }
+    else if(n==='th'){ tgt=th[i]; off=th[i].position; } else if(n==='sh'){ tgt=sh[i]; off=V(k*J.hx,J.hip-J.kn,0); } else if(n==='ft'){ tgt=ft[i]; off=V(k*J.hx,J.hip-J.kn-J.an,0); }
+    else if(n==='head') tgt=hd; else if(n==='up') tgt=up;
     G0.remove(o); if(off) o.position.sub(off); tgt.add(o);
   });
-  var hand=G(-.01,-.325,.075); fa[0].add(hand);
+  var hand=G(J.hand[0],J.hand[1],J.hand[2]); fa[0].add(hand);
   [0,1].forEach(function(i){ th[i].add(sh[i]); sh[i].add(ft[i]); arms[i].add(fa[i]); });
   body.add(th[0],th[1],chest); G0.add(body); G0.scale.setScalar(SC);
-  var skirt=null; body.children.forEach(function(o){ if(o.userData.skirt) skirt=o; });
-  return {skirt:skirt,th:th,sh:sh,ft:ft,arms:arms,fa:fa,chest:chest,head:head,hd:hd,body:body,hand:hand};
+  var skirt=null; body.traverse(function(o){ if(o.userData.skirt) skirt=o; });
+  return {skirt:skirt,th:th,sh:sh,ft:ft,arms:arms,fa:fa,chest:chest,head:head,hd:hl,body:body,hand:hand,hip:J.hip,hx:J.hx,lam:J.lam,q:J.q};
 }
 function buildPlayer(){ buildPerson(); rig=splitRig(personG,S.pg==='f'); }
 /* poses: h hip, k knee, a/a2 right/left arm (negative = forward), y body height, rx body tilt, bz body shift */
@@ -600,7 +601,9 @@ function hold(m){ if(held){ rig.hand.remove(held); dispose(held); } held=m||null
 /* ---------- walking and running: the feet are placed first, then hip, knee and ankle follow (two-bone reach) ----------
    One cycle is two steps. A foot stands still on the ground for the `duty` part of it (heel first, flat, then up on the toes)
    and swings forward for the rest. Units are the unscaled person: thigh .45, shin .41, ankle .07 above the ground. */
-var LEGV=new THREE.Vector3(),LEGM=new THREE.Matrix4(),GA={th:.45,sh:.41,an:.07,toe:.15,heel:.08};
+var LEGV=new THREE.Vector3(),LEGM=new THREE.Matrix4(),GAN={th:.45,sh:.41,an:.07,toe:.15,heel:.08,hip:.93},GAQ={q:1,th:.474,sh:.386,an:.193,toe:.27,heel:.13,hip:1.053},GA=GAN;
+/* legs of the Q build: same proportions of the cycle in units of its own leg length, shorter and quicker steps */
+function useRig(r){ GA=r.q?GAQ:GAN; }
 function mixN(a,b,t){ return a+(b-a)*t; }
 function smooth(x){ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); }
 /* smooth curve through keys [u,value] */
@@ -608,7 +611,7 @@ function keyC(K,u){ var n=K.length,i=0; while(i<n-2&&u>K[i+1][0]) i++; var a=K[i
   m0=i?(b[1]-K[i-1][1])/(b[0]-K[i-1][0]):s,m1=i<n-2?(K[i+2][1]-a[1])/(K[i+2][0]-a[0]):s,t2=t*t,t3=t2*t;
   return (2*t3-3*t2+1)*a[1]+(t3-2*t2+t)*h*m0+(-2*t3+3*t2)*b[1]+(t3-t2)*h*m1; }
 /* everything that depends on speed: stride length, share of the cycle on the ground, first touch ahead of the hip */
-function gaitOf(v){ var r=smooth((v-1.7)/1.5); return {r:r,S:mixN(.5+.62*v,.7+.5*v,r),duty:mixN(.6,.34,r),front:mixN(.31,.27,r),p0:mixN(-.3,-.06,r),p1:mixN(.98,1.0,r)}; }
+function gaitOf(v){ if(GA.q){ var q=smooth((v-2.6)/1.6); return {r:q,S:mixN(Math.min(1.42,.5+.62*v),Math.min(2.7,.7+.5*v),q),duty:mixN(.6,.33,q),front:mixN(.33,.27,q),p0:mixN(-.22,-.05,q),p1:mixN(.62,.8,q)}; } var r=smooth((v-1.7)/1.5); return {r:r,S:mixN(.5+.62*v,.7+.5*v,r),duty:mixN(.6,.34,r),front:mixN(.31,.27,r),p0:mixN(-.3,-.06,r),p1:mixN(.98,1.0,r)}; }
 /* ankle when the foot, whose flat spot is z, is tipped by p: over the toes (p>0) or on the heel (p<0) */
 function ankleAt(z,p){ var c=Math.cos(p),s=Math.sin(p); return p>0?[z+GA.toe-GA.toe*c+GA.an*s,GA.toe*s+GA.an*c]:[z-GA.heel+GA.heel*c+GA.an*s,-GA.heel*s+GA.an*c]; }
 function legAt(g,q){ /* q 0..1, 0 = first touch */
@@ -835,7 +838,7 @@ function npcCfg(r,pg,o){
   c.ey=pk(['dot','dot','big','smile']); c.mo=pk(['smile','smile','grin','flat']); c.bw=r()<.5?1:0; c.bl=r()<.3?1:0;
   if(o) for(var k in o) c[k]=o[k]; return c;
 }
-function setPose(n,p){ var r=n.rig,SC=n.g.scale.x,y=p.y||0; if(n.sit) y=(.93+y)/SC-.93;
+function setPose(n,p){ var r=n.rig,SC=n.g.scale.x,y=p.y||0; if(n.sit) y=(.93+y)/SC-r.hip;
   r.th[0].rotation.x=r.th[1].rotation.x=p.h||0; r.sh[0].rotation.x=r.sh[1].rotation.x=p.k||0; r.arms[0].rotation.set(p.a||0,0,0); r.arms[1].rotation.set(p.a2||0,0,0);
   r.body.position.set(0,y,p.bz||0); r.body.rotation.set(p.rx||0,0,0); }
 /* a camper: o = {cfg, pg, ph, x, z, yaw, pose, sit, lines, label, gift(n), idle(n,t), turn, head} */
@@ -1273,8 +1276,8 @@ function draw(){
 
 /* ---------- the camp office: door, window and sign, and the owner who comes out to ask where you are staying ---------- */
 var HOST=null,askEl=$('ask');
-function npcGait(n,v,dt){ var r=n.rig,g=gaitOf(v),k=smooth(v/.7),i; n.ph=((n.ph||0)+dt*v/g.S)%1; var F=Math.cos(TAU*(n.ph-.02)),dr=hipDrop(g,n.ph)*k; r.body.position.y=dr; r.body.rotation.y=-.09*F*k; r.chest.rotation.set(.04*k,.17*F*k,0); r.head.rotation.y=-.07*F*k;
-  for(i=0;i<2;i++){ var L=legAt(g,n.ph+i*.5),R=reach(L.z,L.y,.93+dr),o=i?-F:F; r.th[i].rotation.set(R.h*k,0,0); r.sh[i].rotation.x=R.k*k; r.ft[i].rotation.x=(L.p-R.h-R.k)*k; if(n.wave<=0||i){ r.arms[i].rotation.set(o*.34*k,0,(i?-1:1)*.04); r.fa[i].rotation.x=-.1-.16*k; } } }
+function npcGait(n,v,dt){ var r=n.rig; useRig(r); v/=r.lam; var g=gaitOf(v),k=smooth(v/.7),i; n.ph=((n.ph||0)+dt*v/g.S)%1; var F=Math.cos(TAU*(n.ph-.02)),dr=hipDrop(g,n.ph)*k; r.body.position.y=dr*r.lam; r.body.rotation.y=-.09*F*k; r.chest.rotation.set(.04*k,.17*F*k,0); r.head.rotation.y=-.07*F*k;
+  for(i=0;i<2;i++){ var L=legAt(g,n.ph+i*.5),R=reach(L.z,L.y,GA.hip+dr),o=i?-F:F; r.th[i].rotation.set(R.h*k,0,0); r.sh[i].rotation.x=R.k*k; r.ft[i].rotation.x=(L.p-R.h-R.k)*k; if(n.wave<=0||i){ r.arms[i].rotation.set(o*.34*k,0,(i?-1:1)*.04); r.fa[i].rotation.x=-.1-.16*k; } } }
 function buildOffice(q){
   var y=TO?YTER.hq:0,G=new THREE.Group(),hx=(q[2]-.8)/2,U={x:q[0],z:q[1],a:q[4]},dz=-1.6; G.position.set(q[0],y,q[1]); G.rotation.y=q[4]; scene.add(G);
   function bx(w,h,d,c,x,yy,z,p){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),std(c)); m.position.set(x,yy,z); m.castShadow=true; m.userData.noSnow=true; (p||G).add(m); return m; }
@@ -1322,29 +1325,29 @@ function step(dt){
   if(mag>1e-3){ var n=Math.hypot(ix,iy); ix=ix/n*mag; iy=iy/n*mag; }
   if(act){ actStep(dt,mag); pl.spd=0; }
   else{
-  var run=keys.run||(joy.id!=null&&mag>.92),want=mag<.08?0:(run?3.9:1.4)*(joy.id!=null?Math.min(1,mag*1.15):1);
+  var run=keys.run||(joy.id!=null&&mag>.92),want=mag<.08?0:(run?3.9:1.4)*(rig&&rig.q?.78:1)*(joy.id!=null?Math.min(1,mag*1.15):1);
   pl.spd+=(want-pl.spd)*Math.min(1,dt*(want>pl.spd?4.5:7));
   if(mag>.08){ var sa=Math.sin(cam.az),ca=Math.cos(cam.az),mx=-sa*iy+ca*ix,mz=-ca*iy-sa*ix; pl.yaw=angLerp(pl.yaw,Math.atan2(mx,mz),dt*6); }
   var p={x:pl.x+Math.sin(pl.yaw)*pl.spd*dt,z:pl.z+Math.cos(pl.yaw)*pl.spd*dt}; collide(p); if(ZN) zoneMove(pl.x,pl.z,p); pl.x=p.x; pl.z=p.z;
   }
   var gy=GY(pl.x,pl.z); pl.y=pl.y==null?gy:pl.y+(gy-pl.y)*Math.min(1,dt*14); personG.position.set(pl.x,pl.y,pl.z); personG.rotation.y=pl.yaw;
   /* pose blend + walk cycle */
-  var tp=POSE[poseName]||{},bl=Math.min(1,dt*7); var SCL=personG.scale.x; for(var kk in pz){ var tv=tp[kk]||0; if(kk==='y'){ if(poseName.indexOf('sit')===0) tv=(.93+tv)/SCL-.93; else if(poseName==='lie'&&act&&act.by) tv+=act.by/SCL; } pz[kk]+=(tv-pz[kk])*bl; }
+  var tp=POSE[poseName]||{},bl=Math.min(1,dt*7); var SCL=personG.scale.x; for(var kk in pz){ var tv=tp[kk]||0; if(kk==='y'){ if(poseName.indexOf('sit')===0) tv=(.93+tv)/SCL-rig.hip; else if(poseName==='lie'&&act&&act.by) tv+=act.by/SCL; } pz[kk]+=(tv-pz[kk])*bl; }
   /* the walk cycle (see gaitOf): k blends it in from standing, F is +1 when the left leg is furthest forward */
-  var vs=act?0:pl.spd/SCL,k=smooth(vs/.75),g=gaitOf(vs),rn=g.r,W2=Math.PI*2; pl.ph=(pl.ph+dt*vs/g.S)%1; var q0=pl.ph,F=Math.cos(W2*(q0-.02)),i,st=1-k;
+  useRig(rig); var lam=rig.lam,vs=act?0:pl.spd/SCL/lam,k=smooth(vs/.75),g=gaitOf(vs),rn=g.r,W2=Math.PI*2; pl.ph=(pl.ph+dt*vs/g.S)%1; var q0=pl.ph,F=Math.cos(W2*(q0-.02)),i,st=1-k;
   var yr=act?0:((pl.yaw-(pl.yPrev==null?pl.yaw:pl.yPrev))%TAU+TAU*1.5)%TAU-Math.PI; pl.yPrev=pl.yaw; pl.turn=(pl.turn||0)+((dt>0?yr/dt:0)-(pl.turn||0))*Math.min(1,dt*6);
   var idle=act?0:st,br=Math.sin(clock*1.7),sway=Math.sin(clock*.55)*.012*idle,drop=hipDrop(g,q0)*k,list=mixN(.035,.03,rn)*Math.sin(W2*(q0-.05))*k,shift=mixN(.02,.012,rn)*Math.sin(W2*(q0-.05))*k+sway;
   var bank=Math.max(-.13,Math.min(.13,-pl.turn*.045*pl.spd/2)),yB=-mixN(.09,.13,rn)*F*k,cy=Math.cos(pl.yaw),sy=Math.sin(pl.yaw);
-  rig.body.position.set(shift+.93*list,pz.y+drop+br*.002*idle,pz.bz); rig.body.rotation.x=pz.rx; rig.body.rotation.y=yB; rig.body.rotation.z=list+bank;
+  rig.body.position.set(shift*lam+rig.hip*list,pz.y+drop*lam+br*.002*idle,pz.bz); rig.body.rotation.x=pz.rx; rig.body.rotation.y=yB; rig.body.rotation.z=list+bank;
   rig.body.updateMatrix(); LEGM.copy(rig.body.matrix).invert();
   for(i=0;i<2;i++){ var L=legAt(g,q0+i*.5),hx=i?-.09:.09,ty=L.y;
     /* each foot looks for its own ground on a slope */
-    if(k>.05&&(ZN||HP)){ var fz=L.z*SCL,fx=hx*SCL,e=GY(pl.x+sy*fz+cy*fx,pl.z+cy*fz-sy*fx)-pl.y; pl.ge=pl.ge||[0,0]; pl.ge[i]+=(Math.max(-.22,Math.min(.22,e/SCL))-pl.ge[i])*Math.min(1,dt*16); ty+=pl.ge[i]; }
+    if(k>.05&&(ZN||HP)){ var fz=L.z*SCL*lam,fx=hx*SCL,e=GY(pl.x+sy*fz+cy*fx,pl.z+cy*fz-sy*fx)-pl.y; pl.ge=pl.ge||[0,0]; pl.ge[i]+=(Math.max(-.22,Math.min(.22,e/SCL/lam))-pl.ge[i])*Math.min(1,dt*16); ty+=pl.ge[i]; }
     /* the ankle goes exactly where the foot was placed, whatever the hips do (roll outside, bend inside) */
-    LEGV.set((i?-1:1)*mixN(.07,.045,rn),ty,L.z).applyMatrix4(LEGM); var dx=LEGV.x-rig.th[i].position.x,dy=.93-LEGV.y,R=reach(LEGV.z,0,Math.hypot(dx,dy));
-    rig.th[i].rotation.order='ZXY'; rig.th[i].rotation.set(mixN(pz.h,R.h,k),0,Math.atan2(dx,dy)*k-(list+shift/.93)*(1-k)); rig.sh[i].rotation.x=mixN(pz.k,R.k,k); rig.ft[i].rotation.set((L.p-R.h-R.k)*k,-yB,0);
+    LEGV.set((i?-1:1)*rig.hx/lam*mixN(.78,.5,rn),ty,L.z).multiplyScalar(lam).applyMatrix4(LEGM); var dx=LEGV.x-rig.th[i].position.x,dy=rig.hip-LEGV.y,R=reach(LEGV.z/lam,0,Math.hypot(dx,dy)/lam);
+    rig.th[i].rotation.order='ZXY'; rig.th[i].rotation.set(mixN(pz.h,R.h,k),0,Math.atan2(dx,dy)*k-(list+shift*lam/rig.hip)*(1-k)); rig.sh[i].rotation.x=mixN(pz.k,R.k,k); rig.ft[i].rotation.set((L.p-R.h-R.k)*k,-yB,0);
     /* arms swing against the legs from the shoulder; the elbow gives a little on the way forward, and stays bent when running */
-    var o=i?-F:F,sg=i?-1:1; o=o*.92+.08*o*o*o; rig.arms[i].rotation.x=(i?pz.a2:pz.a)+(o*mixN(.36,.6,rn)+mixN(.02,.12,rn))*k+br*.012*idle; rig.arms[i].rotation.y=-sg*.28*rn*k; rig.arms[i].rotation.z=sg*(.035+.06*rn*k+br*.006*idle);
+    var o=i?-F:F,sg=i?-1:1; o=o*.92+.08*o*o*o; rig.arms[i].rotation.x=(i?pz.a2:pz.a)+(o*mixN(.36,.6,rn)+mixN(.02,.12,rn))*k+br*.012*idle; rig.arms[i].rotation.y=-sg*.28*rn*k; rig.arms[i].rotation.z=sg*(.035+rig.q*.14+.06*rn*k+br*.006*idle);
     rig.fa[i].rotation.x=-(.1*idle+(mixN(.24,1.5,rn)-o*mixN(.17,.22,rn))*k); }
   /* a skirt opens with the stride */
   if(rig.skirt){ var h0=rig.th[0].rotation.x,h1=rig.th[1].rotation.x,fo=Math.max(0,-Math.min(h0,h1)),ba=Math.max(0,h0,h1); rig.skirt.scale.z=.78+Math.min(.85,(fo+ba)*.62)*k; rig.skirt.rotation.x=-Math.min(.2,Math.max(0,fo-ba)*.4)*k; rig.skirt.position.z=Math.min(.09,Math.max(0,fo-ba)*.13)*k; }
