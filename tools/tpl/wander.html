@@ -30,6 +30,8 @@
   .top{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:8px;align-items:center;flex-wrap:wrap;pointer-events:none}
   .top>*{pointer-events:auto}
   .top .pill{position:static}
+  .top .zchip{color:#fff;font-weight:700}
+  .zchip[hidden]{display:none}
   .title{font-weight:700;color:var(--accent)}
   .title small{font-weight:500;color:var(--muted);margin-left:6px;font-size:12px}
   .sp{flex:1}
@@ -81,6 +83,7 @@
   <canvas id="c" aria-label="3D 營地，可以操控人物走動"></canvas>
   <div class="top">
     <span class="pill title">營地漫遊<small>測試版</small></span>
+    <span class="pill zchip" id="zchip" role="status" aria-live="polite" hidden></span>
     <span class="sp"></span>
     <button type="button" class="btn" id="bWx" title="切換天氣：晴、多雲、雨、雪、霧">天氣：晴</button>
     <button type="button" class="btn" id="bEnv" title="切換營區環境：草地、森林、河邊、海邊、高山">環境：草地</button>
@@ -143,7 +146,7 @@ var ZN=null,siteG=new THREE.Group(); S.zone=null; S.ownWc=true; scene.add(siteG)
 function zoneOn(){ return !!S.zone; }
 /* PARTS: every zone that is in view (one, or all of them for 全區) with its outline, wash house and shelter in world coordinates */
 var TERG=null,TO=false; /* TO: the whole campsite has real height differences */
-var PARTS=[],HP=null,ROADS=[],WASHES=[],BLDS=[],LOD=[],WLIGHT=null;
+var ZTAG=[],ZCUR='',PARTS=[],HP=null,ROADS=[],WASHES=[],BLDS=[],LOD=[],WLIGHT=null;
 function zoneParts(){
   TO=terOn();
   (ZN.parts||[{id:ZN.id,x:0,z:0,t:0}]).forEach(function(q){ var z=zoneBy(q.id),da=q.t?Math.PI:0,fp=function(a){ return fromPart(q,a[0],a[1]); },out=asZone(z,zoneGeo).out.map(fp),bb=[1e9,-1e9,1e9,-1e9];
@@ -450,6 +453,13 @@ function mergeSite(G){
 }
 /* far things in a big campsite: a tent keeps only its outer shell, small things disappear, a car goes last */
 var LODT=0,LODK=Math.min(innerWidth,innerHeight)<700?.62:1;
+/* 全區: floating names over the other zones, and the name of the one you are in at the top */
+function zoneTags(){
+  if(!ZTAG.length) return; var cur=null,lie=act&&poseName==='lie',off=document.body.classList.contains('ui-off');
+  ZTAG.forEach(function(t){ if(inPoly(pl.x,pl.z,t.u.out)) cur=t; });
+  ZTAG.forEach(function(t){ var d=camera.position.distanceTo(t.s.position),k=Math.max(.6,Math.min(3.4,d/24)); t.s.scale.set(t.s.userData.b[0]*k,t.s.userData.b[1]*k,1); t.s.visible=t!==cur&&!lie&&!off&&d>12&&d<150; });
+  var n=cur?cur.u.z.name:'車道'; if(n!==ZCUR){ ZCUR=n; var c=$('zchip'); c.hidden=false; c.textContent='📍 '+n; c.style.background=cur?cur.u.q.col:'#6f6a5c'; }
+}
 function lodStep(dt){ if(!LOD.length||(LODT-=dt)>0) return; LODT=.35;
   LOD.forEach(function(q){ var ld=Math.max(18,q.d*(ZN.parts?LODK:1)),far=Math.hypot(q.x-pl.x,q.z-pl.z)>(q.far?ld-3:ld); if(far===q.far) return; q.far=far;
     if(!q.sl){ q.g.visible=!far; return; } var sh=q.sl.meshes[0]; q.g.children.forEach(function(o){ if(o===sh) return; if(far){ o.userData.lv=o.visible; o.visible=false; } else if(o.userData.lv!=null){ o.visible=o.userData.lv; o.userData.lv=null; } }); }); }
@@ -464,7 +474,10 @@ function buildZone(){
     u.z.tr.concat(u.z.hill?u.z.hill.tr:[]).forEach(function(q){ var p=u.fp(q),y=GY(p[0],p[1]); TREES.push({x:p[0],z:p[1],r:1.75*q[2],y0:y+1.1*q[2],y1:y+4.6*q[2]}); cCirc(p[0],p[1],.24*q[2]); });
     u.z.e.forEach(function(q){ var p=u.fp(q); cCirc(p[0],p[1],.2); }); u.z.w.forEach(function(q){ var p=u.fp([q[0],q[1]+.12]),b=u.fp([q[0],q[1]+.2]); cBox(p[0],p[1],.35,.34,0); TAPS.push({x:b[0],z:b[1]}); });
     if(u.sh) for(i=0;i<=7;i++) [-1,1].forEach(function(k){ var p=W({x:u.sh.c[0],z:u.sh.c[1],a:u.sh.r},k*(u.sh.s[0]/2-.1),(i/7-.5)*(u.sh.s[1]-.2)); cCirc(p[0],p[1],.1); });
-    washHouse(u); });
+    washHouse(u);
+    if(all&&u.q.sg){ var g=u.q.sg,gy=GY(g[0],g[1]),S0=zoneSign(u.z.name,u.q.col),tg=label(u.z.name,3.2,u.q.col); S0.position.set(g[0],gy,g[1]); S0.rotation.y=g[2]; top.add(S0);
+      [-1.2,1.2].forEach(function(k){ cCirc(g[0]+Math.cos(g[2])*k,g[1]-Math.sin(g[2])*k,.12); });
+      var ce=u.fp(u.q.lab); tg.position.set(ce[0],GY(ce[0],ce[1])+6.5,ce[1]); tg.userData.b=[tg.scale.x,tg.scale.y]; scene.add(tg); ZTAG.push({s:tg,u:u}); } });
   if(z.lane){ LANE={x:z.lane[0],z0:z.lane[1],z1:rz}; siteG.add(ribbon([[z.lane[0],z.lane[1]-1],[z.lane[0],(z.lane[1]+rz)/2],[z.lane[0],rz]],3.6,.012)); siteG.add(ribbon([[-hl-34,rz+2],[-hl/2,rz],[hl/2,rz],[hl+34,rz-2]],4.6,.016)); }
   if(TO) terMesh(siteG,'grass'); else ROADS.forEach(function(P,k){ siteG.add(ribbon(P,3.6,.010+k*.002)); });
   (z.hq||[]).forEach(function(q,k){ var b=new THREE.Group(),m=new THREE.Mesh(new THREE.BoxGeometry(q[2]-.8,3,q[3]-.8),std(0xe3dccb)),c=new THREE.Mesh(new THREE.BoxGeometry(q[2],.2,q[3]),std(k?0xd9d3c4:0xf3f1ea)); m.position.y=1.5; c.position.y=3.1; b.add(m); b.add(c); b.position.set(q[0],TO?YTER.hq:0,q[1]); b.rotation.y=q[4]; siteG.add(b); cBox(q[0],q[1],q[2]/2-.3,q[3]/2-.3,q[4]); BLDS.push({x:q[0],z:q[1],hx:q[2]/2,hz:q[3]/2,a:q[4],h:3.3,y:TO?YTER.hq:0}); });
@@ -1216,7 +1229,7 @@ function step(dt){
   timeStep(dt); var sf=ZN&&ZN.south?-1:1; sun.position.set(pl.x+NOW.sun.x*sf,pl.y+NOW.sun.y,pl.z+NOW.sun.z*sf); sun.target.position.set(pl.x,pl.y,pl.z);
   /* name tags: never bigger than a small sign when you stand next to the tent */
   TAGS.forEach(function(o){ var k=Math.max(.22,Math.min(1.25,camera.position.distanceTo(o.position)/13)); o.scale.set(o.userData.b[0]*k,o.userData.b[1]*k,1); o.visible=!(act&&poseName==='lie')&&k<1.25*4&&camera.position.distanceTo(o.position)<70; });
-  lodStep(dt);
+  lodStep(dt); zoneTags();
   if(WLIGHT){ var wb=null,wd=1e9; WASHES.forEach(function(w){ var d=Math.hypot(w.x-pl.x,w.z-pl.z); if(d<wd){ wd=d; wb=w; } }); WLIGHT.position.set(wb.lamp[0],2.4+GY(wb.lamp[0],wb.lamp[1]),wb.lamp[1]); }
   /* the one fire light goes to the pit nearest to you */
   if(OWN){ var nf=null,nd=1e9; FIRES.forEach(function(f){ var d=Math.hypot(f.x-pl.x,f.z-pl.z); if(d<nd){ nd=d; nf=f; } }); if(nf) fire.g.position.set(nf.x,GY(nf.x,nf.z),nf.z); }

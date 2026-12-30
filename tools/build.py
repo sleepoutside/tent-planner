@@ -102,7 +102,7 @@ page('weather', t.replace('/*BUILDERS*/', NOTE + funcs(BASE + ['buildPerson', 'c
 t = rd(TPL, 'wander.html'); assert t.count('/*BUILDERS*/') == 1
 pet_size = re.search(r'var PET_SIZE=(\{.*?\}\}),', js).group(1)
 t = t.replace('/*BUILDERS*/', NOTE + funcs(BASE + ['buildPerson', 'car', 'tree', 'buildProp', 'swapS', 'buildTarp1', 'buildPet', 'zoneBy', 'asZone', 'toPart', 'fromPart', 'partsOf', 'hasHill', 'smoothLoop', 'turnRect', 'zoneGeo', 'inPoly', 'hillT', 'terOn', 'terInit', 'terY', 'terMesh', 'tiltOn', 'hillY', 'onSlope',
-     'buildHill', 'hillPath', 'polyNear', 'hypRect', 'ribbon', 'shelter', 'buildSiteZone', 'b64u', 'unb64u', 'r2', 'nn', 'cl']) + CHARJS + '\n' + block('var CARS=') + ';\n'
+     'buildHill', 'hillPath', 'polyNear', 'hypRect', 'ribbon', 'shelter', 'zoneSign', 'buildSiteZone', 'b64u', 'unb64u', 'r2', 'nn', 'cl']) + CHARJS + '\n' + block('var CARS=') + ';\n'
      + '/* data copied from index.html */\n' + line('var CHAIR_SIZE=') + '\n' + line('var TABLE_SIZE=') + '\n' + block('var PROPS=') + ';\nvar FIRE_IN=3,FIRE_OUT=4.5;\n'
      + arr('var TENTS=[') + '\n' + arr('var TARPS=[') + '\n' + block('var CUSTOM2=') + ';\n' + arr('var ZONES=[') + '\n' + arr('var COATS=[') + '\nvar PET_SIZE=' + pet_size + ';')
 t = t.replace('<body>', '<body>\n' + BOOT, 1).replace('</body>', BOOT_JS + views('wander') + '<script src="charroom.js" defer></script>\n<script src="bgm.js" data-pos="bl" data-m-pos="tr" data-m-css="top:180px" defer></script>\n</body>', 1)
