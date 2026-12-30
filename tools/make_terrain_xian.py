@@ -20,7 +20,7 @@ def loop(P,n=6):
         for t in np.arange(n)/n: r.append(tuple(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t**3)))
     return r
 # heights along roads[] and pth[], one per point
-RH=[[-2,-1.2,-.6,.8,2.5,4.3,6,7.6,9,10.4,12.2,14,15.2],[-.5,-.2,-.05,.4,1,1.7,2.1],[10.9,9.6,8.7,8.3],[-.1,0,0]]
+RH=[[-2,-1.2,-.6,.8,2.5,4.3,6,7.6,9,10.4,12.2,14,15.2],[0,0,-.1,0,.8,1.6,2,2.2],[10.9,9.6,8.7,8.3],[2.95,2.7,2.3,2.3]]
 PH=[[3.7,2.9,1.7,.5,0]]
 assert [len(r) for r in z['roads']]==[len(r) for r in RH] and [len(r) for r in z['pth']]==[len(r) for r in PH],([len(r) for r in z['roads']],[len(r) for r in z['pth']])
 cl=[(LineString(curve(r)),r,h) for r,h in zip(z['roads']+z['pth'],RH+PH)]; cl=[(L,[L.project(Point(p)) for p in r],h) for L,r,h in cl]
