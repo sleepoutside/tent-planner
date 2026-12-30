@@ -167,7 +167,7 @@ function hideHelpers(){ [outlineMat,zoneMat,ropeMat].forEach(function(m){ if(m) 
 function addTent(t,x,z,rot){
   var sl={tent:t,rot:rot,tx:x,tz:z,g:new THREE.Group(),meshes:[],shellMat:null,outlineMat:null,ropeMat:null,zoneMat:null,ropeObjs:[]}; scene.add(sl.g);
   swapS(sl); try{ buildTent1(); placeTent(); hideHelpers(); } finally{ swapS(sl); }
-  if(t.shape==='bell'||t.shape==='pyramid') cCirc(x,z,t.L/200); else cBox(x,z,t.L/200+.05,t.W/200+.05,-rot);
+  if(t.shape==='bell'||t.shape==='pyramid'||t.air==='ball') cCirc(x,z,t.L/200); else cBox(x,z,t.L/200+.05,t.W/200+.05,-rot);
   return sl;
 }
 /* stage 4: a layout from the simulator's share link (#s= one site, #a= the whole area) */

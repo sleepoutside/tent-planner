@@ -68,9 +68,10 @@ git add -A && git commit -m "..." && git push origin main && git push origin mai
 
 ### 資料表
 
-- `TENTS`：56 款品牌帳＋4 款通用帳型（`brand:'通用'`）＋最後一筆 `custom`（**一定要在最後**；`TENTS[1]` 是預設帳篷，前兩筆順序不要動）。欄位：`id, brand, name, sku, L, W, H, shape, cap, color, note, src`；`sku` 兼放型號與日文、中文別名，只給搜尋用。有內帳數字的另有 `inner:{l,w,from}`；`full:true` 表示 L×W 本身就是內帳尺寸；`shape:'bell'` 加 `wall:8` 是尖頂單柱帳（印地安），圓底帳不要填方形 `inner`，會凸出布面。
+- `TENTS`：75 款品牌帳＋4 款通用帳型（`brand:'通用'`）＋最後一筆 `custom`（**一定要在最後**；`TENTS[1]` 是預設帳篷，前兩筆順序不要動）。欄位：`id, brand, name, sku, L, W, H, shape, cap, color, note, src`；`sku` 兼放型號與日文、中文別名，只給搜尋用。有內帳數字的另有 `inner:{l,w,from}`；`full:true` 表示 L×W 本身就是內帳尺寸；`shape:'bell'` 加 `wall:8` 是尖頂單柱帳（印地安），圓底帳不要填方形 `inner`，會凸出布面。
   - 2026-12-29 擴充：規格由網路搜尋整理，**只有部分直接取自原廠網頁，多數是店家或露營媒體列出的規格**。`srcKind(url)` 依來源網域標示「原廠／店家列出的規格／露營媒體列出的規格」，新增資料時若是新網域要一併補上。來源彼此矛盾的沒有收（Amenity Dome S、ogawa Grocke 8／12、努特獨角仙 2），迪卡儂 4.1 找不到完整外帳尺寸也沒收。Snow Peak 三款 HD 天幕的柱高是常見值，不是原廠數字。
   - 清單 `renderTents()`：自訂尺寸固定在最上面，可搜尋（空白分隔多個詞）、依品牌／人數／帳型篩選（`#fBrand`、`#fCap`、`#fShape`）。其他下拉選單用 `brandGroups()` 依品牌分組。每一列尾端標「原廠／店家／媒體」，清單上方的 `#srcLine` 只講目前選到的那一款（站主曾誤會成全部資料都來自 Snow Peak，所以要寫明是哪一款）。
+- **Coody**（2026-12-30 站主要求）：19 款，尺寸都取自台灣官網商品頁。`shape:'air'` 加 `air` 欄位切換造型：`house` 直牆人字頂、`hub` 四面牆尖頂、`oct` 八角、`ball` 球形；`wall` 是邊高（公分），官方有寫的才填（135 取自澳洲、德國官網，190 取自台灣官網），沒填就用比例畫。沒收：Roomy 12.8（官網沒有長寬高）、LOFT（不能單獨搭）、寵物帳、內帳、只差顏色的黑色款。
 - `shape` 可用值：`dome, domeVest, tworoom, tunnel, bell, cabin, carside, pyramid, air`。
 - `TARPS`（天幕）、`CARS`（通用車型輪廓）、`SITE_TYPES`、`PRESETS`、`ENVS`（草地／森林／河邊／海邊／高山）、`WX`（天氣與時段）、`COATS`／`PET_SIZE`、`CHAIR_SIZE`／`TABLE_SIZE`、`MATS`（床墊）、`PROPS`（兩張椅子、桌子、汽化燈、焚火台）。
 

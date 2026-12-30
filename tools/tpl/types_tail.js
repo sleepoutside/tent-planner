@@ -75,12 +75,12 @@ $('bMore').addEventListener('click',function(){ allB=!allB; renderBrands(cur); }
 function show(t,b){
   if(cur!==t){ allB=false; $('ib').scrollTop=0; } curB=b||null;
   cur=t; clearG(extraG); clearG(tentG); tentMeshes=[]; S.tarp=null; clearG(tarpG);
-  var m=b?{L:b.L,W:b.W,H:b.H,shape:b.shape,color:b.color,inner:b.inner,wall:b.wall,tarp:t.m.tarp}:t.m,L=m.L/100,W=m.W/100,H=m.H/100,px=L/2+.5,pz=-(W/2+.5),top=H;
+  var m=b?{L:b.L,W:b.W,H:b.H,shape:b.shape,color:b.color,inner:b.inner,wall:b.wall,air:b.air,tarp:t.m.tarp}:t.m,L=m.L/100,W=m.W/100,H=m.H/100,px=L/2+.5,pz=-(W/2+.5),top=H;
   if(m.tarp){
     S.tarp={id:t.id,L:m.L,W:m.W,H:m.H,shape:m.shape,color:m.color}; buildTarp1(); if(tarpOutMat) tarpOutMat.visible=false;
     tarpG.traverse(function(o){ if(o.geometry&&o.geometry.type==='RingGeometry') o.visible=false; });
   }else if(m.shape){
-    S.tent={id:t.id,brand:'',name:t.name,L:m.L,W:m.W,H:m.H,shape:m.shape,color:m.color,inner:m.inner,wall:m.wall};
+    S.tent={id:t.id,brand:'',name:t.name,L:m.L,W:m.W,H:m.H,shape:m.shape,color:m.color,inner:m.inner,wall:m.wall,air:m.air};
     buildTent1();
     [outlineMat,ropeMat,zoneMat].forEach(function(x){ if(x) x.visible=false; });
     tentG.traverse(function(o){ if(o.geometry&&o.geometry.type==='RingGeometry') o.visible=false; });
