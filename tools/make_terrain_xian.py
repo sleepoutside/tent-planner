@@ -1,6 +1,6 @@
 """Make terrain_xian.js: the ground of 幸福的仙園 (zone id xian). Needs numpy, shapely, triangle.
 Run from the repo root after changing the outline, yard, roads, paths or houses of the zone: python3 tools/make_terrain_xian.py
-Heights are metres above the pitches (737.5 m). Inside the campsite they come from three elevation profiles measured on Google Maps by the site owner,
+Heights are metres above the pitches (737.5 m). Inside the campsite they come from four elevation profiles measured on Google Maps by the site owner,
 at the edge from the elevation data the mountains are made of."""
 import json,re,math; import numpy as np, triangle as tr
 from shapely.geometry import Polygon,LineString,Point; from shapely import affinity; from shapely.ops import unary_union
@@ -20,7 +20,7 @@ def loop(P,n=6):
         for t in np.arange(n)/n: r.append(tuple(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t**3)))
     return r
 # heights along roads[] and pth[], one per point
-RH=[[-2,-1.2,-.6,.8,2.5,4.3,6,7.6,9,10.4,12.2,14,15.2],[0,0,-.1,0,.8,1.6,2,2.2],[10.9,9.6,8.7,8.3],[2.95,2.7,2.3,2.3]]
+RH=[[-2,-1.2,-.6,.55,1.95,4.1,6,7.6,9,10.4,12.2,14,15.2],[0,0,-.1,0,.65,1.5,2,2.2],[10.9,9.6,8.7,8.3],[2.4,2.4,2.3,2.3]]
 PH=[[3.7,2.9,1.7,.5,0]]
 assert [len(r) for r in z['roads']]==[len(r) for r in RH] and [len(r) for r in z['pth']]==[len(r) for r in PH],([len(r) for r in z['roads']],[len(r) for r in z['pth']])
 cl=[(LineString(curve(r)),r,h) for r,h in zip(z['roads']+z['pth'],RH+PH)]; cl=[(L,[L.project(Point(p)) for p in r],h) for L,r,h in cl]
@@ -72,12 +72,16 @@ def add(poly,step):
 holes=[]
 for k in P: P[k]=P[k].simplify(.05); add(P[k],2.5); q=P[k].representative_point(); holes.append((q.x,q.y))
 add(road,2.4); add(yard,2.6); add(outer,4)
+# 4th profile (170 degrees, 26 m, across the lower road, the driveway and up the slope): its points become corners of the ground
+S4=[(250,275,1),(245,238,2.45),(240,214,4.3),(236,189,6.15),(231,159,8.6),(228,140,9.8)]
+for x,y,h in S4:
+    if road.distance(Point(g(x,y)))>.3: vid(g(x,y))
 t=tr.triangulate(dict(vertices=np.array(V,float),segments=np.array(sorted(set(S))),holes=np.array(holes)),'pq20a14')
 v=t['vertices']; T=t['triangles']; print('verts',len(v),'tris',len(T))
 H=np.full(len(v),np.nan); pb={k:P[k].boundary for k in P}
 # measured spots on the open ground: north-south profile and the slope between pitches and yard
 SP=[(482,478,-5),(470,420,-2.6),(464,396,-1),(453,326,.2),(446,290,1.2),(419,142,5.8),(410,60,11),(398,20,14.6),(545,310,.9),(330,300,.3),(300,330,.1)]
-sp=[(g(x,y),h) for x,y,h in SP]
+sp=[(g(x,y),h) for x,y,h in S4+SP if road.distance(Point(g(x,y)))>.3]
 for n,(x,y) in enumerate(v):
     p=Point(x,y)
     for k in P:
