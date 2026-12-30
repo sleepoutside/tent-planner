@@ -1211,7 +1211,8 @@ $('bWx').addEventListener('click',function(){ var i=WXL.map(function(x){ return 
 /* surroundings: the east edge is a creek, a wider river or a beach; forest and mountains add scenery around the camp */
 var WAVES=null;
 function buildEnv(id){
-  if(!GROUND_BASE[id]||ZN&&(id==='river'||id==='beach')) id='meadow'; ENVM=id; while(ENVG.children.length){ var o=ENVG.children[0]; ENVG.remove(o); dispose(o); } WAVES=null;
+  if(!GROUND_BASE[id]||ZN) id='meadow'; if(ZN) $('bEnv').hidden=true;  /* a real campsite keeps its own surroundings */
+  ENVM=id; while(ENVG.children.length){ var o=ENVG.children[0]; ENVG.remove(o); dispose(o); } WAVES=null;
   var Z=GEO.z1,tr=rnd(31),i,stone=std(0x9a988f,{flatShading:true}),add=function(m){ ENVG.add(m); return m; };
   CREEK_W=id==='river'?3.0:1.7;
   if(ZN){} else if(id==='beach'){
