@@ -116,6 +116,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="look.js"></script>
 <script src="terrain.js"></script>
+<script src="terrain_xian.js"></script>
 <script src="vista.js"></script>
 <script data-goatcounter="https://tent-planner.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
@@ -169,7 +170,7 @@ function lawnNear(x,z,d){ if(lawnAt(x,z)) return true; for(var i=0;i<8;i++) if(l
 function GY(x,z){ return ZN?.02+hY(x,z)+(TO?terY(x,z):0):0; }
 /* no walking where the ground drops: banks and steps between the zones are closed, only roads (and the two hill paths) may climb */
 function steep(x0,z0,x,z){ if(!TO) return false; var dx=x-x0,dz=z-z0,d=Math.hypot(dx,dz); if(d<1e-5) return false;
-  var lim=polyNear(x,z,HP.path,1.4)?.9:polyNear(x,z,ROADS,2.35)&&polyNear(x0,z0,ROADS,2.35)?.7:.2,k=.45/d,h=GY(x0,z0); return Math.abs(GY(x0+dx*k,z0+dz*k)-h)>.45*lim+.03||Math.abs(GY(x,z)-h)>lim*d+.03; }
+  var lim=HP&&polyNear(x,z,HP.path,1.4)||ZN.pth&&polyNear(x,z,ZN.pth,1.5)?.9:ZN.yard&&inPoly(x,z,ZN.yard)?.45:polyNear(x,z,ROADS,2.35)&&polyNear(x0,z0,ROADS,2.35)?.7:.2,k=.45/d,h=GY(x0,z0); return Math.abs(GY(x0+dx*k,z0+dz*k)-h)>.45*lim+.03||Math.abs(GY(x,z)-h)>lim*d+.03; }
 function placeProp(){}  /* the camp sets prop positions itself */
 var tentG=new THREE.Group(),personG=new THREE.Group(),propG=new THREE.Group(),tentMeshes=[],outlineMat=null,ropeMat=null,shellMat=null,zoneMat=null,ropeObjs=[];
 var slot2={tent:null,rot:0,tx:0,tz:0,g:new THREE.Group(),meshes:[],shellMat:null,outlineMat:null,ropeMat:null,zoneMat:null,ropeObjs:[]};
@@ -483,9 +484,9 @@ function lodStep(dt){ if(!LOD.length||(LODT-=dt)>0) return; LODT=.35;
 function buildZone(){
   var z=ZN,all=!!z.parts,rn=rnd(23),i,hl=z.L/2,hw=z.W/2,rz=hw+3.1,top=siteG;
   /* the ground reaches past the fog from every lawn */
-  var gk=(Math.hypot(hl,hw)+100)/100; if(TO) GROUNDO.position.y=-.25; if(window.YVISTA&&vkey(z)) gk=(Math.hypot(hl,hw)+(all?32:46))/100; VR0=gk*100-3; GROUNDO.scale.set(gk,gk,1); GROUNDM.map.repeat.set(50*gk,50*gk);
+  var gk=(Math.hypot(hl,hw)+100)/100; if(TO) GROUNDO.position.y=-.25; if(TO&&!all) GROUNDO.visible=false; if(window.YVISTA&&vkey(z)) gk=(Math.hypot(hl,hw)+(all?32:46))/100; VR0=gk*100-3; GROUNDO.scale.set(gk,gk,1); GROUNDM.map.repeat.set(50*gk,50*gk);
   S.siteType='grass';
-  PARTS.forEach(function(u){ var G=new THREE.Group(); G.position.set(u.q.x,TO?YTER.h[u.z.id]:0,u.q.z); G.rotation.y=u.da; top.add(G); siteG=G; siteY=.02; try{ asZone(u.z,function(){ buildSiteZone('grass',tex('grass'),true); }); } finally{ siteG=top; siteY=0; }
+  PARTS.forEach(function(u){ var G=new THREE.Group(); G.position.set(u.q.x,TO&&all?YTER.h[u.z.id]:0,u.q.z); G.rotation.y=u.da; top.add(G); siteG=G; siteY=.02; try{ asZone(u.z,function(){ buildSiteZone('grass',tex('grass'),true); }); } finally{ siteG=top; siteY=0; }
     var ln=[]; G.children.forEach(function(o){ if(o.type==='LineLoop'||o.type==='Line') ln.push(o); }); ln.forEach(function(o){ G.remove(o); dispose(o); });
     /* the trees the simulator planted on the lawn and round the hill: solid trunks, and known to the camera */
     u.z.tr.concat(u.z.hill?u.z.hill.tr:[]).forEach(function(q){ var p=u.fp(q),y=GY(p[0],p[1]); TREES.push({x:p[0],z:p[1],r:1.75*q[2],y0:y+1.1*q[2],y1:y+4.6*q[2]}); cCirc(p[0],p[1],.24*q[2]); });
@@ -1248,7 +1249,7 @@ function buildVista(R0){
   function loc(x,z){ return q?toPart(q,x,z):[x,z]; }
   var c=loc(o[0],o[1]),flip=q&&q.t||xi&&ZN.south?-1:1,off=Math.hypot(c[0],c[1]),r0=[],rad=[];
   /* a single zone: on the side of the view the ground ends a little past the lawn and falls away, as it does there */
-  for(j=0;j<NA;j++){ var t=D.az[j]*Math.PI/180,e=Math.sin(t)*flip,n=-Math.cos(t)*flip,R1=R0; if(xi) R1=padR(ZN,t); else if(!all){ var w=Math.min(smooth((D.az[j]-240)/16),smooth((348-D.az[j])/16)); if(w>0){ var ed=12; for(k=4;k<R0;k+=2){ var ex=e*k,ez=n*k; if(lawnAt(ex,ez)||polyNear(ex,ez,ROADS,3)||HP&&hT(ex,ez)<1.15||PARTS.some(function(u){ return hypRect(ex,ez,u.wc)<3||u.sh&&hypRect(ex,ez,u.sh)<3; })) ed=k; } R1=mixN(R0,Math.min(R0,ed+7),w); } } rad.push(R1); r0.push([e*R1,-.05,n*R1,R1]); }
+  for(j=0;j<NA;j++){ var t=D.az[j]*Math.PI/180,e=Math.sin(t)*flip,n=-Math.cos(t)*flip,R1=R0; if(xi) R1=padR(ZN,t); else if(!all){ var w=Math.min(smooth((D.az[j]-240)/16),smooth((348-D.az[j])/16)); if(w>0){ var ed=12; for(k=4;k<R0;k+=2){ var ex=e*k,ez=n*k; if(lawnAt(ex,ez)||polyNear(ex,ez,ROADS,3)||HP&&hT(ex,ez)<1.15||PARTS.some(function(u){ return hypRect(ex,ez,u.wc)<3||u.sh&&hypRect(ex,ez,u.sh)<3; })) ed=k; } R1=mixN(R0,Math.min(R0,ed+7),w); } } rad.push(R1); r0.push([e*R1,xi&&TO?terY(e*R1*.996,n*R1*.996)-.04:-.05,n*R1,R1]); }
   if(!all){ var gp=[0,0,0],gn=[0,0,1],gt=[.5,.5],gi=[],gw=200*GROUNDO.scale.x; for(j=0;j<NA;j++){ gp.push(r0[j][0],-r0[j][2],0); gn.push(0,0,1); gt.push(r0[j][0]/gw+.5,-r0[j][2]/gw+.5); gi.push(0,1+(flip>0?(j+1)%NA:(j+1)%NA),1+j); }
     var gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3)); gg.setAttribute('normal',new THREE.Float32BufferAttribute(gn,3)); gg.setAttribute('uv',new THREE.Float32BufferAttribute(gt,2)); gg.setIndex(gi); GROUNDO.geometry.dispose(); GROUNDO.geometry=gg; GROUNDO.scale.set(1,1,1); }
   VIS=YVISTA.build({k:key,c:c,flip:flip,base:base,rows:[r0],min:xi?D.min:R0+off+12,wood:xi});

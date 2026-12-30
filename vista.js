@@ -30,7 +30,10 @@ function build(o){
   function tri(a,b,c){ A.set(a[0],a[1],a[2]); B.set(b[0],b[1],b[2]).sub(A); C0.set(c[0],c[1],c[2]).sub(A); B.cross(C0).normalize(); if(B.y<0) B.negate(); var s=rn(); [a,b,c].forEach(function(p){ P1.push(p[0],p[1],p[2]); N1.push(B.x,B.y,B.z); K.push(s); }); }
   for(i=0;i+1<rows.length;i++) for(j=0;j<NA;j++){ k=(j+1)%NA; if(!(keep[i][j]||keep[i+1][j]||keep[i][k]||keep[i+1][k])) continue; var a=rows[i][j],b=rows[i][k],d=rows[i+1][j],e2=rows[i+1][k]; if((i+j)%2){ tri(a,b,d); tri(b,e2,d); } else { tri(a,b,e2); tri(a,e2,d); } }
   /* from the air: woods on the slopes near the campsite (sd above 1 marks a tree) */
-  if(o.air||o.wood){ var hAt=function(az,r){ var m=0,x0=0,q; while(m<rows.length-2&&rows[m+1][0][3]<r) m++; for(q=0;q<NA;q++) if(D.az[q]<=az) x0=q; var x1=(x0+1)%NA,fa=(az-D.az[x0])/((D.az[x1]-D.az[x0]+360)%360||1),fr=Math.max(0,Math.min(1,(r-rows[m][0][3])/(rows[m+1][0][3]-rows[m][0][3]))),L=function(u){ return u[x0][1]+(u[x1][1]-u[x0][1])*fa; }; return L(rows[m])+(L(rows[m+1])-L(rows[m]))*fr; };
+  /* the near slopes once more, for hiding what lies behind them in the scene of the campsite */
+  var MK=[]; for(i=0;i+1<rows.length&&rows[i][0][3]<450;i++) for(j=0;j<NA;j++){ k=(j+1)%NA; [rows[i][j],rows[i][k],rows[i+1][j],rows[i][k],rows[i+1][k],rows[i+1][j]].forEach(function(p){ MK.push(p[0],p[1]-(i?.25:.45),p[2]); }); }
+  var hAt=function(az,r){ var m=0,x0=0,q; while(m<rows.length-2&&rows[m+1][0][3]<r) m++; for(q=0;q<NA;q++) if(D.az[q]<=az) x0=q; var x1=(x0+1)%NA,fa=(az-D.az[x0])/((D.az[x1]-D.az[x0]+360)%360||1),fr=Math.max(0,Math.min(1,(r-rows[m][0][3])/(rows[m+1][0][3]-rows[m][0][3]))),L=function(u){ return u[x0][1]+(u[x1][1]-u[x0][1])*fa; }; return L(rows[m])+(L(rows[m+1])-L(rows[m]))*fr; };
+  if(o.air||o.wood){
     for(i=0;i<(D.wn||3400);i++){ var ta=rn()*360,tr=D.tr+Math.pow(rn(),1.5)*(D.wr||1150),ts=(2.6+rn()*2.6)*(1+tr/900),tt=ta*Math.PI/180,X=c[0]+Math.sin(tt)*tr*flip,Z=c[1]-Math.cos(tt)*tr*flip,Y=hAt(ta,tr)-base-1,rnd0=rn()>.45?1:.72,th=ts*2.5*rnd0,tw=ts*(rnd0<1?1.15:.8),sd=2+rn(),pt=[],ro=rn()*2; for(j=0;j<5;j++) pt.push([X+Math.cos(ro+j*TAU/5)*tw,Y+(rnd0<1?th*.35:0),Z+Math.sin(ro+j*TAU/5)*tw]);
       for(j=0;j<5;j++){ var p1=pt[j],p2=pt[(j+1)%5],nx=Math.cos(ro+(j+.5)*TAU/5)*.8,nz=Math.sin(ro+(j+.5)*TAU/5)*.8; [p1,p2,[X,Y+th,Z]].forEach(function(p){ P1.push(p[0],p[1],p[2]); N1.push(nx,.6,nz); K.push(sd); }); } } }
   var G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(P1,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(N1,3)); G.setAttribute('sd',new THREE.Float32BufferAttribute(K,1));
@@ -55,6 +58,6 @@ function build(o){
   function ns0(x,y){ var a=Math.sin(x*12.9+Math.floor(y)*4.1)*.5+.5,b=Math.sin(x*3.1+y*2.3)*.5+.5; return a*.5+b*.5; }
   var lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3)); lg.setAttribute('color',new THREE.Float32BufferAttribute(lc,3));
   var lights=new THREE.Points(lg,new THREE.PointsMaterial({size:1.7*Math.min(2,window.devicePixelRatio||1),sizeAttenuation:false,vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); lights.renderOrder=4; lights.frustumCulled=false; SC.add(lights);
-  return {sc:SC,cam:cm,u:U,dome:dome,cloud:cloud,lights:lights,sea:0,flip:flip,tris:P1.length/9};
+  return {mask:MK,hAt:function(x,z){ var X=(x-c[0])*flip,Z=(z-c[1])*flip,r=Math.hypot(X,Z); return r<45?-1e9:hAt((Math.atan2(X,-Z)*180/Math.PI+360)%360,r); },sc:SC,cam:cm,u:U,dome:dome,cloud:cloud,lights:lights,sea:0,flip:flip,tris:P1.length/9};
 }
 })();
