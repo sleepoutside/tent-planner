@@ -917,7 +917,7 @@ function charPreset(id,pg){
 }
 function charCfg(){ return S.pc||charPreset(S.po||'casual',S.pg); }
 /* compact text form for share links and storage: fields joined with '.', colours as 6 hex digits */
-var PC_KEYS=['sk','hr','hc','ht','tc','tp','c1','bt','c2','c3','gl','bd','bp','sc','ac','su','ey','mo','ec','bw','bl','fr','bb'];
+var PC_KEYS=['sk','hr','hc','ht','tc','tp','c1','bt','c2','c3','gl','bd','bp','sc','ac','su','ey','mo','ec','bw','bl','fr','bb','fa'];
 function pcEnc(c){ return 'c1.'+PC_KEYS.map(function(k){ var v=c[k]; return typeof v==='number'&&/^(sk|hc|tc|c1|c2|c3|ac|ec)$/.test(k)?('000000'+v.toString(16)).slice(-6):(v==null?'':String(v)); }).join('.'); }
 function pcDec(s,pg){
   if(typeof s!=='string'||s.indexOf('c1.')!==0) return null;
@@ -925,7 +925,7 @@ function pcDec(s,pg){
   PC_KEYS.forEach(function(k,i){ var v=a[i]; if(v==null) return;
     if(/^(sk|hc|tc|c1|c2|c3|ac|ec)$/.test(k)){ if(/^[0-9a-f]{6}$/i.test(v)) c[k]=parseInt(v,16); }
     else if(ok[k]){ if(ok[k].some(function(o){ return o[0]===v; })) c[k]=v; }
-    else c[k]=v==='1'?1:k==='bb'&&v==='2'?2:0; });
+    else if(k==='fa') c[k]=Math.max(-5,Math.min(5,parseInt(v,10)||0)); else c[k]=v==='1'?1:k==='bb'&&v==='2'?2:0; });
   return c;
 }
 /* the parts a person falls into, by where a piece sits on the standard body: head, up (chest), low (hips, skirt, tail), th/sh/ft + side, arm/fore + side */
@@ -950,6 +950,23 @@ function qBody(f,ht,h0,h1,r0,r1,H){
     var w=new THREE.Group(); w.scale.set(s[0],s[1],s[2]); w.position.set(b[0]-a[0]*s[0],b[1]-a[1]*s[1],b[2]-a[2]*s[2]); w.userData.part=p; w.add(o); personG.add(w); });
 }
 /* the third build (Q 版立體): one sculpted body with a skeleton (hero.js). body parts take the colours of the clothes, the head is separate so hats and other hair fit */
+/* build from thin (-5) to stout (5): how much wider (x) and deeper (z) each part gets, how far shoulders (sx) and legs (hx) move out */
+function fatOf(fa,q){ var w=(fa||0)/5,t=w<0?.62:1; return {w:w,x:1+(q===2?.42:.34)*w*t,z:1+(q===2?.52:.46)*w*t,th:1+.3*w*t,sh:1+.2*w*t,arm:1+.28*w*t,fore:1+.2*w*t,ft:1+(q===1?.2*t:.06)*w,head:1+.06*w,sx:(q===2?.06:q?.066:.06)*w*t,hx:(w>0?.022:.008)*w,by:q?.735:1.06}; }
+/* the belly: a stout body bulges forward around the waist */
+function fatBelly(F,y){ var d=(y-F.by)/(F.by*.17); return F.w>0?F.w*Math.exp(-d*d):0; }
+function fatBody(fa,f,q){
+  var F=fatOf(fa,q),J=jointsOf(f,q),tmp=new THREE.Group(); personG.children.slice().forEach(function(o){
+    if(o.userData.hero){ /* one skin: every vertex mixes the change of the parts that move it */
+      var g=o.geometry,p=g.attributes.position,b=g.attributes.skinIndex,s=g.attributes.skinWeight,i,j; for(i=0;i<p.count;i++){ var x=p.getX(i),y=p.getY(i),z=p.getZ(i),X=0,Z=0,k=x<0?-1:1,top=1-Math.max(0,Math.min(1,(y-.93)/.1)),be=1+.12*fatBelly(F,y); for(j=0;j<4;j++){ var w=s.array[i*4+j]/255,n=b.array[i*4+j],a,c; if(!w) continue;
+          if(n<2){ X+=w*x*(1+(F.x-1)*top)*be; Z+=w*z*(1+(F.z-1)*top)*(z>0?be*be*be:be); } else if(n<8){ a=k*J.hx; c=n<4?F.th:n<6?F.sh:F.ft; X+=w*(a+k*F.hx+(x-a)*c); Z+=w*z*c; }
+          else{ var v=Math.max(0,Math.min(1,(J.sy-y)/-J.ey)); a=k*(J.sx+J.ex*v); var e=n<10?J.ez*v:J.ez+(J.sy+J.ey-y)*.36; c=n<10?F.arm:y<.66?1+(F.fore-1)*.4:F.fore; X+=w*(a+k*F.sx+(x-a)*c); Z+=w*(e+(z-e)*c); } }
+        p.setX(i,X); p.setZ(i,Z); } g.computeVertexNormals(); return; }
+    personG.remove(o); tmp.add(o); tmp.updateMatrixWorld(true); var bx=new THREE.Box3().setFromObject(o),cx=(bx.min.x+bx.max.x)/2,cy=(bx.min.y+bx.max.y)/2,cz=(bx.min.z+bx.max.z)/2,pt=o.userData.part||partOf(o),n2=pt.replace(/\d$/,''),k2=/1$/.test(pt)?-1:1,G=new THREE.Group(),ax=0,az=0,dx=0,dz=0,sx=1,sz=1; tmp.remove(o);
+    if(n2==='head') sx=F.head; else if(n2==='up'||n2==='low'){ sx=F.x; sz=F.z; var small=bx.max.x-bx.min.x<.3*(q?1.2:1),fb=fatBelly(F,cy),R=(q===2?.115:q?.155:.118)*F.z; if(small&&cz>.03){ az=cz; sz=1; dz=cz*(F.z-1)+fb*R*.44; if(q!==2) dz=cz*(F.z-1)+fb*(q?.12:.085); } else if(cz<-.05&&small){ az=cz; sz=1; dz=cz*(F.z-1); } }
+    else if(n2==='th'||n2==='sh'||n2==='ft'){ ax=k2*J.hx; dx=k2*F.hx; sx=sz=F[n2]; } else{ ax=cx; az=cz; dx=k2*F.sx; sx=sz=cy<J.sy+J.ey-.2?1+(F.fore-1)*.4:F[n2]; }
+    G.scale.set(sx,1,sz); G.position.set(ax-ax*sx+dx,0,az-az*sz+dz); G.userData.part=pt; G.add(o); personG.add(G); });
+  if(q!==2&&F.w>0){ /* belly of the simple builds: a ball in the colour of the top */ var m=personG.userData.jk,r=(q?.2:.165)*(1+.2*F.w),bl=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),m); bl.castShadow=true; bl.position.set(0,F.by,.02+.05*F.w); bl.scale.set((q?1.02:1)*(1+.24*F.w),1.12,.56+.26*F.w); bl.userData.part='up'; personG.add(bl); }
+}
 function heroGeo(d){ function B(q){ var a=atob(q),n=a.length,u=new Uint8Array(n),i; for(i=0;i<n;i++) u[i]=a.charCodeAt(i); return u.buffer; } var g=new THREE.BufferGeometry(),v=new Int16Array(B(d.v)),n=new Int8Array(B(d.n)),p=new Float32Array(v.length),m=new Float32Array(v.length),i;
   for(i=0;i<v.length;i++){ p[i]=v[i]/16000; m[i]=n[i]/127; } g.setAttribute('position',new THREE.BufferAttribute(p,3)); g.setAttribute('normal',new THREE.BufferAttribute(m,3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(B(d.i)),1));
   var w=new Float32Array(p.length/3*2); if(d.uv){ var q=new Uint16Array(B(d.uv)); for(i=0;i<w.length;i++) w[i]=q[i]/65535; } else for(i=0;i<w.length/2;i++){ w[i*2]=p[i*3]*2.4+.5; w[i*2+1]=p[i*3+1]*2.4; } g.setAttribute('uv',new THREE.BufferAttribute(w,2));
@@ -1161,7 +1178,7 @@ function buildPerson(){
     var coal=M(0x1c1c1c); [1.28,1.16,1.04].forEach(function(y){ ball(.02,coal,0,y,fz+.005); });
     var nose=add(new THREE.Mesh(new THREE.ConeGeometry(.018,.09,10),M(0xe8792b))); nose.position.set(0,HB?1.525:1.585,.135); nose.rotation.x=Math.PI/2;
   }
-  personG.userData.q=HB?2:C.bb?1:0; if(C.bb) qBody(f,ht,qh0,qh1,qr0,qr1,HB);
+  personG.userData.q=HB?2:C.bb?1:0; if(C.bb) qBody(f,ht,qh0,qh1,qr0,qr1,HB); personG.userData.fa=C.fa||0; if(C.fa){ personG.userData.jk=jk; fatBody(C.fa,f,personG.userData.q); }
   personG.scale.setScalar(S.ph/170);
 }
 

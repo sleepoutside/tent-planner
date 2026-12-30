@@ -574,7 +574,7 @@ var rig=null;
 /* joints: hips, knees, ankles, waist (chest), neck (head), shoulders and elbows. A pivot whose content keeps its body coordinates has an inner group shifted back. */
 function splitRig(G0,f){
   var SC=G0.scale.x; G0.scale.setScalar(1); G0.position.set(0,0,0); G0.rotation.set(0,0,0); G0.updateMatrixWorld(true);
-  var J=jointsOf(f,G0.userData.q),V=function(x,y,z){ return new THREE.Vector3(x,y,z); },G=function(x,y,z){ var g=new THREE.Group(); if(x!=null) g.position.set(x,y,z); return g; },body=G();
+  var J=jointsOf(f,G0.userData.q),F=fatOf(G0.userData.fa,G0.userData.q); J.sx+=F.sx; J.hx+=F.hx; var V=function(x,y,z){ return new THREE.Vector3(x,y,z); },G=function(x,y,z){ var g=new THREE.Group(); if(x!=null) g.position.set(x,y,z); return g; },body=G();
   var th=[G(J.hx,J.hip,0),G(-J.hx,J.hip,0)],sh=[G(0,-J.kn,0),G(0,-J.kn,0)],ft=[G(0,-J.an,0),G(0,-J.an,0)],arms=[G(J.sx,J.sy,0),G(-J.sx,J.sy,0)],fa=[G(J.ex,J.ey,J.ez),G(-J.ex,J.ey,J.ez)];
   var chest=G(0,J.ch,0),up=G(0,-J.ch,0),head=G(0,J.nk,0),hd=G(0,-J.nk,0),hl=hd; chest.add(up); head.add(hd); up.add(head,arms[0],arms[1]);
   if(J.q){ hl=G(0,1.12-1.4775*2.2,0); hl.scale.set(2.3,2.2,2.25); hd.add(hl); }  /* things worn on the head are given in the measures of the standard body */
