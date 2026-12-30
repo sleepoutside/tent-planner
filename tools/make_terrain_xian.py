@@ -103,6 +103,6 @@ for it in range(3000):
     if m<.002: break
 print('iters',it,'range',H.min(),H.max())
 kind=[]
-for t_ in T: c=Point(*v[t_].mean(0)); kind.append(1 if road.contains(c) else 2 if yard.contains(c) else 0)
+for t_ in T: c=Point(*v[t_].mean(0)); kind.append((3 if cl[1][0].distance(c)<min(L.distance(c) for n,(L,_,_) in enumerate(cl) if n!=1) else 1) if road.contains(c) else 2 if yard.contains(c) else 0)
 D=dict(id='xian',v=[int(round(c*20)) for n in range(len(v)) for c in (v[n][0],v[n][1],H[n])],t=[int(c) for t_ in T for c in t_],r=kind,h=HH,p={k:[[round(a,2),round(b,2)] for a,b in P[k].exterior.coords[:-1]] for k in P})
-open('terrain_xian.js','w').write('/* Terrain of 幸福的仙園, made by tools/make_terrain_xian.py: like terrain.js, r = 1 road or path, 2 yard; height 0 = the pitches (737.5 m) */\n(window.YTERS=window.YTERS||{}).xian='+json.dumps(D,separators=(',',':'))+';\n')
+open('terrain_xian.js','w').write('/* Terrain of 幸福的仙園, made by tools/make_terrain_xian.py: like terrain.js, r = 1 road or path, 2 yard, 3 mown grass ramp (roads[1]); height 0 = the pitches (737.5 m) */\n(window.YTERS=window.YTERS||{}).xian='+json.dumps(D,separators=(',',':'))+';\n')
