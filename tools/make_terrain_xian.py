@@ -20,7 +20,7 @@ def loop(P,n=6):
         for t in np.arange(n)/n: r.append(tuple(.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t**3)))
     return r
 # heights along roads[] and pth[], one per point
-RH=[[5,5,4.8,4.3,3.7,3.9,6,8.1,9.2,10.4,12.2,14,15.2],[0,0,-.1,0,.65,1.5,2,2.2],[10.9,9.6,8.7,8.3],[3.75,3,2.35,2.3]]
+RH=[[5,5,4.8,4.3,3.7,3.9,6,8.1,9.2,10.4,12.2,14,15.2],[0,.2,.75,1.4,2,2.2],[10.9,9.6,8.7,8.3],[3.75,3,2.35,2.3]]
 PH=[[3.7,2.9,1.7,.5,0]]
 assert [len(r) for r in z['roads']]==[len(r) for r in RH] and [len(r) for r in z['pth']]==[len(r) for r in PH],([len(r) for r in z['roads']],[len(r) for r in z['pth']])
 cl=[(LineString(curve(r)),r,h) for r,h in zip(z['roads']+z['pth'],RH+PH)]; cl=[(L,[L.project(Point(p)) for p in r],h) for L,r,h in cl]
@@ -31,7 +31,7 @@ def lineh(x,y):
         if d<b+1: w=1/(d+.05)**2; W+=w; H+=w*np.interp(L.project(p),at,h)
     return H/W
 # yard: known spots (picture pixels, height)
-YP=[(568,200,4.5),(604,214,4.5),(610,245,4),(600,258,3.7),(545,180,4.4),(500,176,4.2),(452,186,3.5),(414,204,2.9),(400,240,2.3),(372,256,1.8),(432,221,2.4),(430,266,2.1),(480,260,2.7),(520,252,3.1),(560,262,3.4),(520,215,3.8)]
+YP=[(568,200,4.5),(604,214,4.5),(580,258,3.62),(610,245,4),(600,258,3.62),(545,180,4.4),(500,176,4.2),(452,186,3.5),(414,204,2.9),(400,240,2.3),(372,256,1.8),(432,221,2.4),(430,266,2.1),(480,260,2.7),(520,252,3.1),(560,262,3.6),(520,215,3.8)]
 yp=[(g(x,y),h) for x,y,h in YP]
 def yardh(x,y): w=[(1/((x-p[0])**2+(y-p[1])**2+.4)**1.6,h) for p,h in yp]; return sum(a*b for a,b in w)/sum(a for a,_ in w)
 # elevation data around the site, relative to 742 m, rows north to south (n=80..-60), columns e=-100..60
@@ -42,9 +42,11 @@ def edgeh(x,y): # scene -> east/north of the map pin; the picture has south on t
 def padr(a): return ((abs(math.sin(a))/(z['L']/2+9))**4+(abs(math.cos(a))/(z['W']/2+9))**4)**-.25
 outer=Polygon([(math.sin(a)*padr(a),-math.cos(a)*padr(a)) for a in np.arange(96)/96*2*math.pi])
 P={'xian':Polygon(z['out']).buffer(.3)}; HH={'xian':0}
-for n,(q,h) in enumerate([(b,dict(zip(['營主房','孝親房','涼亭'],[8.2,4.9,2.3])).get(b['n'])) for b in z['bld']]):
+for n,(q,h) in enumerate([(b,dict(zip(['營主房','孝親房'],[8.2,4.9])).get(b['n'])) for b in z['bld']]):
     if h is not None: P['b%d'%n]=rect(q['c'],q['s'],q['r']).buffer(.35); HH['b%d'%n]=h
 P['wc']=rect(z['wc'],z['wcS'],z['wcR']).buffer(.5); HH['wc']=4.5
+# the shelter stands on stilts, level with the yard: its floor (with a strip that reaches the yard) is walked on, the ground runs on below it
+DK=next(b for b in z['bld'] if b['n']=='涼亭'); DH=3.62; dx,dz=DK['s'][0]/2-.1,DK['s'][1]/2-.1; deck=Polygon([(DK['c'][0]-dx,DK['c'][1]-dz-1.9),(DK['c'][0]+dx,DK['c'][1]-dz-1.9),(DK['c'][0]+dx,DK['c'][1]+dz),(DK['c'][0]-dx,DK['c'][1]+dz)])
 ks=list(P)
 for a in ks:
     for b in ks:
@@ -101,8 +103,11 @@ for it in range(3000):
     for n in free:
         N=list(nb[n]); w=[1/math.hypot(*(v[n]-v[j])) for j in N]; h=sum(a*H[j] for a,j in zip(w,N))/sum(w); m=max(m,abs(h-H[n])); H[n]=h
     if m<.002: break
+for n in range(len(v)):
+    if deck.buffer(.05).contains(Point(v[n])): H[n]=min(H[n],DH-.22)
 print('iters',it,'range',H.min(),H.max())
 kind=[]
 for t_ in T: c=Point(*v[t_].mean(0)); kind.append((3 if cl[1][0].distance(c)<min(L.distance(c) for n,(L,_,_) in enumerate(cl) if n!=1) else 1) if road.contains(c) else 2 if yard.contains(c) else 0)
+P['deck']=deck; HH['deck']=DH
 D=dict(id='xian',v=[int(round(c*20)) for n in range(len(v)) for c in (v[n][0],v[n][1],H[n])],t=[int(c) for t_ in T for c in t_],r=kind,h=HH,p={k:[[round(a,2),round(b,2)] for a,b in P[k].exterior.coords[:-1]] for k in P})
 open('terrain_xian.js','w').write('/* Terrain of 幸福的仙園, made by tools/make_terrain_xian.py: like terrain.js, r = 1 road or path, 2 yard, 3 mown grass ramp (roads[1]); height 0 = the pitches (737.5 m) */\n(window.YTERS=window.YTERS||{}).xian='+json.dumps(D,separators=(',',':'))+';\n')
