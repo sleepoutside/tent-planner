@@ -525,6 +525,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="look.js"></script>
 <script src="terrain.js"></script>
+<script src="vista.js"></script>
 <script data-goatcounter="https://tent-planner.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>
 (function(){
@@ -740,6 +741,7 @@ function std(col,o){ var e=earth(col),p={color:e,roughness:1}; if(o) for(var k i
 var ENVS=[{id:'meadow',name:'草地'},{id:'forest',name:'森林'},{id:'river',name:'河邊'},{id:'beach',name:'海邊'},{id:'mountain',name:'高山'}];
 var WX={
   sunny:{name:'晴天',sky:['#9fbccb','#d9ddd2','#ece1c9'],fog:[0xe4dccb,55,230],hemi:.85,hemiCol:0xfff1dc,sun:.95,sunCol:0xffe9cc,pos:[9,14,6],shadow:true,clouds:6,cloudCol:0xffffff,ground:0xffffff},
+  sea:{name:'雲海',sky:['#9fbccb','#d9ddd2','#ece1c9'],fog:[0xe4dccb,55,230],hemi:.88,hemiCol:0xfff1dc,sun:.9,sunCol:0xffe2bd,pos:[13,10,6],shadow:true,clouds:6,cloudCol:0xffffff,ground:0xffffff},
   cloudy:{name:'多雲',sky:['#a3b3bb','#d6d8d0','#e6e1d3'],fog:[0xdedad0,50,210],hemi:.92,hemiCol:0xffffff,sun:.45,sunCol:0xffffff,pos:[9,14,6],shadow:true,clouds:22,cloudCol:0xe9edf0,ground:0xeeeeee},
   snow:{name:'雪天',sky:['#aeb8c2','#d9dee2','#eef0f0'],fog:[0xe3e7ea,30,140],hemi:.95,hemiCol:0xffffff,sun:.35,sunCol:0xf2f6ff,pos:[9,14,6],shadow:true,clouds:0,ground:0xffffff,snow:true},
   rain:{name:'雨天',sky:['#6f7c87','#98a3aa','#b4bcbf'],fog:[0xa9b3b8,22,110],hemi:.78,hemiCol:0xe6edf2,sun:.15,sunCol:0xdfe8f0,pos:[4,16,3],shadow:false,clouds:0,ground:0xb4bdb8,rain:true},
@@ -851,6 +853,7 @@ function applyWeather(){
     rainG.add(new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xdbe8f0,transparent:true,opacity:.5})));
   }
   anim=!!w.rain||!!w.snow||waterTex.length>0; redraw();
+  vistaSet();
 }
 function tick(dt){
   var i;
@@ -2406,7 +2409,7 @@ function copyShare(){
   else manual();
 }
 function saveShot(){
-  camera.clearViewOffset(); applyCam(); fitLabels(); renderer.render(scene,camera);
+  camera.clearViewOffset(); applyCam(); fitLabels(); drawAll();
   var gl=renderer.domElement,c2=document.createElement('canvas'),k=gl.width/900,bar=Math.round(64*k); c2.width=gl.width; c2.height=gl.height;
   var g=c2.getContext('2d'); g.drawImage(gl,0,0); resize();
   g.fillStyle='rgba(248,241,227,.93)'; g.fillRect(0,c2.height-bar,c2.width,bar);
@@ -2652,6 +2655,22 @@ function updateFit(){
 
 /* ---------- camera ---------- */
 var cam={az:0.78,el:0.44,r:14,target:new THREE.Vector3(0,0.9,0)};
+/* 全區: the real mountains around the campsite (vista.js), in a scene of their own behind this one */
+var VIS=null,VSKY={sea:[0x4a86c8,0xdfe7ec,19000],sunny:[0x4a86c8,0xd6e4ec,21000],cloudy:[0x8299a8,0xd9dfe0,11000],snow:[0x9fb0bd,0xe6eaed,7000],rain:[0x6b7a86,0xaab4b9,5000],fog:[0xc3ccd0,0xdfe4e3,620],dusk:[0x4a5f96,0xf0b487,15000],night:[0x0a1024,0x1b2744,12000]};
+function vistaOn(){ return !!(terOn()&&window.YVISTA&&YVISTA.build); }
+function vistaSet(){
+  var on=vistaOn(); worldG.visible=skyG.visible=!on; if(!on&&S.wx==='sea') S.wx='sunny'; if(vistaSet.on!==on){ vistaSet.on=on; renderEnvUI(); } if(!on) return;
+  if(!VIS){ var D=YVISTA.data(),R=function(r){ return D.az.map(function(a){ var t=a*Math.PI/180; return [Math.sin(t)*r,-.34,-Math.cos(t)*r,r]; }); }; VIS=YVISTA.build({c:YVISTA.o,flip:1,base:0,rows:[R(4),R(100),R(176)],min:229,air:true}); }
+  var sea=S.wx==='sea'?1:0; VIS.cloud.visible=!!sea; VIS.u.sea.value=sea; VIS.u.cl.value.setHex(0xffffff);
+  var q=VSKY[S.wx]||VSKY.sunny,w=WX[S.wx]||WX.sunny,U=VIS.u,N=w.night?1:0; U.top.value.setHex(q[0]); U.hz.value.setHex(q[1]); U.L.value=q[2]; U.sun.value.copy(sun.position); U.wh.value=w.snow?1:0;
+  U.sunC.value.setHex(w.sunCol).multiplyScalar(w.sun*(N?.3:1)); U.amb.value.setHex(w.hemiCol).multiplyScalar(w.hemi*.62); U.glow.value.setHex(S.wx==='dusk'?0xff9a4a:0).multiplyScalar(.5); U.nr.value.set(.325,.355,.15,1); VIS.lights.material.opacity=N*.95;
+  scene.fog.color.copy(U.hz.value); if(S.wx!=='fog'){ scene.fog.near=600; scene.fog.far=2600; } else{ scene.fog.near=20; scene.fog.far=760; }
+}
+function drawAll(){
+  if(!VIS||!vistaOn()){ renderer.render(scene,camera); return; }
+  var c=VIS.cam,b=scene.background; c.fov=camera.fov; c.aspect=camera.aspect; c.view=camera.view; c.updateProjectionMatrix(); c.position.copy(camera.position); c.quaternion.copy(camera.quaternion); VIS.dome.position.copy(c.position);
+  renderer.autoClear=true; renderer.render(VIS.sc,c); scene.background=null; renderer.autoClear=false; renderer.clearDepth(); renderer.render(scene,camera); scene.background=b; renderer.autoClear=true;
+}
 function fitCam(){ cam.target.set(0,.9,0); if(cam.zn&&!zoneOn()){ cam.zn=false; cam.az=.78; cam.el=.44; } if(zoneOn()){ cam.zn=true; var pt=camera.aspect<.9; cam.az=pt?.05:.12; cam.el=pt?1.05:.95; if(terOn()) cam.target.y=12; if(S.zone.parts) cam.r=(pt?150*S.zone.L/62:Math.max(98,130/camera.aspect)*S.zone.W/64); else{ var bo=zoneGeo().out,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; bo.forEach(function(q){ x0=Math.min(x0,q[0]); x1=Math.max(x1,q[0]); z0=Math.min(z0,q[1]); z1=Math.max(z1,q[1]); });
     if(S.zone.hill) x1=Math.max(x1,S.zone.hill.top[2]+S.zone.hill.w[1]); cam.target.set((x0+x1)/2,.9,(z0+z1)/2); cam.r=Math.max(78,1.62*(z1-z0),(pt?1.45:1.7)*(x1-x0)/camera.aspect); }; return; } cam.r=(camera.aspect<.75?1.5:1)*Math.max(9,Math.max(S.sL,S.sW,S.tent.L/100,S.tarp?S.tarp.L/100+2:0)*1.9+3); }
 function applyCam(){
@@ -2829,7 +2848,7 @@ function renderEnvUI(){
   var a=$('envs'),b=$('wxs'); a.textContent=''; b.textContent='';
   ENVS.forEach(function(e){ var x=document.createElement('button'); x.type='button'; x.textContent=e.name; x.setAttribute('aria-pressed',String(S.env===e.id));
     x.addEventListener('click',function(){ S.env=e.id; renderEnvUI(); buildEnv(); updateFit(); }); a.appendChild(x); });
-  Object.keys(WX).forEach(function(k){ var x=document.createElement('button'); x.type='button'; x.textContent=WX[k].name; x.setAttribute('aria-pressed',String(S.wx===k));
+  Object.keys(WX).forEach(function(k){ if(k==='sea'&&!vistaOn()) return; var x=document.createElement('button'); x.type='button'; x.textContent=WX[k].name; x.setAttribute('aria-pressed',String(S.wx===k));
     x.addEventListener('click',function(){ S.wx=k; renderEnvUI(); buildEnv(); buildTent(); buildProp('lamp'); buildProp('fire'); if(isArea()){ areaBuildAll('lamp'); areaBuildAll('fire'); } updateFit(); }); b.appendChild(x); });
 }
 function siteChanged(){ renderSiteUI(); buildSite(); placeTent(); placeTent2(); placeTarp(); placePerson(); placePet(); placeProps(); buildLabels(); updateFit(); }
@@ -2959,7 +2978,7 @@ loadChar(); syncPo(); buildPerson(); initMatUI(); initTent2UI(); initPropsUI(); 
 resize(); fitCam(); updateFit(); applyTypeHash(); checkShareHash();
 (function(){ var seen=false; try{ seen=!!localStorage.getItem(GKEY); }catch(e){} if(!seen&&!location.hash) setTimeout(function(){ guide(0); },600); })();
 var lastT=0;
-(function loop(t){ if(anim){ tick(Math.min(.05,((t||0)-lastT)/1000)); dirty=true; } lastT=t||0; if(dirty){ dirty=false; applyCam(); fitLabels(); renderer.render(scene,camera); ctxPlace(); var vt=cam.el<1.4?'俯視':'斜視',vb=$('bView'); if(vb.textContent!==vt) vb.textContent=vt; } requestAnimationFrame(loop); })();
+(function loop(t){ if(anim){ tick(Math.min(.05,((t||0)-lastT)/1000)); dirty=true; } lastT=t||0; if(dirty){ dirty=false; applyCam(); fitLabels(); drawAll(); ctxPlace(); var vt=cam.el<1.4?'俯視':'斜視',vb=$('bView'); if(vb.textContent!==vt) vb.textContent=vt; } requestAnimationFrame(loop); })();
 })();
 </script>
 <script>

@@ -2168,7 +2168,7 @@ function weatherStep(dt){
     LEAFM.forEach(function(m){ m.color.copy(m.userData.leaf).lerp(WHITE,sc*.8); });
     SNOWM.forEach(function(m){ m.color.copy(m.userData.base).lerp(WHITE,bare?.85:sc*.3); }); }
 }
-function setWeather(id,quiet){ if(!WXP[id]) id='sunny'; WXM=id; var n=WXL.filter(function(x){ return x[0]===id; })[0]; $('bWx').textContent='天氣：'+n[1]; if(!quiet) toast('天氣：'+n[1],1.4); }
+function setWeather(id,quiet){ if(!WXP[id]||!WXL.some(function(x){ return x[0]===id; })) id='sunny'; WXM=id; var n=WXL.filter(function(x){ return x[0]===id; })[0]; $('bWx').textContent='天氣：'+n[1]; if(!quiet) toast('天氣：'+n[1],1.4); }
 $('bWx').addEventListener('click',function(){ var i=WXL.map(function(x){ return x[0]; }).indexOf(WXM); setWeather(WXL[(i+1)%WXL.length][0]); this.blur(); });
 
 /* surroundings: the east edge is a creek, a wider river or a beach; forest and mountains add scenery around the camp */
@@ -2213,52 +2213,18 @@ function envStep(dt){
 /* ---------- the view: real ridgelines from elevation data (vista.js), sky, sea of clouds and the lights of the plain ----------
    Drawn first, in its own scene with a far camera; the campsite goes on top of it. One unit is one metre, as everywhere. */
 var VIS=null,VISH={'yishi-a':30.5,'yishi-b':24.5,'yishi-c':20,'yishi-d':7.5,'yishi-y1':10,'yishi-y2':6.5,'yishi-y3':3,'yishi-yL':12};
-function vistaData(){
-  var D=YVISTA,b=atob(D.d),A=[],a=0,Q=[],k=0,i,j; while(a<360){ A.push(a); a+=a>=264&&a<336?1:2; }
-  var st=D.r.map(function(r){ return Math.max(1,Math.round(r*.0013)); });
-  for(i=0;i<D.r.length;i++){ var q=[],P0=Q[i-1],f=i?st[i-1]/st[i]:1; for(j=0;j<A.length;j++){ var L=j?q[j-1]:0,U=i?Math.round(P0[j]*f):0,W0=i&&j?Math.round(P0[j-1]*f):0,p=!i?L:!j?U:Math.max(Math.min(L,U),Math.min(Math.max(L,U),L+U-W0)),v=b.charCodeAt(k++); q.push(p+(v>127?v-256:v)); } Q.push(q); }
-  return {az:A,r:D.r,h:Q.map(function(q,i){ return q.map(function(v){ return v*st[i]; }); })};
-}
 function buildVista(R0){
-  if(!window.YVISTA||!/^yishi/.test(ZN.id)) return; var all=!!ZN.parts,base=all?(TO?0:12):VISH[ZN.id]||12,q=null,D=vistaData(),NA=D.az.length,o=YVISTA.o,i,j,k;
+  if(!window.YVISTA||!/^yishi/.test(ZN.id)) return; var all=!!ZN.parts,base=all?(TO?0:12):VISH[ZN.id]||12,q=null,D=YVISTA.data(),NA=D.az.length,o=YVISTA.o,i,j,k;
   if(!all) zoneBy('yishi-all').parts.forEach(function(v){ if(v.id===ZN.id) q=v; });
   function loc(x,z){ return q?toPart(q,x,z):[x,z]; }
-  var c=loc(o[0],o[1]),flip=q&&q.t?-1:1,off=Math.hypot(c[0],c[1]),rows=[],r0=[],rad=[];
+  var c=loc(o[0],o[1]),flip=q&&q.t?-1:1,off=Math.hypot(c[0],c[1]),r0=[],rad=[];
   /* a single zone: on the side of the view the ground ends a little past the lawn and falls away, as it does there */
   for(j=0;j<NA;j++){ var t=D.az[j]*Math.PI/180,e=Math.sin(t)*flip,n=-Math.cos(t)*flip,R1=R0; if(!all){ var w=Math.min(smooth((D.az[j]-240)/16),smooth((348-D.az[j])/16)); if(w>0){ var ed=12; for(k=4;k<R0;k+=2){ var ex=e*k,ez=n*k; if(lawnAt(ex,ez)||polyNear(ex,ez,ROADS,3)||HP&&hT(ex,ez)<1.15||PARTS.some(function(u){ return hypRect(ex,ez,u.wc)<3||u.sh&&hypRect(ex,ez,u.sh)<3; })) ed=k; } R1=mixN(R0,Math.min(R0,ed+7),w); } } rad.push(R1); r0.push([e*R1,-.05,n*R1,R1]); }
   if(!all){ var gp=[0,0,0],gn=[0,0,1],gt=[.5,.5],gi=[],gw=200*GROUNDO.scale.x; for(j=0;j<NA;j++){ gp.push(r0[j][0],-r0[j][2],0); gn.push(0,0,1); gt.push(r0[j][0]/gw+.5,-r0[j][2]/gw+.5); gi.push(0,1+(flip>0?(j+1)%NA:(j+1)%NA),1+j); }
     var gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3)); gg.setAttribute('normal',new THREE.Float32BufferAttribute(gn,3)); gg.setAttribute('uv',new THREE.Float32BufferAttribute(gt,2)); gg.setIndex(gi); GROUNDO.geometry.dispose(); GROUNDO.geometry=gg; GROUNDO.scale.set(1,1,1); }
-  rows.push(r0);
-  D.r.forEach(function(r,i){ if(r<R0+off+12) return; rows.push(D.h[i].map(function(h,j){ var t=D.az[j]*Math.PI/180; return [c[0]+Math.sin(t)*r*flip,h-base,c[1]-Math.cos(t)*r*flip,r]; })); });
-  /* triangles hidden behind nearer ground for every eye height in the campsite are left out */
-  var P1=[],N1=[],K=[],rn=rnd(77),mx=[],lo=-3,hi=34-(all?0:base),A=new THREE.Vector3(),B=new THREE.Vector3(),C0=new THREE.Vector3(),keep=rows.map(function(){ return []; });
-  for(j=0;j<NA;j++){ var b1=-9,b2=-9; for(i=0;i<rows.length;i++){ var v=rows[i][j],g1=(v[1]-lo)/v[3],g2=(v[1]-hi)/v[3]; keep[i][j]=i<3||g1>b1-.008||g2>b2-.008; b1=Math.max(b1,g1); b2=Math.max(b2,g2); } }
-  function tri(a,b,c){ A.set(a[0],a[1],a[2]); B.set(b[0],b[1],b[2]).sub(A); C0.set(c[0],c[1],c[2]).sub(A); B.cross(C0).normalize(); if(B.y<0) B.negate(); var s=rn(); [a,b,c].forEach(function(p){ P1.push(p[0],p[1],p[2]); N1.push(B.x,B.y,B.z); K.push(s); }); }
-  for(i=0;i+1<rows.length;i++) for(j=0;j<NA;j++){ k=(j+1)%NA; if(!(keep[i][j]||keep[i+1][j]||keep[i][k]||keep[i+1][k])) continue; var a=rows[i][j],b=rows[i][k],d=rows[i+1][j],e2=rows[i+1][k]; if((i+j)%2){ tri(a,b,d); tri(b,e2,d); } else { tri(a,b,e2); tri(a,e2,d); } }
-  var G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(P1,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(N1,3)); G.setAttribute('sd',new THREE.Float32BufferAttribute(K,1));
-  var U={sun:{value:new THREE.Vector3(0,1,0)},sunC:{value:new THREE.Color()},amb:{value:new THREE.Color()},hz:{value:new THREE.Color()},top:{value:new THREE.Color()},glow:{value:new THREE.Color()},L:{value:16000},t:{value:0},sea:{value:0},cl:{value:new THREE.Color()},wh:{value:0}};
-  var SC=new THREE.Scene(),cm=new THREE.PerspectiveCamera(50,1,10,70000);
-  function mk(geo,vs,fs,ord,extra){ var p={uniforms:U,vertexShader:vs,fragmentShader:'precision highp float;\n'+fs,transparent:true,depthWrite:ord===2,side:THREE.DoubleSide}; for(var x in extra||{}) p[x]=extra[x]; var m=new THREE.Mesh(geo,new THREE.ShaderMaterial(p)); m.renderOrder=ord; m.frustumCulled=false; SC.add(m); return m; }
-  var dome=mk(new THREE.SphereGeometry(50000,24,16),'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    'uniform vec3 hz,top,glow,sun; varying vec3 d; void main(){ vec3 n=normalize(d); float h=max(0.,n.y); vec3 c=mix(hz,top,1.-exp(-h*3.2)); float s=max(0.,dot(normalize(vec3(n.x,n.y*1.6,n.z)),normalize(vec3(sun.x,.06,sun.z)))); c+=glow*pow(s,5.)*exp(-h*2.6); gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n }',-1,{depthTest:false});
-  mk(G,'attribute float sd; varying vec3 n,w; varying float s,dist; void main(){ n=normal; w=position; s=sd; vec4 m=modelViewMatrix*vec4(position,1.); dist=length(m.xyz); gl_Position=projectionMatrix*m; }',
-    'uniform vec3 sun,sunC,amb,hz,cl; uniform float L,wh,sea; varying vec3 n,w; varying float s,dist; void main(){ vec3 N=normalize(n); float up=N.y; vec3 g=mix(vec3(.055,.105,.045),vec3(.10,.155,.06),s); g=mix(g,vec3(.19,.15,.10),smoothstep(.72,.5,up)*.8); g=mix(g,vec3(.15,.19,.12),smoothstep(200.,-500.,w.y)*.35); g=mix(g,vec3(.85,.88,.9),wh*.7); float d=max(0.,dot(N,normalize(sun))); vec3 c=g*(amb+sunC*d*1.25); float f=1.-exp(-dist/L); f=min(f,mix(1.,.93,smoothstep(200.,3000.,L))); c=mix(c,hz,f); float m=sea*smoothstep(-95.,-150.,w.y)*.8; c=mix(c,cl,m); gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n }',2);
-  /* sea of clouds: its top lies at about 770 m */
-  var cg=new THREE.BufferGeometry(),cp=[],ci=[],CR=[150,260,400,600,850,1200,1600,2100,2800,3800,5200,7500,11000,17000,26000,42000],CA=72;
-  CR.forEach(function(r){ for(j=0;j<CA;j++){ var t=j/CA*TAU; cp.push(c[0]+Math.cos(t)*r,-140-base+(TO?0:0)-r*r/14.9e6,c[1]+Math.sin(t)*r); } });
-  for(i=0;i+1<CR.length;i++) for(j=0;j<CA;j++){ k=(j+1)%CA; ci.push(i*CA+j,i*CA+k,(i+1)*CA+j,i*CA+k,(i+1)*CA+k,(i+1)*CA+j); }
-  cg.setAttribute('position',new THREE.Float32BufferAttribute(cp,3)); cg.setIndex(ci);
-  var NO='float hs(vec2 p){ p=fract(p*vec2(.1031,.1130)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); } float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); } float fb(vec2 p){ return ns(p)*.5+ns(p*2.03+7.)*.27+ns(p*4.1+19.)*.15+ns(p*8.3+3.)*.08; } ';
-  var cloud=mk(cg,'uniform float t; varying vec3 w; varying float dist; '+NO+'void main(){ vec3 p=position; float a=fb(p.xz/520.+t*vec2(.012,.006)); p.y+=(a-.5)*105.; w=p; vec4 m=modelViewMatrix*vec4(p,1.); dist=length(m.xyz); gl_Position=projectionMatrix*m; }',
-    'uniform vec3 hz,cl,sun,amb; uniform float t,sea,L; varying vec3 w; varying float dist; '+NO+'void main(){ vec2 q=w.xz/520.+t*vec2(.012,.006); float a=fb(q),b=fb(q+normalize(sun.xz+vec2(.001))*.16),c2=fb(w.xz/150.+t*.02); float de=exp(-dist/3800.),a2=fb(w.xz/2600.+t*.01); float li=clamp(.62+((a-b)*3.2+(a-.5)*.9+(c2-.5)*.25)*de+(a2-.5)*.7,0.,1.); vec3 c=mix(mix(cl,hz,.35)*.72,cl,li); float f=1.-exp(-dist/(L*1.3)); c=mix(c,hz,f*.75); gl_FragColor=vec4(c,sea*smoothstep(.12,.36,a+c2*.12+smoothstep(600.,2500.,dist)*.2));\n#include <encodings_fragment>\n }',3);
-  /* towns on the plain to the west */
-  var lp=[],lc=[],rl=rnd(5); for(i=0;i<9000&&lp.length<2100;i++){ var az=200+rl()*160,t2=az*Math.PI/180,rr=9000+Math.pow(rl(),.7)*27000,bi=0; D.r.forEach(function(r,k){ if(r<=rr) bi=k; }); var ai=0; D.az.forEach(function(v,k){ if(v<=az) ai=k; }); var hh=D.h[bi][ai]; if(hh>-560+(-rr*rr/14.9e6)+0) continue; if(ns0(az*.35,rr/2600)<.52) continue;
-    lp.push(c[0]+Math.sin(t2)*rr*flip,hh-base+25,c[1]-Math.cos(t2)*rr*flip); var w=rl(),v2=.35+rl()*.65; lc.push(v2,v2*(w>.3?.55:.9),v2*(w>.3?.18:.75)); }
-  function ns0(x,y){ var a=Math.sin(x*12.9+Math.floor(y)*4.1)*.5+.5,b=Math.sin(x*3.1+y*2.3)*.5+.5; return a*.5+b*.5; }
-  var lg=new THREE.BufferGeometry(); lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3)); lg.setAttribute('color',new THREE.Float32BufferAttribute(lc,3));
-  var lights=new THREE.Points(lg,new THREE.PointsMaterial({size:1.7*Math.min(2,window.devicePixelRatio||1),sizeAttenuation:false,vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending})); lights.renderOrder=4; lights.frustumCulled=false; SC.add(lights);
-  if(STARS){ SC.add(STARS); STARS.renderOrder=0; STARS.material.depthTest=false; } if(MOON){ SC.add(MOON); MOON.renderOrder=0; MOON.material.depthTest=false; }
-  VIS={sc:SC,cam:cm,u:U,dome:dome,cloud:cloud,lights:lights,sea:0,flip:flip,over:function(x,z){ if(all) return false; var a=(Math.atan2(x*flip,-z*flip)*180/Math.PI+360)%360,k=0; D.az.forEach(function(v,i){ if(v<=a) k=i; }); return Math.hypot(x,z)>rad[k]-2; },tris:P1.length/9};
+  VIS=YVISTA.build({c:c,flip:flip,base:base,rows:[r0],min:R0+off+12});
+  if(STARS){ VIS.sc.add(STARS); STARS.renderOrder=0; STARS.material.depthTest=false; } if(MOON){ VIS.sc.add(MOON); MOON.renderOrder=0; MOON.material.depthTest=false; }
+  VIS.over=function(x,z){ if(all) return false; var a=(Math.atan2(x*flip,-z*flip)*180/Math.PI+360)%360,k=0; D.az.forEach(function(v,i){ if(v<=a) k=i; }); return Math.hypot(x,z)>rad[k]-2; };
 }
 var VC1=new THREE.Color(),VC2=new THREE.Color();
 function vistaStep(dt){
