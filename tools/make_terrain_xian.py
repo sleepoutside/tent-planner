@@ -118,7 +118,9 @@ for it in range(3000):
         N=list(nb[n]); w=[1/math.hypot(*(v[n]-v[j])) for j in N]; h=sum(a*H[j] for a,j in zip(w,N))/sum(w); m=max(m,abs(h-H[n])); H[n]=h
     if m<.002: break
 for n in range(len(v)):
-    if deck.buffer(.05).contains(Point(v[n])): H[n]=min(H[n],DH-.22)
+    x,y=v[n]; e=deck.bounds
+    if e[0]-.3<x<e[2]+.3 and e[1]-3.2<y<e[1]+.5: u=min(1,max(0,(e[1]-.9-y)/2.3)); H[n]=(DH-.01)*(1-u)+H[n]*u  # the yard runs level into the open side of the deck
+    elif deck.buffer(.05).contains(Point(x,y)): H[n]=min(H[n],DH-.22)
 print('iters',it,'range',H.min(),H.max())
 kind=[]
 for t_ in T: c=Point(*v[t_].mean(0)); kind.append(1 if asph.contains(c) else 3 if road.contains(c) else 2 if yard.contains(c) else 0)

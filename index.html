@@ -553,7 +553,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="look.js?v=ecd70e6f"></script>
 <script src="terrain.js?v=f4796203"></script>
-<script src="terrain_xian.js?v=4918f89f"></script>
+<script src="terrain_xian.js?v=eb3b20ed"></script>
 <script src="vista.js?v=7d2d5ba3"></script>
 <script src="hero.js?v=b3742ce3"></script>
 <script data-goatcounter="https://tent-planner.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -3212,7 +3212,7 @@ function applyTypeHash(){
   var on=document.querySelector('#tentList [aria-pressed=true]'); if(on&&SEC==='tent') setTimeout(function(){ on.scrollIntoView({block:'center'}); },60);
 }
 window.addEventListener('hashchange',function(){ applyTypeHash(); checkShareHash(); });
-var WANDER_V='cbf8a824';  /* stamped by tools/build.py */
+var WANDER_V='2a6bad51';  /* stamped by tools/build.py */
 $('areaShare').addEventListener('click',copyShare); $('bWalk').addEventListener('click',function(){ var u=shareUrl(); window.open('wander.html?v='+WANDER_V+u.slice(u.indexOf('#')),'_blank','noopener'); }); $('areaShot').addEventListener('click',saveShot); $('bShot').addEventListener('click',saveShot); $('bShare').addEventListener('click',shareModal);
 
 /* ---------- go ---------- */

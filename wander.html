@@ -132,7 +132,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="look.js?v=ecd70e6f"></script>
 <script src="terrain.js?v=f4796203"></script>
-<script src="terrain_xian.js?v=4918f89f"></script>
+<script src="terrain_xian.js?v=eb3b20ed"></script>
 <script src="vista.js?v=7d2d5ba3"></script>
 <script src="hero.js?v=b3742ce3"></script>
 <script data-goatcounter="https://tent-planner.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -1324,7 +1324,9 @@ function lawnAt(x,z){ return PARTS.some(function(u){ var b=u.bb; return x>=b[0]&
 function lawnNear(x,z,d){ if(lawnAt(x,z)) return true; for(var i=0;i<8;i++) if(lawnAt(x+Math.cos(i*.785)*d,z+Math.sin(i*.785)*d)) return true; return false; }
 function GY(x,z){ return ZN?.02+hY(x,z)+(TO?terY(x,z):0):0; }
 /* no walking where the ground drops: banks and steps between the zones are closed, only roads (and the two hill paths) may climb */
-function steep(x0,z0,x,z){ if(!TO) return false; var dx=x-x0,dz=z-z0,d=Math.hypot(dx,dz); if(d<1e-5) return false;
+var DECK,TOWER=null; function steep(x0,z0,x,z){ if(DECK===undefined){ var dp=TO&&terD().p.deck; DECK=dp?[dp[0][0]-.5,dp[1][0]+.5,dp[0][1]-.8,dp[2][1]+.1]:null; } if(!TO) return false; var dx=x-x0,dz=z-z0,d=Math.hypot(dx,dz); if(d<1e-5) return false;
+  if(DECK&&x>DECK[0]&&x<DECK[1]&&z>DECK[2]&&z<DECK[3]&&Math.abs(GY(x,z)-GY(x0,z0))<.35) return false;  /* the small step onto a deck */
+  if(TOWER&&hypRect(x,z,TOWER)<2.4&&Math.abs(GY(x,z)-GY(x0,z0))<d*.9+.03) return false;
   var lim=HP&&polyNear(x,z,HP.path,1.4)||ZN.pth&&polyNear(x,z,ZN.pth,1.5)?.9:ZN.yard&&inPoly(x,z,ZN.yard)?.45:polyNear(x,z,ROADS,2.35)&&polyNear(x0,z0,ROADS,2.35)?.7:.2,k=.45/d,h=GY(x0,z0); return Math.abs(GY(x0+dx*k,z0+dz*k)-h)>.45*lim+.03||Math.abs(GY(x,z)-h)>lim*d+.03; }
 function placeProp(){}  /* the camp sets prop positions itself */
 var tentG=new THREE.Group(),personG=new THREE.Group(),propG=new THREE.Group(),tentMeshes=[],outlineMat=null,ropeMat=null,shellMat=null,zoneMat=null,ropeObjs=[];
@@ -1591,6 +1593,7 @@ function walkable(x,z){
   if(HP){ var t=hT(x,z); if(t<.12) return true; if(t<.94) return polyNear(x,z,HP.path,1.15); if(polyNear(x,z,HP.path,1.15)) return true; }
   if(lawnNear(x,z,1.6)||polyNear(x,z,ROADS,TO?2.35:1.9)) return true;
   if(ZN.yard&&(inPoly(x,z,ZN.yard)||polyNear(x,z,[ZN.yard.concat([ZN.yard[0]])],1))||ZN.pth&&polyNear(x,z,ZN.pth,1.2)||(ZN.bld||[]).some(function(q){ return q.k!=='house'&&hypRect(x,z,q)<.9; })) return true;
+  if(TOWER&&hypRect(x,z,TOWER)<1.6) return true;
   if(PARTS.some(function(u){ return hypRect(x,z,u.wc)<1.6||u.sh&&hypRect(x,z,u.sh)<.8; })) return true;
   return LANE?(Math.abs(x-LANE.x)<1.9&&z>LANE.z0-1&&z<LANE.z1)||(Math.abs(z-LANE.z1)<2.4&&Math.abs(x)<ZN.L/2+2):false;
 }
@@ -1604,7 +1607,7 @@ function zoneMove(x0,z0,p){
 function camClear(tx,ty,tz,dx,dy,dz,R){
   for(var s=1.4;s<R;s+=.35){ var x=tx+dx*s,y=ty+dy*s,z=tz+dz*s,i; if(TO?y<GY(x,z)+.35:HP&&y<6&&y<GY(x,z)+.3&&hY(x,z)>.2) return Math.max(1.4,s-.5);
     for(i=0;i<TREES.length;i++){ var q=TREES[i]; if(y>q.y0&&y<q.y1&&Math.hypot(x-q.x,z-q.z)<q.r) return Math.max(1.4,s-.5); }
-    for(i=0;i<BLDS.length;i++){ var B=BLDS[i]; if(y>=B.h+(B.y||0)) continue; var wx=x-B.x,wz=z-B.z; if(Math.abs(wx)>14||Math.abs(wz)>14) continue; var c=Math.cos(B.a),n=Math.sin(B.a); if(Math.abs(wx*c-wz*n)<B.hx+.2&&Math.abs(wx*n+wz*c)<B.hz+.2) return Math.max(1.4,s-.4); } }
+    for(i=0;i<BLDS.length;i++){ var B=BLDS[i]; if(y>=B.h+(B.y||0)||B.lo&&y<B.lo) continue; var wx=x-B.x,wz=z-B.z; if(Math.abs(wx)>14||Math.abs(wz)>14) continue; var c=Math.cos(B.a),n=Math.sin(B.a); if(Math.abs(wx*c-wz*n)<B.hx+.2&&Math.abs(wx*n+wz*c)<B.hz+.2) return Math.max(1.4,s-.4); } }
   return R;
 }
 /* plain pieces are merged per 36 m square, leaves apart from the rest: few objects to draw, and squares out of view are skipped */
@@ -1649,7 +1652,10 @@ function buildZone(){
     u.z.e.forEach(function(q){ var p=u.fp(q); cCirc(p[0],p[1],.2); }); u.z.w.forEach(function(q){ var p=u.fp([q[0],q[1]+.12]),b=u.fp([q[0],q[1]+.2]); cBox(p[0],p[1],.35,.34,0); TAPS.push({x:b[0],z:b[1]}); });
     if(u.sh) for(i=0;i<=7;i++) [-1,1].forEach(function(k){ var p=W({x:u.sh.c[0],z:u.sh.c[1],a:u.sh.r},k*(u.sh.s[0]/2-.1),(i/7-.5)*(u.sh.s[1]-.2)); cCirc(p[0],p[1],.1); });
     washHouse(u);
-    (u.z.bld||[]).forEach(function(q){ var hx=q.s[0]/2,hz=q.s[1]/2,U={x:q.c[0],z:q.c[1],a:q.r}; if(q.k==='house'){ cBox(U.x,U.z,hx-.4,hz-.4,q.r); BLDS.push({x:U.x,z:U.z,hx:hx,hz:hz,a:q.r,h:q.h||3.4,y:GY(U.x,U.z)}); }
+    (u.z.bld||[]).forEach(function(q){ var hx=q.s[0]/2,hz=q.s[1]/2,U={x:q.c[0],z:q.c[1],a:q.r}; if(q.st==='tower'){ /* only the closed part, the canvas in front and the posts are solid: you can walk in under the deck */
+        var bd=W(U,2.05,0),cv=W(U,-hx+.15,0),fr=W(U,-hx/2-.4,0),gy0=GY(U.x,U.z); cBox(bd[0],bd[1],3.05,hz-.35,q.r); cBox(cv[0],cv[1],.06,hz-.3,q.r); [-hx+.2,-1.2].forEach(function(px){ [-1,1].forEach(function(k){ var w=W(U,px,k*(hz-.25)); cCirc(w[0],w[1],.13); }); });
+        BLDS.push({x:bd[0],z:bd[1],hx:3.1,hz:hz,a:q.r,h:q.h,y:gy0},{x:fr[0],z:fr[1],hx:hx/2-.3,hz:hz,a:q.r,h:q.h,y:gy0,lo:gy0+2.5}); TOWER={c:fr,s:[hx-.4,2*hz],r:q.r}; }
+      else if(q.k==='house'){ cBox(U.x,U.z,hx-.4,hz-.4,q.r); BLDS.push({x:U.x,z:U.z,hx:hx,hz:hz,a:q.r,h:q.h||3.4,y:GY(U.x,U.z)}); }
       else if(q.k==='pav'){ [-1,1].forEach(function(k){ [-1,0,1].forEach(function(n){ var w=W(U,k*(hx-.35),n*(hz-.35)); cCirc(w[0],w[1],.12); }); }); cBox(U.x,U.z,.55,1.3,q.r); if(TO){ var rw=W(U,0,hz-.14); cBox(rw[0],rw[1],hx-.05,.1,q.r); [-1,1].forEach(function(k){ var w=W(U,k*(hx-.14),-.35); cBox(w[0],w[1],.1,hz+.25,q.r); }); } [-1,1].forEach(function(k){ [-.7,.7].forEach(function(n){ var w=W(U,k*1.02,n); CHAIRS.push({position:{x:w[0],z:w[1]},rotation:{y:q.r+k*Math.PI/2}}); }); }); }
       else{ [-1,1].forEach(function(k){ var w=W(U,k*(hx-.15),0); cBox(w[0],w[1],.15,hz,q.r); }); var sw=W(U,0,.15); cBox(sw[0],sw[1],.5,.2,q.r); CHAIRS.push({position:{x:sw[0],z:sw[1]},rotation:{y:q.r}}); }
       if(q.n){ var bt=label(q.n,.8,'rgba(92,102,96,.94)'); bt.position.set(U.x,q.h?q.h+1.5:4.3,U.z); bt.userData.noSnow=true; bt.userData.b=[bt.scale.x,bt.scale.y]; tagMat(bt); scene.add(bt); TAGS.push(bt); } });
