@@ -73,7 +73,20 @@ def add(poly,step):
         ring(v.exterior.coords,step); [ring(r.coords,step) for r in v.interiors]
 holes=[]
 for k in P: P[k]=P[k].simplify(.05); add(P[k],2.5); q=P[k].representative_point(); holes.append((q.x,q.y))
-add(road,2.4); add(yard,2.6); add(outer,4)
+asph=clean(unary_union([L.buffer(1.8 if n<len(z['roads']) else .85,cap_style=2) for n,(L,_,_) in enumerate(cl) if n!=1]).intersection(road),.5); ramp=clean(road.difference(asph),.5)
+add(asph,2.4); add(ramp,2.4); add(yard,2.6); add(outer,4)
+# steep grass bank between the pitches and the upper level, seen on the photo of the site owner (2027-01-01): crest and foot as break lines (x,z,height); further east it is a low terrace
+BL=[[(-9,7.9,.85),(-5,8.6,1.35),(-1,8.7,1.85),(3,8.6,2.1),(7,8.2,2.15),(10,7.2,2.1)],[(-9.5,11.2,.06),(-5,11.9,.06),(0,11.9,.06),(5,11.6,.06),(10,11.3,.06),(12.6,9.4,.62)],
+ [(12.6,9.4,.62),(18,9.6,.6),(25,9.4,.62),(31,9.2,.65),(36,8.9,.75)],[(12,11.3,.06),(18,11,.06),(25,10.8,.06),(31,10.6,.06),(36.5,10.3,.06)]]
+BH={}
+for B in BL:
+    last=None
+    for a,b in zip(B,B[1:]):
+        m=max(1,int(math.hypot(b[0]-a[0],b[1]-a[1])/1.8))
+        for k in range(m+(b is B[-1])):
+            u=k/m; n=vid((a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u)); BH[n]=a[2]+(b[2]-a[2])*u
+            if last is not None and last!=n: S.append((min(last,n),max(last,n)))
+            last=n
 # 4th profile (170 degrees, 26 m, across the lower road, the driveway and up the slope): its points become corners of the ground
 S4=[(250,275,1),(246,250,2.05),(239,207,4.8),(236,189,6.15),(231,159,8.6),(228,140,9.8)]
 for x,y,h in S4:
@@ -82,10 +95,11 @@ t=tr.triangulate(dict(vertices=np.array(V,float),segments=np.array(sorted(set(S)
 v=t['vertices']; T=t['triangles']; print('verts',len(v),'tris',len(T))
 H=np.full(len(v),np.nan); pb={k:P[k].boundary for k in P}
 # measured spots on the open ground: north-south profile and the slope between pitches and yard
-SP=[(482,478,-5),(470,420,-2.6),(464,396,-1),(453,326,.2),(446,290,1.2),(419,142,5.8),(410,60,11),(398,20,14.6),(545,310,.9),(330,300,.3),(300,330,.1)]
+SP=[(482,478,-5),(470,420,-2.6),(464,396,-1),(446,290,1.2),(419,142,5.8),(410,60,11),(398,20,14.6),(545,310,.9),(330,300,1.75),(361,300,2.05)]
 sp=[(g(x,y),h) for x,y,h in S4+SP if road.distance(Point(g(x,y)))>.3]
 for n,(x,y) in enumerate(v):
     p=Point(x,y)
+    if n in BH: H[n]=BH[n]; continue
     for k in P:
         if pb[k].distance(p)<.03: H[n]=HH[k]
     if np.isnan(H[n]) and outer.boundary.distance(p)<.05: u=min(1,max(0,road.distance(p)-.5)/16) if x<0 else float(road.distance(p)>2); H[n]=edgeh(x,y)*u+(lineh(x,y) if x<0 else min(edgeh(x,y),lineh(x,y)))*(1-u)  # the west end of the road lies 5 m above the pitches, whatever the coarse data say
@@ -107,7 +121,7 @@ for n in range(len(v)):
     if deck.buffer(.05).contains(Point(v[n])): H[n]=min(H[n],DH-.22)
 print('iters',it,'range',H.min(),H.max())
 kind=[]
-for t_ in T: c=Point(*v[t_].mean(0)); kind.append((3 if cl[1][0].distance(c)<min(L.distance(c) for n,(L,_,_) in enumerate(cl) if n!=1) else 1) if road.contains(c) else 2 if yard.contains(c) else 0)
+for t_ in T: c=Point(*v[t_].mean(0)); kind.append(1 if asph.contains(c) else 3 if road.contains(c) else 2 if yard.contains(c) else 0)
 P['deck']=deck; HH['deck']=DH
 D=dict(id='xian',v=[int(round(c*20)) for n in range(len(v)) for c in (v[n][0],v[n][1],H[n])],t=[int(c) for t_ in T for c in t_],r=kind,h=HH,p={k:[[round(a,2),round(b,2)] for a,b in P[k].exterior.coords[:-1]] for k in P})
 open('terrain_xian.js','w').write('/* Terrain of 幸福的仙園, made by tools/make_terrain_xian.py: like terrain.js, r = 1 road or path, 2 yard, 3 mown grass ramp (roads[1]); height 0 = the pitches (737.5 m) */\n(window.YTERS=window.YTERS||{}).xian='+json.dumps(D,separators=(',',':'))+';\n')
