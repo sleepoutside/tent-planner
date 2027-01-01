@@ -21,7 +21,7 @@ def loop(P,n=6):
     return r
 # heights along roads[] and pth[], one per point
 RH=[[5,5,4.8,4.3,3.7,3.9,6,8.1,9.2,10.4,12.2,14,15.2],[0,.2,.75,1.4,2,2.2],[10.9,9.6,8.7,8.3],[3.75,3,2.35,2.3]]
-PH=[[3.7,2.9,1.7,.5,0]]
+PH=[[3.7,2.9,1.7,.5,0],[4.45,5.05,6.1,7.15,8.05,8.2]]
 assert [len(r) for r in z['roads']]==[len(r) for r in RH] and [len(r) for r in z['pth']]==[len(r) for r in PH],([len(r) for r in z['roads']],[len(r) for r in z['pth']])
 cl=[(LineString(curve(r)),r,h) for r,h in zip(z['roads']+z['pth'],RH+PH)]; cl=[(L,[L.project(Point(p)) for p in r],h) for L,r,h in cl]
 def lineh(x,y):
